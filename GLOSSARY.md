@@ -24,6 +24,10 @@ _Avoid_: Team, lineup
 A skater or goalie in the tournament, with a position of F (forward), D (defence), or G (goalie).
 _Avoid_: Pick (a pick is the act; the player is the thing picked)
 
+**Goaltending**:
+A country's goalies taken together: what a G pick drafts. It scores per game, whoever is in net.
+_Avoid_: Goalie (when meaning the pick), team G
+
 **Country**:
 A national team in the tournament.
 _Avoid_: Team, nation
