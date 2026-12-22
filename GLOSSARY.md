@@ -9,8 +9,12 @@ One fantasy league, lettered A–E, with its own managers and draft.
 _Avoid_: League, group
 
 **Pool format**:
-The shape of a pool's draft. 8×8 (Pools A, B, C): 8 managers, 8 rounds, 5F/2D/1G. 10×10 (Pools D, E): 10 managers, 10 rounds, 6F/3D/1G, at most one player per country.
+The shape of a pool's draft. 8×8 (Pools A, B, C): 8 managers, 8 draft rounds, 5F/2D/1G. 10×10 (Pools D, E): 10 managers, 10 draft rounds, 6F/3D/1G, at most one player per country.
 _Avoid_: Pool type
+
+**Draft round**:
+One pass through a pool's draft order, in which each manager makes one pick.
+_Avoid_: Round (on its own)
 
 **Manager**:
 A person who drafts in a pool.
@@ -43,3 +47,7 @@ _Avoid_: Team, nation
 **Game**:
 One tournament match between two countries.
 _Avoid_: Match
+
+**Stage**:
+The part of the tournament a game belongs to: Group A, Group B, Quarterfinal, Semifinal, Bronze medal game, Gold medal game.
+_Avoid_: Round, phase
