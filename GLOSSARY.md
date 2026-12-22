@@ -53,5 +53,9 @@ One tournament match between two countries.
 _Avoid_: Match
 
 **Stage**:
-The part of the tournament a game belongs to: Group A, Group B, Quarterfinal, Semifinal, Bronze medal game, Gold medal game.
+The part of the tournament a game belongs to: Group A, Group B, Relegation game, Quarterfinal, Semifinal, Bronze medal game, Gold medal game.
 _Avoid_: Round, phase
+
+**Eliminated**:
+A country with no more games to play. A pick is eliminated when its country is.
+_Avoid_: Out, dead, knocked out
