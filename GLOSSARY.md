@@ -13,8 +13,12 @@ The shape of a pool's draft. 8×8 (Pools A, B, C): 8 managers, 8 rounds, 5F/2D/1
 _Avoid_: Pool type
 
 **Manager**:
-A person who drafts in a pool.
-_Avoid_: Team, owner, drafter
+A person who drafts in a pool. The same person drafting in two pools is one manager with two rosters.
+_Avoid_: Team, owner, drafter, entrant
+
+**Handle**:
+The name a manager goes by in one pool. The same manager's handle may be spelled differently in another pool.
+_Avoid_: Username, owner
 
 **Roster**:
 The players one manager drafted in one pool.
