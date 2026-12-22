@@ -1,0 +1,33 @@
+# WJC Pool Scoring
+
+Fantasy pools drafted on players from the IIHF World Junior Championship 2027, and the read-only site that shows how each pool stands.
+
+## Language
+
+**Pool**:
+One fantasy league, lettered A–E, with its own managers and draft.
+_Avoid_: League, group
+
+**Pool format**:
+The shape of a pool's draft. 8×8 (Pools A, B, C): 8 managers, 8 rounds, 5F/2D/1G. 10×10 (Pools D, E): 10 managers, 10 rounds, 6F/3D/1G, at most one player per country.
+_Avoid_: Pool type
+
+**Manager**:
+A person who drafts in a pool.
+_Avoid_: Team, owner, drafter
+
+**Roster**:
+The players one manager drafted in one pool.
+_Avoid_: Team, lineup
+
+**Player**:
+A skater or goalie in the tournament, with a position of F (forward), D (defence), or G (goalie).
+_Avoid_: Pick (a pick is the act; the player is the thing picked)
+
+**Country**:
+A national team in the tournament.
+_Avoid_: Team, nation
+
+**Game**:
+One tournament match between two countries.
+_Avoid_: Match
