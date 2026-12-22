@@ -20,6 +20,14 @@ _Avoid_: Team, owner, drafter
 The players one manager drafted in one pool.
 _Avoid_: Team, lineup
 
+**Pick**:
+One of a manager's draft selections in a pool, identified by its overall draft number. A roster is the manager's picks.
+_Avoid_: Slot, selection
+
+**Replacement**:
+A pick changed to a different player before the first game. It keeps its draft number.
+_Avoid_: Swap, substitution
+
 **Player**:
 A skater or goalie in the tournament, with a position of F (forward), D (defence), or G (goalie).
 _Avoid_: Pick (a pick is the act; the player is the thing picked)
