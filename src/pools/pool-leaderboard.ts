@@ -1,5 +1,5 @@
 import type { Edge } from "../edge.ts";
-import { getLiveGames, getUpcomingFirstGameStart, type LiveGame } from "../games/stored-games.ts";
+import { getLiveGames, getRefreshFrom, getUpcomingFirstGameStart, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { linkManagers } from "../managers/manager-linker.ts";
 import { rankRosters } from "../scoring/scoring.ts";
@@ -46,6 +46,8 @@ export interface Freshness {
   liveGames: LiveGame[];
   /** The first Game's start, until it has passed. Null too before the schedule is known. */
   firstGameStart: Date | null;
+  /** From when the page reads its data again every minute, by the viewer's clock. Null if it won't. */
+  refreshFrom: Date | null;
 }
 
 export interface PoolLeaderboard extends Freshness {
@@ -64,6 +66,7 @@ export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }),
     firstGameStart: getUpcomingFirstGameStart({ db, now }),
+    refreshFrom: getRefreshFrom({ db }),
   };
 }
 

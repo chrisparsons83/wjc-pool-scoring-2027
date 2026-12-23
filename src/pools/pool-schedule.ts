@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { games, picks } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { type ShownGame, tournamentDay } from "../games/game.ts";
-import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
+import { getLiveGames, getRefreshFrom, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import { pointsByGame } from "../scoring/scoring.ts";
@@ -37,6 +37,8 @@ export interface PoolSchedule {
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
   liveGames: LiveGame[];
+  /** From when the page reads its data again every minute, by the viewer's clock. Null if it won't. */
+  refreshFrom: Date | null;
 }
 
 export function getPoolSchedule(
@@ -64,5 +66,13 @@ export function getPoolSchedule(
   // Days are written year first, so they compare as text.
   const openingDay = (days.find(({ day }) => day >= currentDay) ?? days.at(-1))?.day ?? null;
 
-  return { pool, days, currentDay, openingDay, updatedAt: getLastFetch({ db }), liveGames: getLiveGames({ db }) };
+  return {
+    pool,
+    days,
+    currentDay,
+    openingDay,
+    updatedAt: getLastFetch({ db }),
+    liveGames: getLiveGames({ db }),
+    refreshFrom: getRefreshFrom({ db }),
+  };
 }

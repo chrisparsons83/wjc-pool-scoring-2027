@@ -24,7 +24,7 @@ test.each<[string, Standing[], string[]]>([
 ])("standings highlight %s", (_, standings, leaders) => {
   const rows = standings.map(row);
   const overview = { formats: [{ format: "8x8" as const, pools: [{ pool: "a" as const, rows }] }] };
-  const fresh = { updatedAt: null, liveGames: [], firstGameStart: null };
+  const fresh = { updatedAt: null, liveGames: [], firstGameStart: null, refreshFrom: null };
 
   expect(highlighted(renderToString(<Leaderboard rows={rows} />))).toEqual(leaders);
   expect(highlighted(renderToString(<Leaderboard rows={rows} showPool />))).toEqual(leaders);

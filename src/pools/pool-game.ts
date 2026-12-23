@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import type { ShownGame } from "../games/game.ts";
-import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
+import { getLiveGames, type LiveGame, refreshFromOf } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
@@ -27,8 +27,10 @@ export interface PoolGame {
   picks: GamePick[] | null;
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
-  /** Every Game in play, this one included. The page refreshes itself while there are any. */
+  /** Every Game in play, this one included. */
   liveGames: LiveGame[];
+  /** Goes by this Game alone. */
+  refreshFrom: Date | null;
 }
 
 /** One Pool's view of one Game. Null if there's no Game by that number. */
@@ -45,6 +47,7 @@ export function getPoolGame(
     game,
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }),
+    refreshFrom: refreshFromOf([stored]),
   };
   const isPlaying = playingIn(game);
   if (!isPlaying) return { ...page, picks: null };
