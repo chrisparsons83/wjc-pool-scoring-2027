@@ -11,8 +11,11 @@ interface Props {
   pool: Pool;
   /** The tab the page belongs under. */
   view: PoolView;
-  /** Where the switcher finds this page in another Pool, if it isn't the tab's own page. */
-  pathIn?: (pool: Pool) => string;
+  /**
+   * For a page under the tab, like a Game's: where the switcher finds it in another Pool. Left out on
+   * the tab's own page.
+   */
+  subpagePathIn?: (pool: Pool) => string;
   updatedAt: Date | null;
 }
 
@@ -20,12 +23,12 @@ interface Props {
  * The top of every Pool page: the switcher, the Pool's tabs under it, its name and how fresh the
  * page is.
  */
-export function PoolHeader({ pool, view, pathIn, updatedAt }: Props) {
-  // A page under a tab, like a Game's, marks the tab without claiming to be it.
-  const current = pathIn ? "true" : "page";
+export function PoolHeader({ pool, view, subpagePathIn, updatedAt }: Props) {
+  // A page under a tab marks the tab without claiming to be it.
+  const current = subpagePathIn ? "true" : "page";
   return (
     <>
-      <PoolSwitcher current={pool} pathIn={pathIn ?? ((other) => poolPath(other, view))} />
+      <PoolSwitcher current={pool} pathIn={subpagePathIn ?? ((other) => poolPath(other, view))} />
       <nav className="tabs" aria-label="View">
         {TABS.map((tab) => (
           <a key={tab.view} href={poolPath(pool, tab.view)} aria-current={tab.view === view ? current : undefined}>

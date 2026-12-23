@@ -1,18 +1,18 @@
 import { eq } from "drizzle-orm";
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { isCountryName } from "../games/country.ts";
 import type { ShownGame } from "../games/game.ts";
 import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
+import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
+import { playingIn } from "./playing-in.ts";
 import { type Pool, POSITIONS } from "./pool.ts";
-import { type RosterPick, type ScoredPick, toRosterPick } from "./roster-pick.ts";
 import { getPoolRosters } from "./stored-rosters.ts";
 
 /** A Pick playing in the Game, with what it has scored in it. */
-export interface GamePick extends RosterPick {
+export interface GamePick extends ListedPick {
   /** The Manager who drafted it, as this Pool's sheet spells it. */
   handle: string;
 }
@@ -40,19 +40,18 @@ export function getPoolGame(
   const stored = db.select().from(games).where(eq(games.number, number)).get();
   if (!stored) return null;
   const { synced, ...game } = stored;
-  const { home, guest } = game;
   const page = {
     pool,
     game,
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }).filter((live) => live.number === number),
   };
-  if (!isCountryName(home) || !isCountryName(guest)) return { ...page, picks: null };
+  const isPlaying = playingIn(game);
+  if (!isPlaying) return { ...page, picks: null };
 
-  // By the sheet's Country, so an unmatched Pick is listed too.
   const rosters = getPoolRosters({ db, playerOverrides }, pool).map(({ handle, picks }) => ({
     handle,
-    picks: picks.filter(({ pick }) => pick.country === home || pick.country === guest),
+    picks: picks.filter(({ pick }) => isPlaying(pick)),
   }));
   // Scored on this Game's stat lines alone, so every total is what was scored in it.
   const facts = getScoringFacts({ db, now });
@@ -66,7 +65,7 @@ export function getPoolGame(
   const gamePicks = ranked
     .flatMap(({ handle, picks }) => picks.map((pick) => ({ ...pick, handle })))
     .sort(byPointsThenPos)
-    .map((pick) => ({ ...toRosterPick(pick), handle: pick.handle }));
+    .map((pick) => ({ ...toListedPick(pick), handle: pick.handle }));
 
   return { ...page, picks: gamePicks };
 }

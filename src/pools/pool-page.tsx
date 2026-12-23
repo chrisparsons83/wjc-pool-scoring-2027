@@ -2,9 +2,9 @@ import { Fragment, useEffect, useId, useState } from "react";
 import { LiveChips } from "../ui/live-chips.tsx";
 import { LocalTime } from "../ui/local-time.tsx";
 import { rememberPool } from "./last-pool.ts";
+import type { ListedPick } from "./listed-pick.ts";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, PoolLeaderboard } from "./pool-leaderboard.ts";
-import type { RosterPick } from "./roster-pick.ts";
 import { PoolHeader } from "./pool-header.tsx";
 
 export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
@@ -103,10 +103,10 @@ function ManagerRow({ row }: { row: LeaderboardRow }) {
   );
 }
 
-function Roster({ picks }: { picks: RosterPick[] }) {
+function Roster({ picks }: { picks: ListedPick[] }) {
   if (picks.length === 0) return <p>No Picks yet.</p>;
   return (
-    <table className="roster">
+    <table className="picks">
       <thead>
         <PickColumns />
       </thead>

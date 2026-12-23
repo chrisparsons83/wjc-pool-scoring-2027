@@ -3,8 +3,8 @@ import { getLiveGames, getUpcomingFirstGameStart, type LiveGame } from "../games
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
+import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
 import { POSITIONS, type Pool } from "./pool.ts";
-import { type RosterPick, type ScoredPick, toRosterPick } from "./roster-pick.ts";
 import { getPoolRosters } from "./stored-rosters.ts";
 
 export interface LeaderboardRow {
@@ -19,7 +19,7 @@ export interface LeaderboardRow {
   /** The part of `total` from Games on the current tournament day. */
   today: number;
   total: number;
-  roster: RosterPick[];
+  roster: ListedPick[];
 }
 
 export interface PoolLeaderboard {
@@ -48,7 +48,7 @@ export function getPoolLeaderboard(
     shutouts,
     today,
     total,
-    roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
+    roster: scoredPicks.sort(byPosThenPoints).map(toListedPick),
   }));
   return {
     pool,

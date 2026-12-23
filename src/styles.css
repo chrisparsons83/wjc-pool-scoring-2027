@@ -269,7 +269,7 @@ h2 {
   padding: 0 0.5rem;
 }
 
-.roster {
+.picks {
   font-size: 0.9rem;
 }
 
@@ -279,7 +279,7 @@ h2 {
   font-size: 0.75rem;
 }
 
-.roster tr:last-child td {
+.picks tr:last-child td {
   border-bottom: 0;
 }
 
@@ -302,7 +302,7 @@ h2 {
     padding: 0;
   }
 
-  .roster {
+  .picks {
     font-size: 0.8rem;
   }
 }

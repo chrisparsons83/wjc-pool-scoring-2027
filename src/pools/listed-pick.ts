@@ -3,7 +3,7 @@ import type { PickMatch, Tally } from "../scoring/scoring.ts";
 import type { Position } from "./pool.ts";
 
 /** A Pick as a page lists it, with what it has scored. */
-export interface RosterPick {
+export interface ListedPick {
   draftPick: number;
   /** The Player as the sheet spells it, or "Canada Goaltending" for a G Pick. */
   name: string;
@@ -21,7 +21,7 @@ export interface RosterPick {
 
 export type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickMatch };
 
-export function toRosterPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): RosterPick {
+export function toListedPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): ListedPick {
   const { draftPick, player, pos, country } = pick;
   const shared = { draftPick, pos, country, unmatched: match.kind === "unmatched", total };
   if (match.kind !== "goaltending") return { ...shared, name: player, goals, assists, wins: null, shutouts: null };

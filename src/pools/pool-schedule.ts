@@ -1,13 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { games, picks } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { isCountryName } from "../games/country.ts";
 import { type ShownGame, tournamentDay } from "../games/game.ts";
 import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import { pointsByGame } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
+import { playingIn } from "./playing-in.ts";
 import type { Pool } from "./pool.ts";
 
 /** A Game as one Pool's schedule shows it. */
@@ -47,13 +47,11 @@ export function getPoolSchedule(
 
   const stored = db.select().from(games).orderBy(asc(games.start), asc(games.number)).all();
   const scheduleGames = stored.map(({ synced, ...game }): ScheduleGame => {
-    const { number, status, home, guest } = game;
-    const decided = isCountryName(home) && isCountryName(guest);
-    // By the sheet's Country, so an unmatched Pick counts too.
-    const playing = poolPicks.filter(({ country }) => country === home || country === guest);
+    const { number, status } = game;
+    const isPlaying = playingIn(game);
     return {
       ...game,
-      pickCount: decided ? playing.length : null,
+      pickCount: isPlaying ? poolPicks.filter(isPlaying).length : null,
       points: status === "scheduled" ? null : (points.get(number) ?? 0),
     };
   });

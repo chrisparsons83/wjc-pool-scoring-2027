@@ -1,4 +1,4 @@
-import type { RosterPick } from "./roster-pick.ts";
+import type { ListedPick } from "./listed-pick.ts";
 
 /** The column headings over a list of Picks. */
 export function PickColumns() {
@@ -27,7 +27,7 @@ export function PickColumns() {
 }
 
 /** `draftedBy` names the Manager under the Player, where the list isn't one Manager's Roster. */
-export function PickRow({ pick, draftedBy }: { pick: RosterPick; draftedBy?: string }) {
+export function PickRow({ pick, draftedBy }: { pick: ListedPick; draftedBy?: string }) {
   // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
   const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (

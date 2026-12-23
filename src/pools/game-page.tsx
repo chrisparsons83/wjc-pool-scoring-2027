@@ -7,7 +7,7 @@ import { gamePath, type Pool } from "./pool.ts";
 export function GamePage({ page: { pool, game, picks, updatedAt } }: { page: PoolGame }) {
   return (
     <main>
-      <PoolHeader pool={pool} view="schedule" pathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt} />
+      <PoolHeader pool={pool} view="schedule" subpagePathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt} />
       <section className="game-summary">
         <p className="quiet">{game.stage}</p>
         <h2>
@@ -26,7 +26,7 @@ function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
   const poolName = `Pool ${pool.toUpperCase()}`;
   if (picks.length === 0) return <p>No Players from {poolName} in this Game.</p>;
   return (
-    <table className="roster">
+    <table className="picks">
       <thead>
         <PickColumns />
       </thead>
