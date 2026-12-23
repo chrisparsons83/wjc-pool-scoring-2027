@@ -27,14 +27,16 @@ export function OverviewPage({ overview }: { overview: Overview }) {
             <h2>
               <a href={standingsPath(format)}>{formatName(format)}</a>
             </h2>
-            {pools.map(({ pool, rows }) => (
-              <section key={pool}>
-                <h3>
-                  <a href={standingsPath(pool)}>{poolName(pool)}</a>
-                </h3>
-                {rows.length === 0 ? <p>No Managers yet.</p> : <CompactTable rows={rows} />}
-              </section>
-            ))}
+            <div className="pools">
+              {pools.map(({ pool, rows }) => (
+                <section key={pool}>
+                  <h3>
+                    <a href={standingsPath(pool)}>{poolName(pool)}</a>
+                  </h3>
+                  {rows.length === 0 ? <p>No Managers yet.</p> : <CompactTable rows={rows} />}
+                </section>
+              ))}
+            </div>
           </section>
         ))}
         {formats.some(({ pools }) => pools.some(({ rows }) => showsLeft(rows))) && (
