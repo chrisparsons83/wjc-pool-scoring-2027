@@ -2,7 +2,7 @@ import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { GameStake, PoolGame } from "./pool-game.ts";
 import { PoolHeader } from "./pool-header.tsx";
-import { gamePath } from "./pool.ts";
+import { gamePath, type Pool } from "./pool.ts";
 
 export function GamePage({ page: { pool, game, stake, updatedAt } }: { page: PoolGame }) {
   return (
@@ -17,12 +17,12 @@ export function GamePage({ page: { pool, game, stake, updatedAt } }: { page: Poo
           <GameState game={game} />
         </p>
       </section>
-      {stake ? <Stake stake={stake} /> : <p>Matchup not yet decided.</p>}
+      {stake ? <Stake pool={pool} stake={stake} /> : <p>Matchup not yet decided.</p>}
     </main>
   );
 }
 
-function Stake({ stake: { picks, noPicks } }: { stake: GameStake }) {
+function Stake({ pool, stake: { picks, noPicks } }: { pool: Pool; stake: GameStake }) {
   return (
     <>
       {picks.length > 0 && (
@@ -32,7 +32,7 @@ function Stake({ stake: { picks, noPicks } }: { stake: GameStake }) {
           </thead>
           <tbody>
             {picks.map((pick) => (
-              <PickRow key={pick.draftPick} pick={pick} handle={pick.handle} />
+              <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle} · Pool ${pool.toUpperCase()}`} />
             ))}
           </tbody>
         </table>

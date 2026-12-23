@@ -99,7 +99,7 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
   expect(text).toContain("Group B");
   expect(text).toContain("Finland 5–0 Latvia");
   expect(text).toContain("● LIVE 2nd period");
-  expect(text).toContain("Finland Goaltending barrill");
+  expect(text).toContain("Finland Goaltending barrill · Pool A");
   expect(text).toContain("No picks: 2slow, bobrovsky, nickfrompitt, tgmills");
   // The switcher keeps the Game, and the tabs lead back to the schedule.
   expect(links(html)).toEqual([
