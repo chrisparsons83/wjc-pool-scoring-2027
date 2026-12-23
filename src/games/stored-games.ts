@@ -45,8 +45,8 @@ export const DUE_NOW = new Date(0);
  * From when a page going by these Games reads its data again every minute: the earliest scheduled
  * start of those not completed, or already if one of them is in play. Null once all are completed.
  */
-export function refreshFromOf(going: { status: GameStatus; synced: boolean; start: Date }[]): Date | null {
-  const pending = going.filter((game) => !isCompleted(game));
+export function refreshFromOf(pageGames: { status: GameStatus; synced: boolean; start: Date }[]): Date | null {
+  const pending = pageGames.filter((game) => !isCompleted(game));
   if (pending.some(({ status }) => status === "inPlay")) return DUE_NOW;
   return pending.length > 0 ? new Date(Math.min(...pending.map(({ start }) => start.getTime()))) : null;
 }

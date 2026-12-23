@@ -219,7 +219,7 @@ test("a 304 leaves the stored data unchanged but counts as a successful fetch", 
   await syncGame(edge, 10);
 
   const after = getPoolLeaderboard(edge, "a");
-  expect(after).toEqual({ ...before, updatedAt: new Date("2026-12-22T18:05:00Z") });
+  expect(after).toEqual({ ...before, readAt: edge.now(), updatedAt: new Date("2026-12-22T18:05:00Z") });
   expect(skater(edge, "3135998")).toEqual({ goals: 2, assists: 0 });
 });
 
@@ -266,7 +266,7 @@ test("a failed fetch of either half of a Game changes nothing", async () => {
   edge.serve(gameUrls(10).events, "The request is blocked.", { status: 403 });
 
   await expect(syncGame(edge, 10)).rejects.toThrow("HTTP 403");
-  expect(getPoolLeaderboard(edge, "a")).toEqual(before);
+  expect(getPoolLeaderboard(edge, "a")).toEqual({ ...before, readAt: edge.now() });
   expect(skater(edge, "3137823")).toEqual({ goals: 0, assists: 1 });
 });
 

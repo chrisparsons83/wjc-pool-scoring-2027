@@ -123,6 +123,22 @@ async function finishPoolC(edge: Harness): Promise<void> {
   await syncSheets(edge, ["c"]);
 }
 
+test("every page that refreshes itself says when the server read it", async () => {
+  const edge = await whileDrafting();
+
+  const pages = [
+    getPoolLeaderboard(edge, "a"),
+    getPoolSchedule(edge, "a"),
+    getDraftBoard(edge, "a"),
+    getPoolGame(edge, "a", 1)!,
+    getOverview(edge),
+    getFormatRanking(edge, "8x8"),
+    getManagerPage(edge, "duck")!,
+  ];
+
+  for (const page of pages) expect(page.readAt).toEqual(edge.now());
+});
+
 test("a draft board and Pool standings refresh while that Pool's draft is live, and not for another's", async () => {
   const edge = await whileDrafting();
 

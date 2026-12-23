@@ -2,11 +2,10 @@ import { asc, eq } from "drizzle-orm";
 import { games, picks } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { type ShownGame, tournamentDay } from "../games/game.ts";
-import { getLiveGames, getRefreshFrom, type LiveGame } from "../games/stored-games.ts";
-import { getLastFetch } from "../iihf/last-fetch.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import { pointsByGame } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
+import { getLiveData, type LiveData } from "./live-data.ts";
 import { playingIn } from "./playing-in.ts";
 import type { Pool } from "./pool.ts";
 
@@ -24,7 +23,7 @@ export interface ScheduleDay {
   games: ScheduleGame[];
 }
 
-export interface PoolSchedule {
+export interface PoolSchedule extends LiveData {
   pool: Pool;
   days: ScheduleDay[];
   /** The Mountain Time day it is now, as "2026-12-26". */
@@ -34,11 +33,6 @@ export interface PoolSchedule {
    * past. Null before the schedule is known.
    */
   openingDay: string | null;
-  /** The last successful IIHF fetch. Null before the first. */
-  updatedAt: Date | null;
-  liveGames: LiveGame[];
-  /** From when its Games have the page read its data every minute, by the viewer's clock. Null if they won't. */
-  refreshFrom: Date | null;
 }
 
 export function getPoolSchedule(
@@ -66,13 +60,5 @@ export function getPoolSchedule(
   // Days are written year first, so they compare as text.
   const openingDay = (days.find(({ day }) => day >= currentDay) ?? days.at(-1))?.day ?? null;
 
-  return {
-    pool,
-    days,
-    currentDay,
-    openingDay,
-    updatedAt: getLastFetch({ db }),
-    liveGames: getLiveGames({ db }),
-    refreshFrom: getRefreshFrom({ db }),
-  };
+  return { pool, days, currentDay, openingDay, ...getLiveData({ db, now }) };
 }

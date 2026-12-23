@@ -3,6 +3,7 @@ import { DUE_NOW } from "../src/games/stored-games.ts";
 import { keepCurrent } from "../src/ui/keep-current.ts";
 
 interface Data {
+  readAt: Date;
   refreshFrom: Date | null;
   draftLive?: boolean;
   /** Which read this came from, 0 being what the page was loaded with. */
@@ -21,20 +22,20 @@ afterEach(() => {
 });
 
 /**
- * A page as the browser has it, loaded now. Each read gives back the next number and the same
- * `refreshFrom`, unless `answer` says otherwise.
+ * A page as the browser has it, read by the server just now unless `readAt` says otherwise. Each read gives back the
+ * next number and the same `refreshFrom`, unless `answer` says otherwise.
  */
-function openPage(refreshFrom: Date | null, draftLive?: boolean) {
+function openPage(refreshFrom: Date | null, draftLive?: boolean, readAt = new Date()) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState });
-  const loaded: Data = { refreshFrom, draftLive, read: 0 };
+  const loaded: Data = { readAt, refreshFrom, draftLive, read: 0 };
   /** When each read was made, as "18:00:00". */
   const reads: string[] = [];
   const page = {
     reads,
     /** What the page is showing. */
     shown: loaded,
-    answer: async (read: number): Promise<Data> => ({ refreshFrom, read }),
+    answer: async (read: number): Promise<Data> => data(read, refreshFrom),
     stop: () => {},
     hide() {
       document.visibilityState = "hidden";
@@ -58,6 +59,11 @@ function openPage(refreshFrom: Date | null, draftLive?: boolean) {
     { window, document },
   );
   return page;
+}
+
+/** What a read answers with. */
+function data(read: number, refreshFrom: Date | null, draftLive?: boolean): Data {
+  return { readAt: new Date(), refreshFrom, draftLive, read };
 }
 
 /** Lets the clock run to a time on Dec 26, as "18:00:00". */
@@ -86,7 +92,7 @@ test("a page that's due already first reads a minute after it loaded", async () 
 
 test("the timed reads stop once the data says no more are coming", async () => {
   const page = openPage(DUE_NOW);
-  page.answer = async (read) => ({ refreshFrom: null, read });
+  page.answer = async (read) => data(read, null);
 
   await runTo("19:00:00");
 
@@ -95,7 +101,7 @@ test("the timed reads stop once the data says no more are coming", async () => {
 
 test("the timed reads go by the latest data's start, not the one the page loaded with", async () => {
   const page = openPage(DUE_NOW);
-  page.answer = async (read) => ({ refreshFrom: START, read });
+  page.answer = async (read) => data(read, START);
 
   await runTo("18:00:00");
 
@@ -104,14 +110,14 @@ test("the timed reads go by the latest data's start, not the one the page loaded
 
 test("a page showing a live draft reads every 60s before any Game is due, until the draft ends", async () => {
   const page = openPage(START, true);
-  page.answer = async (read) => ({ refreshFrom: START, draftLive: read < 2, read });
+  page.answer = async (read) => data(read, START, read < 2);
 
   await runTo("17:59:59");
 
   expect(page.reads).toEqual(["17:56:00", "17:57:00"]);
 });
 
-test("a page no longer shown to anyone's data is left alone once stopped", async () => {
+test("a stopped page reads nothing more", async () => {
   const page = openPage(DUE_NOW);
 
   page.stop();
@@ -193,7 +199,7 @@ test("a failed read leaves the page as it was, and the timer tries again", async
   expect(page.shown.read).toBe(0);
   expect(warn).toHaveBeenCalledOnce();
 
-  page.answer = async (read) => ({ refreshFrom: DUE_NOW, read });
+  page.answer = async (read) => data(read, DUE_NOW);
   await runTo("17:57:00");
   expect(page.reads).toEqual(["17:56:00", "17:57:00"]);
   expect(page.shown.read).toBe(2);
@@ -215,7 +221,7 @@ test("a read that failed on return is tried again at the next return", async () 
 test("an answer that isn't the page's data, like a Wi-Fi sign-in page, is a failed read", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const page = openPage(DUE_NOW);
-  // Start resolves with the Response itself when a 200 isn't its own.
+  // TanStack Start resolves with the Response itself when a 200 isn't its own.
   page.answer = async () => new Response("<h1>Sign in</h1>") as unknown as Data;
 
   await runTo("17:56:00");
@@ -228,12 +234,57 @@ test("a read that never answers doesn't hold up the next, and one answering late
   let answerFirst = (_: Data) => {};
   page.answer = () => new Promise((resolve) => void (answerFirst = resolve));
   await runTo("17:56:00");
-  page.answer = async (read) => ({ refreshFrom: DUE_NOW, read });
+  page.answer = async (read) => data(read, DUE_NOW);
 
   await runTo("17:57:00");
-  answerFirst({ refreshFrom: null, read: 1 });
+  answerFirst(data(1, null));
   await runTo("17:58:00");
 
   expect(page.reads).toEqual(["17:56:00", "17:57:00", "17:58:00"]);
   expect(page.shown.read).toBe(3);
+});
+
+test("reads that each take over a minute still reach the page", async () => {
+  const page = openPage(DUE_NOW);
+  page.answer = (read) => new Promise((resolve) => void setTimeout(() => resolve(data(read, DUE_NOW)), 90_000));
+
+  // The first is asked for at 17:56 and answers at 17:57:30, by when the second is out.
+  await runTo("17:57:30");
+  expect(page.shown.read).toBe(1);
+
+  await runTo("17:58:30");
+  expect(page.shown.read).toBe(2);
+});
+
+test("a read that fails after the device came back online is tried again at once", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const page = openPage(null);
+  let failFirst = (_: Error) => {};
+  page.answer = () => new Promise((_, reject) => void (failFirst = reject));
+  await runTo("18:00:00");
+  // The page wakes before the network does.
+  returns["becoming visible"](page);
+  page.reconnect();
+  page.answer = async (read) => data(read, null);
+
+  failFirst(new Error("no signal"));
+  await runTo("18:00:01");
+
+  expect(page.reads).toEqual(["18:00:00", "18:00:00"]);
+  expect(page.shown.read).toBe(2);
+});
+
+test("a copy the browser kept from over a minute ago is read again as it loads", () => {
+  const page = openPage(null, false, new Date("2026-12-26T15:00:00Z"));
+
+  expect(page.reads).toEqual(["17:55:00"]);
+});
+
+test("a viewer whose clock is behind the server's still catches up on return", async () => {
+  const page = openPage(null, false, new Date("2026-12-26T18:30:00Z"));
+  await runTo("17:56:01");
+
+  returns["coming back online"](page);
+
+  expect(page.reads).toEqual(["17:56:01"]);
 });

@@ -1,4 +1,4 @@
-import { isDraftLive } from "./live-draft.ts";
+import { isAnyDraftLive } from "./live-draft.ts";
 import {
   type Freshness,
   getFreshness,
@@ -18,7 +18,7 @@ export interface FormatRanking extends Freshness {
 
 export function getFormatRanking(edge: StandingsEdge, format: PoolFormat): FormatRanking {
   const pools = FORMAT_POOLS[format];
-  const draftLive = pools.some((pool) => isDraftLive(edge, pool));
+  const draftLive = isAnyDraftLive(edge, pools);
   return { format, draftLive, rows: readStandings(edge).rankPools(pools), ...getFreshness(edge) };
 }
 

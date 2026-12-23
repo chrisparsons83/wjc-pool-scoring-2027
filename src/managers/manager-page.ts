@@ -1,4 +1,4 @@
-import { isDraftLive } from "../pools/live-draft.ts";
+import { isAnyDraftLive } from "../pools/live-draft.ts";
 import {
   type Freshness,
   getFreshness,
@@ -24,6 +24,9 @@ export function getManagerPage(edge: StandingsEdge, slug: string): ManagerPage |
   if (!manager) return null;
 
   const rosters = manager.handles.map(({ pool, handle }) => rankPools([pool]).find((row) => row.handle === handle)!);
-  const draftLive = manager.handles.some(({ pool }) => isDraftLive(edge, pool));
+  const draftLive = isAnyDraftLive(
+    edge,
+    manager.handles.map(({ pool }) => pool),
+  );
   return { name: manager.name, slug, draftLive, rosters, ...getFreshness(edge) };
 }
