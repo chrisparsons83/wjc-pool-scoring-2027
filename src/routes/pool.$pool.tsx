@@ -9,7 +9,7 @@ const loadLeaderboard = createServerFn({ method: "GET" })
   .validator((pool: string) => pool)
   .handler(({ data: pool }) => {
     if (!isPool(pool)) throw notFound();
-    return getPoolLeaderboard({ db: siteDatabase() }, pool);
+    return getPoolLeaderboard({ db: siteDatabase(), now: () => new Date() }, pool);
   });
 
 export const Route = createFileRoute("/pool/$pool")({
