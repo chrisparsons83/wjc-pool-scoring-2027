@@ -10,7 +10,7 @@ export interface MatchCandidate extends Pick<IihfPlayer, "id" | "givenName" | "f
 }
 
 /**
- * A match the organiser has settled by hand, for a sheet name that the names alone can't match. It's
+ * A match the maintainer has settled by hand, for a sheet name that the names alone can't match. It's
  * authoritative, so it holds even if IIHF doesn't list that Player for the Country.
  */
 export interface PlayerOverride {

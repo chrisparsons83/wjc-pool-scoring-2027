@@ -24,7 +24,7 @@ export function PageHeader({ size, title, switcher, updatedAt, children }: Props
           {switcher}
           <h1>{title}</h1>
           <p className="edition">
-            World Juniors 2027
+            tgmills's World Juniors 2027 Pools
             {updatedAt && (
               <>
                 <br />

@@ -17,7 +17,7 @@ export interface Manager {
 }
 
 /**
- * One Manager as the organiser has settled them, in the checked-in file manager-links.json. A Handle
+ * One Manager as the maintainer has settled them, in the checked-in file manager-links.json. A Handle
  * named in an entry is linked with the entry's other Handles and no others, so an entry with a single
  * Handle splits it from one spelled the same. So an entry that only renames a Manager has to name
  * their Handle in every Pool they're in.

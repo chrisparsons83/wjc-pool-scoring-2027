@@ -25,8 +25,16 @@ The name a manager goes by in one pool. The same manager's handle may be spelled
 _Avoid_: Username, owner
 
 **Manager link**:
-Which handles are one manager's, as the organiser settles it by hand: it joins handles spelled differently or splits ones spelled the same, and can give the manager a display name.
+Which handles are one manager's, as the maintainer settles it by hand: it joins handles spelled differently or splits ones spelled the same, and can give the manager a display name.
 _Avoid_: Override (that settles a player match), alias
+
+**Organiser**:
+The person who runs the pools and their drafts: tgmills.
+_Avoid_: Commissioner, admin, owner
+
+**Maintainer**:
+The person who runs the site, and settles overrides and manager links by hand.
+_Avoid_: Organiser, admin
 
 **Roster**:
 The players one manager drafted in one pool.
@@ -92,7 +100,7 @@ A pick with no IIHF player found for it. It scores 0 until one is.
 _Avoid_: Missing
 
 **Override**:
-A match the organiser settles by hand, from a sheet name and country to one IIHF player. It applies whatever the names say.
+A match the maintainer settles by hand, from a sheet name and country to one IIHF player. It applies whatever the names say.
 _Avoid_: Alias
 
 **Eliminated**:

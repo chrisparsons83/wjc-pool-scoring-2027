@@ -204,9 +204,9 @@ The server's HTML is the same for everyone, so CSS alone chooses the layout. In 
 
 ## Header and artwork
 
-The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "World Juniors 2027" and how old the data is. Under it, a teal bar holds the tabs and any games in play, or says when the first game starts.
+The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. Under it, a teal bar holds the tabs and any games in play, or says when the first game starts.
 
-The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross, ending at a puck. It is an inline SVG on the right, hidden from screen readers. On phones it starts 8.75rem from the left and can run off the edge. Text that reaches it has a ground-coloured backing.
+The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross, ending at a puck. It is an inline SVG on the right, hidden from screen readers. On phones it starts 8.75rem from the left and can run off the edge. Text that reaches it has a ground-coloured backing, as the line with the site's name does on phones.
 
 | Header | Height | Pages |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross,
 | Strip | as tall as its text | Schedule, game, manager, combined rankings |
 | None | | `/check`, page not found, server error |
 
-The link preview in `src/ui/icon/` uses the same stripes and puck. The browser and touch icons are a simpler drawing of them: one red stripe, one aqua, and a puck outlined in ink with a teal top.
+The link preview in `src/ui/icon/` uses the same stripes and puck, with "tgmills's" above "World Juniors 2027 Pools". The browser and touch icons are a simpler drawing of them: one red stripe, one aqua, and a puck outlined in ink with a teal top.
 
 ## Flags
 
