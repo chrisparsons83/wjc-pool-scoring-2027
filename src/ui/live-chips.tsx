@@ -8,6 +8,15 @@ const PERIOD_NAMES: Record<string, string> = {
   GWS: "Shootout",
 };
 
+/** The mark of a Game in play. */
+export function LiveChip() {
+  return <span className="live-chip">● LIVE</span>;
+}
+
+export function periodName(period: string): string {
+  return PERIOD_NAMES[period] ?? period;
+}
+
 /** One "● LIVE" line per Game in play, with its score and period. */
 export function LiveChips({ games }: { games: LiveGame[] }) {
   if (games.length === 0) return null;
@@ -15,8 +24,8 @@ export function LiveChips({ games }: { games: LiveGame[] }) {
     <ul className="live-games">
       {games.map(({ number, home, guest, homeScore, guestScore, period }) => (
         <li key={number}>
-          <span className="live-chip">● LIVE</span> {home} {homeScore}–{guestScore} {guest}
-          {period && ` · ${PERIOD_NAMES[period] ?? period}`}
+          <LiveChip /> {home} {homeScore}–{guestScore} {guest}
+          {period && ` · ${periodName(period)}`}
         </li>
       ))}
     </ul>

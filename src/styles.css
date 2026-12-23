@@ -39,7 +39,8 @@ td {
   font-variant-numeric: tabular-nums;
 }
 
-.switcher {
+.switcher,
+.tabs {
   display: flex;
   gap: 0.25rem;
 }
@@ -60,6 +61,24 @@ td {
   color: Canvas;
 }
 
+.tabs {
+  margin-top: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 3px solid transparent;
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-bottom-color: CanvasText;
+  color: inherit;
+  font-weight: 600;
+}
+
 h1 {
   margin-bottom: 0.25rem;
 }
@@ -77,6 +96,55 @@ h1 {
 .live-games {
   padding: 0;
   list-style: none;
+}
+
+h2 {
+  margin: 1.25rem 0 0;
+  font-size: 1rem;
+}
+
+.schedule {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The matchup and the Game's state on the first line, the Stage and the Pool's figures under them. */
+.schedule a {
+  display: grid;
+  grid-template:
+    "matchup state" auto
+    "stage figures" auto / 1fr auto;
+  gap: 0.15rem 0.75rem;
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.matchup {
+  grid-area: matchup;
+  font-weight: 600;
+}
+
+.state {
+  grid-area: state;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.stage {
+  grid-area: stage;
+  justify-self: start;
+  color: var(--quiet);
+  font-size: 0.8rem;
+}
+
+.figures {
+  grid-area: figures;
+  color: var(--quiet);
+  font-size: 0.8rem;
+  text-align: right;
 }
 
 .live-chip {

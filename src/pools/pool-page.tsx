@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useId, useState } from "react";
 import { LiveChips } from "../ui/live-chips.tsx";
-import { LocalTime, UpdatedAgo } from "../ui/local-time.tsx";
+import { LocalTime } from "../ui/local-time.tsx";
 import { rememberPool } from "./last-pool.ts";
 import type { LeaderboardRow, PoolLeaderboard, RosterPick } from "./pool-leaderboard.ts";
-import { PoolSwitcher } from "./pool-switcher.tsx";
+import { PoolHeader } from "./pool-header.tsx";
 
 export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
   const { pool, rows, updatedAt, liveGames, firstGameStart } = leaderboard;
@@ -11,13 +11,7 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
 
   return (
     <main>
-      <PoolSwitcher current={pool} />
-      <h1>Pool {pool.toUpperCase()}</h1>
-      {updatedAt && (
-        <p className="quiet">
-          <UpdatedAgo at={updatedAt} />
-        </p>
-      )}
+      <PoolHeader pool={pool} view="standings" updatedAt={updatedAt} />
       <LiveChips games={liveGames} />
       {firstGameStart && (
         <p>
