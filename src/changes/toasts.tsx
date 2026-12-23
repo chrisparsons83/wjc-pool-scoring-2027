@@ -55,8 +55,9 @@ export function Toasts({
       <div className="visually-hidden" aria-live="polite">
         {batch && (
           <div key={batch.id}>
-            {batch.toasts.shown.map(({ name, text }) => (
-              <p key={name}>{`${name} ${text}`}</p>
+            {batch.toasts.shown.map(({ name, text }, index) => (
+              // By place, as a sheet can list one name on two Picks.
+              <p key={index}>{`${name} ${text}`}</p>
             ))}
             {batch.toasts.more > 0 && <p>and {batch.toasts.more} more</p>}
           </div>
@@ -66,7 +67,7 @@ export function Toasts({
         <ul
           ref={list}
           className="toasts"
-          aria-label="Points scored"
+          aria-label={batch.toasts.label}
           onPointerOver={({ pointerType }) => void (isTouched.current = pointerType === "touch")}
         >
           {batch.toasts.shown.map(
