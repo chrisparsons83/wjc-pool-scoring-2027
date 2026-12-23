@@ -14,7 +14,7 @@ export function ManagerPageView({ page }: { page: ManagerPage }) {
       <PageTitle title={name} updatedAt={updatedAt} />
       <StandingsStatus {...page} />
       {rosters.map((row) => (
-        <section key={row.pool} className="roster-section">
+        <section key={`${row.pool} ${row.handle}`} className="roster-section">
           <h2>
             <a href={standingsPath(row.pool)}>{poolName(row.pool)}</a>
           </h2>
