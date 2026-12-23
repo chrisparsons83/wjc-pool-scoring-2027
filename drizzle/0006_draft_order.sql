@@ -1,0 +1,1 @@
+ALTER TABLE `pool_handles` ADD `draft_order` integer;

@@ -1,4 +1,5 @@
 import { SideCode } from "../ui/country.tsx";
+import { pickNumber } from "./draft-order.ts";
 import type { ListedPick } from "./listed-pick.ts";
 import type { RosterPick } from "./pool-leaderboard.ts";
 
@@ -6,6 +7,9 @@ import type { RosterPick } from "./pool-leaderboard.ts";
 export function PickColumns() {
   return (
     <tr>
+      <th scope="col" className="number pick-number">
+        Pick
+      </th>
       <th scope="col">Player</th>
       <th scope="col">
         <span className="visually-hidden">Country</span>
@@ -44,6 +48,7 @@ export function PickRow({
   const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (
     <tr className={pick.eliminated ? "eliminated" : undefined}>
+      <td className="number pick-number">{pickNumber(pick.pool, pick.draftPick)}</td>
       <td>
         <span className="pos">{pick.pos}</span> {pick.name}
         {pick.eliminated && <span className="eliminated-tag">Out</span>}

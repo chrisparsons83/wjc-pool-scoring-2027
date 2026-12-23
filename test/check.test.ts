@@ -231,7 +231,7 @@ function databaseWithoutBirthDates(etag: string): string {
   cpSync("drizzle", migrations, { recursive: true });
   const journalFile = join(migrations, "meta/_journal.json");
   const journal = JSON.parse(readFileSync(journalFile, "utf8"));
-  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < 6);
+  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < 7);
   writeFileSync(journalFile, JSON.stringify(journal));
 
   const path = join(folder, "wjc.sqlite");
@@ -422,7 +422,7 @@ test("/check lists each Player under what to do about them, with their Picks", a
 
   const checkName = text.slice(text.indexOf("Check the name"), text.indexOf("Probably cut"));
   expect(checkName).toContain("Fredik Test");
-  expect(checkName).toContain("Pool A, pick 101, duck");
+  expect(checkName).toContain("Pool A, pick 13.05, duck");
   const cut = text.slice(text.indexOf("Probably cut"), text.indexOf("Conflicts"));
   expect(cut).toContain("Nobody in that country's squad has a similar name");
   expect(cut).toContain("may need a replacement before the first game");
@@ -441,4 +441,21 @@ test("/check's wide tables can be scrolled from the keyboard", async () => {
 
   expect(html).toContain('<div class="scroller" role="region" aria-label="Check the name" tabindex="0">');
   expect(html).toContain('<div class="scroller" role="region" aria-label="Probably cut" tabindex="0">');
+});
+
+test("/check gives pick numbers, and names a Goaltending Pick by its Country", async () => {
+  const edge = createHarness();
+  // Overall pick 12 of Pool A is barrill's Luka Radivojevič.
+  serveRows(edge, "a", [["Team G Switz", { handle: "duck", draftPick: "12", drafted: "Yes" }]]);
+  publish(edge, "CAN");
+  await syncSheets(edge);
+  await syncPlayers(edge);
+
+  const text = readable(renderCheck(edge));
+
+  expect(text).toContain("Pool A, pick 2.04");
+  expect(text).toContain("duck: Team G Switzerland (G, Switzerland)");
+  expect(text).not.toContain("Team G Switz (");
+  // Overall pick 11.
+  expect(text).toMatch(/Daxon Rudolph\s+D\s+Canada\s+Pool A, pick 2\.03, sprx/);
 });

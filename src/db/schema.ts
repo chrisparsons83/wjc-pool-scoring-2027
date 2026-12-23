@@ -2,12 +2,14 @@ import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core"
 import { EXTRA_TIMES, GAME_STATUSES, STAGES } from "../games/game.ts";
 import { POOLS, POSITIONS } from "../pools/pool.ts";
 
-/** Every Manager's Handle in each Pool, whether or not they have a Pick yet. Every sync replaces them all. */
+/** Every Manager's Handle in each Pool, whether or not they have a Pick yet. A Pool's sync replaces its own. */
 export const poolHandles = sqliteTable(
   "pool_handles",
   {
     pool: text({ enum: POOLS }).notNull(),
     handle: text().notNull(),
+    /** The Manager's place in the draft order, from 1. Null if last synced before this was kept. */
+    draftOrder: integer("draft_order"),
   },
   (table) => [primaryKey({ columns: [table.pool, table.handle] })],
 );
@@ -23,12 +25,12 @@ const pickColumns = () => ({
   country: text().notNull(),
 });
 
-/** The Picks as the sheets last had them. Every sync replaces them all. */
+/** The Picks as the sheets last had them. A Pool's sync replaces its own. */
 export const picks = sqliteTable("picks", pickColumns(), (table) => [
   primaryKey({ columns: [table.pool, table.draftPick] }),
 ]);
 
-/** Each drafted row that claims a Draft Pick another drafted row also claims. Every sync replaces them all. */
+/** Each drafted row that claims a Draft Pick another drafted row also claims. A Pool's sync replaces its own. */
 export const pickConflicts = sqliteTable("pick_conflicts", {
   id: integer().primaryKey({ autoIncrement: true }),
   ...pickColumns(),

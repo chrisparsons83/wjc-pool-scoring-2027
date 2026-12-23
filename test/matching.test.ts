@@ -222,7 +222,7 @@ test("a Goaltending Pick is never name-matched", async () => {
 
   const goaltending = getPoolLeaderboard(edge, "a")
     .rows.flatMap((row) => row.roster)
-    .find((pick) => pick.name === "Switzerland Goaltending");
+    .find((pick) => pick.name === "Team G Switzerland");
 
   expect(goaltending).toMatchObject({ unmatched: false, goals: null, assists: null, total: 0 });
 });
@@ -259,7 +259,7 @@ test("the drill-in lists a Roster by position, then by points", async () => {
     ["Rudolfs Berzkalns", 0],
     ["Luka Radivojevič", 2],
     ["Lasse Boelius", 0],
-    ["Finland Goaltending", 2],
+    ["Team G Finland", 2],
   ]);
 });
 

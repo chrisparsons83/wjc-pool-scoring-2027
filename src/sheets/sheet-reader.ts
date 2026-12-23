@@ -37,7 +37,7 @@ export interface SheetPick {
 
 export interface Sheet {
   /** Every Manager in the Pool, drafted or not, in draft order. */
-  handles: string[];
+  handles: { handle: string; draftOrder: number }[];
   /** One per Draft Pick number. A number in conflict isn't here. */
   picks: SheetPick[];
   /** Draft Pick numbers that more than one drafted row claims. */
@@ -89,14 +89,18 @@ function parsePlayerList(csv: string): Omit<Sheet, "handles"> {
 
 const ROUND_ROW = 4;
 
-/** The Draftboard's first row is the draft type, then every Handle in draft order. */
-function parseDraftboard(csv: string): string[] {
+/**
+ * The Draftboard's first row is the draft type, then every Handle in draft order. A blank one keeps its
+ * place in the order, so the Managers after it stay in theirs.
+ */
+function parseDraftboard(csv: string): Sheet["handles"] {
   const rows: string[][] = parse(csv, { relax_column_count: true, trim: true });
-  const handles = (rows[0] ?? []).slice(1).filter((handle) => handle !== "");
+  const order = (rows[0] ?? []).slice(1);
+  const handles = [...new Set(order)].filter((handle) => handle !== "");
   if (rows[ROUND_ROW - 1]?.[0] !== "Round" || handles.length === 0) {
     throw new Error("the Draftboard doesn't list its Managers");
   }
-  return [...new Set(handles)];
+  return handles.map((handle) => ({ handle, draftOrder: order.indexOf(handle) + 1 }));
 }
 
 export async function readSheet(fetch: typeof globalThis.fetch, pool: Pool): Promise<Sheet> {

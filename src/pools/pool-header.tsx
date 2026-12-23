@@ -6,6 +6,7 @@ import { type Pool, poolPath, type PoolView } from "./pool.ts";
 const TABS: { view: PoolView; name: string }[] = [
   { view: "standings", name: "Standings" },
   { view: "schedule", name: "Schedule" },
+  { view: "draft", name: "Draft" },
 ];
 
 interface Props {

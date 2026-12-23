@@ -44,6 +44,14 @@ _Avoid_: Team, lineup
 One of a manager's draft selections in a pool, identified by its overall draft number. A roster is the manager's picks.
 _Avoid_: Slot, selection
 
+**Pick number**:
+A pick's draft round and its place in that round, in the order picks were made: 2.04 is the fourth pick of the second draft round.
+_Avoid_: Overall number (when showing a pick to a viewer)
+
+**Draft board**:
+A pool's picks laid out by manager and draft round, with managers in draft order.
+_Avoid_: Draft grid, draft results
+
 **Conflict**:
 Two or more drafted rows in a sheet claiming one pick. None of them is scored until the sheet is fixed.
 
@@ -56,8 +64,8 @@ A skater or goalie in the tournament, with a position of F (forward), D (defence
 _Avoid_: Pick (a pick is the act; the player is the thing picked)
 
 **Goaltending**:
-A country's goalies taken together: what a G pick drafts. It scores per game, whoever is in net.
-_Avoid_: Goalie (when meaning the pick), team G
+A country's goalies taken together: what a G pick drafts. It scores per game, whoever is in net. A listed pick is written "Team G Canada".
+_Avoid_: Goalie (when meaning the pick)
 
 **Country**:
 A national team in the tournament.
@@ -113,4 +121,4 @@ _Avoid_: Alias
 
 **Eliminated**:
 A country with no more games to play. A pick is eliminated when its country is.
-_Avoid_: Out (except as the tag on an eliminated pick's row), dead, knocked out
+_Avoid_: Out (except as the tag on an eliminated pick), dead, knocked out

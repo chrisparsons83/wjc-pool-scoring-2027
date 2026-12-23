@@ -1,4 +1,6 @@
 import { isCountryName } from "../games/country.ts";
+import { pickNumber } from "../pools/draft-order.ts";
+import { listedName } from "../pools/listed-pick.ts";
 import type { PickConflict } from "../sheets/sync-sheets.ts";
 import { poolName } from "../pools/pool.ts";
 import type { CheckPage, CheckPlayer } from "./check-page.ts";
@@ -90,7 +92,7 @@ function PlayerTable({
                 <ul className="check-picks">
                   {player.picks.map(({ pool, draftPick, handle }) => (
                     <li key={`${pool}-${draftPick}`}>
-                      {poolName(pool)}, pick {draftPick}, {handle}
+                      {poolName(pool)}, pick {pickNumber(pool, draftPick)}, {handle}
                     </li>
                   ))}
                 </ul>
@@ -132,12 +134,12 @@ function ConflictBlock({ conflict }: { conflict: PickConflict }) {
   return (
     <section>
       <h3>
-        Pool {conflict.pool.toUpperCase()}, draft pick {conflict.draftPick}
+        {poolName(conflict.pool)}, pick {pickNumber(conflict.pool, conflict.draftPick)}
       </h3>
       <ul>
         {conflict.claims.map((claim, index) => (
           <li key={index}>
-            {claim.handle}: {claim.player} ({claim.pos}, {claim.country})
+            {claim.handle}: {listedName(claim)} ({claim.pos}, {claim.country})
           </li>
         ))}
       </ul>

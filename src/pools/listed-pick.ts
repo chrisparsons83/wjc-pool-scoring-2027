@@ -1,11 +1,13 @@
 import type { picks } from "../db/schema.ts";
 import type { PickMatch, Tally } from "../scoring/scoring.ts";
-import type { Position } from "./pool.ts";
+import type { Pool, Position } from "./pool.ts";
 
 /** A Pick as a page lists it, with what it has scored. */
 export interface ListedPick {
+  /** With `draftPick`, what the pick number a viewer sees is worked out from. */
+  pool: Pool;
   draftPick: number;
-  /** The Player as the sheet spells it, or "Canada Goaltending" for a G Pick. */
+  /** The Player as the sheet spells it, or "Team G Canada" for a G Pick. */
   name: string;
   pos: Position;
   country: string;
@@ -22,11 +24,16 @@ export interface ListedPick {
   total: number;
 }
 
+/** What a page calls a Pick. A G Pick goes by its Country's full name, however the sheet spells it. */
+export function listedName({ player, pos, country }: { player: string; pos: Position; country: string }): string {
+  return pos === "G" ? `Team G ${country}` : player;
+}
+
 export type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickMatch };
 
 export function toListedPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): ListedPick {
-  const { draftPick, player, pos, country } = pick;
-  const shared = { draftPick, pos, country, unmatched: match.kind === "unmatched", total };
-  if (match.kind !== "goaltending") return { ...shared, name: player, goals, assists, wins: null, shutouts: null };
-  return { ...shared, name: `${country} Goaltending`, goals: null, assists: null, wins, shutouts };
+  const { pool, draftPick, pos, country } = pick;
+  const shared = { pool, draftPick, name: listedName(pick), pos, country, unmatched: match.kind === "unmatched", total };
+  if (match.kind !== "goaltending") return { ...shared, goals, assists, wins: null, shutouts: null };
+  return { ...shared, goals: null, assists: null, wins, shutouts };
 }
