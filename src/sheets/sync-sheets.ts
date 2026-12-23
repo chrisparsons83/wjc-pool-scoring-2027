@@ -43,9 +43,7 @@ export async function syncSheets(
     tx.delete(poolHandles).where(inArray(poolHandles.pool, pools)).run();
     tx.delete(pickConflicts).where(inArray(pickConflicts.pool, pools)).run();
     const changes = sheets.flatMap(({ pool, sheet }) => {
-      for (const [index, handle] of sheet.handles.entries()) {
-        tx.insert(poolHandles).values({ pool, handle, draftOrder: index + 1 }).run();
-      }
+      for (const named of sheet.handles) tx.insert(poolHandles).values({ pool, ...named }).run();
       for (const pick of sheet.picks) tx.insert(picks).values({ pool, ...pick }).run();
       for (const { claims } of sheet.conflicts) {
         for (const claim of claims) tx.insert(pickConflicts).values({ pool, ...claim }).run();

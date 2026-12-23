@@ -111,6 +111,20 @@ test("a Pick made by someone other than its column's Manager stays in its place 
   expect(board.rounds[0]![0]).toMatchObject({ pickedBy: null });
 });
 
+test("a name missing from the Draftboard leaves its column blank and the others in their places", async () => {
+  const edge = createHarness();
+  edge.serveDraftboard("a", fixture("sheets/a-draftboard.csv").replace("nickfrompitt", ""));
+
+  const board = await boardWith(edge, "a");
+
+  expect(board.managers.slice(0, 5)).toEqual(["christhrowsrocks", "duck", null, "2slow", "barrill"]);
+  expect(board.rounds[0]!.slice(1, 4)).toMatchObject([
+    { pickedBy: null },
+    { pick: { name: "Chase Reid" }, pickedBy: "nickfrompitt" },
+    { pickedBy: null },
+  ]);
+});
+
 test("a draft is live until every Pick is filled, and a Pick in conflict isn't", async () => {
   const edge = createHarness();
   edge.setNow("2026-12-23T18:00:00Z");

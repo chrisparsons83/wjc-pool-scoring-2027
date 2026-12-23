@@ -182,6 +182,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
 | Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
 | Handles over the draft board | 75% | 720 | 0.875rem |
+| Draft round numbers beside the draft board | 75% | 700 | 1rem, in aqua |
 | Player on the draft board | 78% | 700 | 0.9375rem, line height 1.2 |
 | Other text in a draft board cell | 78% | as body, points 800 | 0.8125rem |
 | Numbers in columns | 78% | as body | Tabular figures, right-aligned |
@@ -201,7 +202,7 @@ One column, at most 40rem, with a 1rem gutter (0.75rem on phones). Roster rows s
 
 A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's pick list scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
-The draft board is the same grid at every width: managers across the top in draft order, draft rounds down the side, 8 by 8 or 10 by 10. Columns are at least 7rem wide and share any width left over. When it doesn't fit, it scrolls inside its own box, with the round number pinned on the left. The box takes focus, so it can be scrolled from the keyboard.
+The draft board is the same grid at every width: managers across the top in draft order, draft rounds down the side, 8 by 8 or 10 by 10. Columns are at least 7rem wide and share any width left over. When it doesn't fit, it scrolls inside its own box, with the draft round's number pinned on the left. The box takes focus, so it can be scrolled from the keyboard.
 
 ### From 900px
 

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { pickConflicts, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
@@ -51,15 +51,14 @@ export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">
     liveGames: getLiveGames({ db }),
   };
   const ordered = db
-    .select({ handle: poolHandles.handle })
+    .select()
     .from(poolHandles)
     .where(and(eq(poolHandles.pool, pool), isNotNull(poolHandles.draftOrder)))
-    .orderBy(asc(poolHandles.draftOrder))
     .all();
   if (ordered.length === 0) return { ...page, managers: [], rounds: [] };
 
   const rounds = snakeRounds(pool);
-  const managers = rounds.map((_, column) => ordered[column]?.handle ?? null);
+  const managers = rounds.map((_, column) => ordered.find(({ draftOrder }) => draftOrder === column + 1)?.handle ?? null);
 
   const claims = db.select().from(pickConflicts).where(eq(pickConflicts.pool, pool)).all();
   const conflicts = new Set(claims.map((claim) => claim.draftPick));

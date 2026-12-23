@@ -239,7 +239,7 @@ test("/all/{format} renders each Roster with its Pool, and the Pool page's drill
   expect(drillIn(html, "tomjane")).toBe(drillIn(onPoolPage, "tomjane"));
 });
 
-test("every list of Picks starts with a Pick column, giving each Pick's round and place", async () => {
+test("every list of Picks starts with a Pick column, giving each Pick's number", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 

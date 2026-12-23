@@ -7,7 +7,7 @@ export function draftSize(pool: Pool): number {
 
 /**
  * The Draft rounds, each as its Picks' overall numbers from the first Manager's to the last's. The
- * order Managers pick in turns around after every round, so even rounds count down.
+ * order Managers pick in turns around after every Draft round, so even ones count down.
  */
 export function snakeRounds(pool: Pool): number[][] {
   const size = draftSize(pool);
