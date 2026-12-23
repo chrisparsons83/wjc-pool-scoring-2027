@@ -10,6 +10,9 @@ colors:
   line: "#3d6974"
   drill-in: "#163740"
   dimmed: "#b3b4b6"
+  forward: "#a8385a"
+  defence: "#2f6b3f"
+  goaltending: "#34589c"
   puck: "#05161b"
   puck-top: "#1f4a56"
 typography:
@@ -148,6 +151,14 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--drill-in` | teal 22% over ground | An expanded roster |
 | `--dimmed` | ink 68% over ground | An eliminated pick |
 
+The draft board fills each pick by position, with ink text throughout, as aqua isn't readable on these. They are for the draft board only: position letters in pick lists stay aqua.
+
+| Variable | Value | Position | Ink contrast |
+| --- | --- | --- | --- |
+| `--forward` | `#a8385a` | F | 5.9:1 |
+| `--defence` | `#2f6b3f` | D | 6.0:1 |
+| `--goaltending` | `#34589c` | G | 6.5:1 |
+
 The puck has two dark colours of its own, `#05161b` and `#1f4a56`.
 
 Red means "happening now". Apart from the artwork and flags, it appears only on Live tags and on today's date in the schedule. Don't use it for warnings, errors, headings or highlights.
@@ -170,6 +181,10 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
 | Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
+| Handles over the draft board | 75% | 720 | 0.875rem |
+| Draft round numbers beside the draft board | 75% | 700 | 1rem, in aqua |
+| Player on the draft board | 78% | 700 | 0.9375rem, line height 1.2 |
+| Other text in a draft board cell | 78% | as body, points 800 | 0.8125rem |
 | Numbers in columns | 78% | as body | Tabular figures, right-aligned |
 | Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem |
 
@@ -187,6 +202,8 @@ One column, at most 40rem, with a 1rem gutter (0.75rem on phones). Roster rows s
 
 A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's pick list scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
+The draft board is the same grid at every width: managers across the top in draft order, draft rounds down the side, 8 by 8 or 10 by 10. Columns are at least 7rem wide and share any width left over. When it doesn't fit, it scrolls inside its own box, with the draft round's number pinned on the left. The box takes focus, so it can be scrolled from the keyboard.
+
 ### From 900px
 
 900px is the only width where the layout changes. Content can be up to 85rem (1360px) wide, with a gutter of `clamp(1rem, 3vw, 2.5rem)`.
@@ -195,6 +212,7 @@ A wide table scrolls inside its own box, so the page never scrolls sideways. In 
 | --- | --- |
 | Pool standings and combined rankings | Table on the left, one roster in a panel on the right. The panel stays in view and scrolls on its own. Selecting a row fills it, and rows don't expand |
 | All Pools | Pools A, B and C in one row, D and E in the next |
+| Draft board | As below 900px. Both formats fit at 1280px without scrolling |
 | Schedule | Days in columns, in date order across then down |
 | Game | Summary beside the picks |
 | Manager | Rosters side by side. A single roster takes the full width |
@@ -211,7 +229,7 @@ The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross,
 | Header | Height | Pages |
 | --- | --- | --- |
 | Full | at least 20.625rem (12.4rem on phones) | Pool standings, All Pools |
-| Strip | as tall as its text | Schedule, game, manager, combined rankings |
+| Strip | as tall as its text | Schedule, draft board, game, manager, combined rankings |
 | None | | `/check`, page not found, server error |
 
 The link preview in `src/ui/icon/` uses the same stripes and puck, with "tgmills's" above "World Juniors 2027 Pools". The browser and touch icons are a simpler drawing of them: one red stripe, one aqua, and a puck outlined in ink with a teal top.
@@ -220,7 +238,7 @@ The link preview in `src/ui/icon/` uses the same stripes and puck, with "tgmills
 
 SVGs in `src/ui/flags/`, one per country, 1.125 by 0.75rem, used through `src/ui/country.tsx` and hidden from screen readers.
 
-- Pick lists and live games show the flag and IIHF code (SUI), and give screen readers the full country name.
+- Pick lists, the draft board and live games show the flag and IIHF code (SUI), and give screen readers the full country name.
 - The schedule and game pages show the flag and full name.
 - A side that isn't decided yet ("QF", "A5") has no flag.
 
@@ -237,7 +255,14 @@ From 900px, the selected row has a 3px ink frame, which stays visible on the lea
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
 - Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons and pool chips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
 - The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
-- A pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched".
+- A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched".
+- Goaltending is listed as "Team G Canada", with the full country name.
+- A draft board cell has the pick number, then the player's name. Its last line has flag, code and position letter on the left and points on the right, and sits on the cell's bottom edge however tall the row is. Cells are 3px apart. One without a fill has a 1px `--line` outline.
+  - Not picked yet: outlined, with only its pick number.
+  - Eliminated: outlined and dimmed, with "Out" at the top right.
+  - In conflict: outlined, with "claimed twice" and no player.
+  - Unmatched: filled, with a dash (—) for points.
+  - Picked by someone other than the column's manager: filled, with "picked by" and the handle under the name.
 - The pool switcher is a row of boxed letters, with the current one filled ink. The current tab is filled with the ground colour.
 - Focus is a 3px aqua outline, 2px out from the control.
 - Screen readers get words for anything drawn: flags, codes and the expand triangle.

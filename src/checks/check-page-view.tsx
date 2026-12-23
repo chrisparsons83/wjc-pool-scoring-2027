@@ -1,3 +1,6 @@
+import { pickNumber } from "../pools/draft-order.ts";
+import { listedName } from "../pools/listed-pick.ts";
+import { poolName } from "../pools/pool.ts";
 import type { PickConflict } from "../sheets/sync-sheets.ts";
 import type { CheckPage, UnmatchedView } from "./check-page.ts";
 
@@ -21,7 +24,7 @@ export function CheckPageView({ page }: { page: CheckPage }) {
               <thead>
                 <tr>
                   <th scope="col">Pool</th>
-                  <th scope="col">Draft pick</th>
+                  <th scope="col">Pick</th>
                   <th scope="col">Manager</th>
                   <th scope="col">Player</th>
                   <th scope="col">Pos</th>
@@ -58,7 +61,7 @@ function UnmatchedRow({ pick }: { pick: UnmatchedView }) {
   return (
     <tr>
       <td>{pick.pool.toUpperCase()}</td>
-      <td>{pick.draftPick}</td>
+      <td>{pickNumber(pick.pool, pick.draftPick)}</td>
       <td>{pick.handle}</td>
       <td>{pick.player}</td>
       <td>{pick.pos}</td>
@@ -89,12 +92,12 @@ function ConflictBlock({ conflict }: { conflict: PickConflict }) {
   return (
     <section>
       <h3>
-        Pool {conflict.pool.toUpperCase()}, draft pick {conflict.draftPick}
+        {poolName(conflict.pool)}, pick {pickNumber(conflict.pool, conflict.draftPick)}
       </h3>
       <ul>
         {conflict.claims.map((claim, index) => (
           <li key={index}>
-            {claim.handle}: {claim.player} ({claim.pos}, {claim.country})
+            {claim.handle}: {listedName(claim)} ({claim.pos}, {claim.country})
           </li>
         ))}
       </ul>

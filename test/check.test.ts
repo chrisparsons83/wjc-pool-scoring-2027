@@ -7,7 +7,7 @@ import { syncGame, syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import type { Pool } from "../src/pools/pool.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, editSheetRow, fixture, type Harness } from "./harness.ts";
+import { createHarness, editSheetRow, fixture, type Harness, readable } from "./harness.ts";
 
 type RowChanges = Parameters<typeof editSheetRow>[2];
 
@@ -136,4 +136,19 @@ test("/check's wide table can be scrolled from the keyboard", async () => {
   const html = renderToString(createElement(CheckPageView, { page: getCheckPage(edge) }));
 
   expect(html).toContain('<div class="scroller" role="region" aria-label="Unmatched picks" tabindex="0">');
+});
+
+test("/check gives pick numbers, and names a Goaltending Pick by its Country", async () => {
+  const edge = createHarness();
+  // Overall pick 12 of Pool A is barrill's Luka Radivojevič.
+  serveRows(edge, "a", [["Team G Switz", { handle: "duck", draftPick: "12", drafted: "Yes" }]]);
+  await syncSheets(edge);
+
+  const text = readable(renderToString(createElement(CheckPageView, { page: getCheckPage(edge) })));
+
+  expect(text).toContain("Pool A, pick 2.04");
+  expect(text).toContain("duck: Team G Switzerland (G, Switzerland)");
+  expect(text).not.toContain("Team G Switz (");
+  // Overall pick 11.
+  expect(text).toMatch(/A 2\.03 sprx Daxon Rudolph/);
 });

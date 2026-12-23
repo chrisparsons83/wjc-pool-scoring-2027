@@ -30,8 +30,18 @@ export function getLiveGames({ db }: Pick<Edge, "db">): LiveGame[] {
     .all();
 }
 
+/** True too before the schedule is known. */
+export function isBeforeFirstGame({ db, now }: Pick<Edge, "db" | "now">): boolean {
+  const first = firstGameStart(db);
+  return !first || now() < first;
+}
+
 /** When the first Game starts. Null once that has passed, and before the schedule is known. */
 export function getUpcomingFirstGameStart({ db, now }: Pick<Edge, "db" | "now">): Date | null {
-  const first = db.select({ start: games.start }).from(games).orderBy(asc(games.start)).limit(1).get();
-  return first && now() < first.start ? first.start : null;
+  const first = firstGameStart(db);
+  return first && now() < first ? first : null;
+}
+
+function firstGameStart(db: Edge["db"]): Date | null {
+  return db.select({ start: games.start }).from(games).orderBy(asc(games.start)).limit(1).get()?.start ?? null;
 }

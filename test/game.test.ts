@@ -30,7 +30,7 @@ test("before the start, Picks are listed F, D, G, then by draft number, each wit
     ["Niklas Aaram-Olsen", "F", "nickfrompitt", 0],
     ["Vladimír Dravecký", "D", "sprx", 0],
     ["Radim Mrtka", "D", "bobrovsky", 0],
-    ["Czechia Goaltending", "G", "bobrovsky", 0],
+    ["Team G Czechia", "G", "bobrovsky", 0],
   ]);
 });
 
@@ -86,7 +86,7 @@ test("points outrank position, and Goaltending is one line", async () => {
 
   expect(picksOf(edge).slice(0, 3).map(({ name, pos, total }) => [name, pos, total])).toEqual([
     ["Lasse Boelius", "D", 2],
-    ["Finland Goaltending", "G", 2],
+    ["Team G Finland", "G", 2],
     ["Matias Vanhanen", "F", 0],
   ]);
   expect(picksOf(edge)[1]).toMatchObject({ handle: "barrill", goals: null, assists: null, wins: 1, shutouts: 1 });

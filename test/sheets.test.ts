@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
+import { getCheckPage } from "../src/checks/check-page.ts";
 import type { Log } from "../src/log.ts";
+import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { runSheetSync } from "../src/sheets/run-sheet-sync.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
@@ -39,7 +41,7 @@ test("a Roster is listed F, D, G, with Goaltending on one line under its Country
     { draftPick: 49, name: "Max Westergard", pos: "F", country: "Finland" },
     { draftPick: 1, name: "Landon DuPont", pos: "D", country: "Canada" },
     { draftPick: 48, name: "Drew Schock", pos: "D", country: "USA" },
-    { draftPick: 64, name: "Switzerland Goaltending", pos: "G", country: "Switzerland" },
+    { draftPick: 64, name: "Team G Switzerland", pos: "G", country: "Switzerland" },
   ]);
 });
 
@@ -247,6 +249,30 @@ test.each([
   await expect(syncSheets(edge)).rejects.toThrow(/Pool B/);
   expect(getPoolLeaderboard(edge, "a")).toEqual(before);
   expect(getPoolLeaderboard(edge, "b").rows).toHaveLength(8);
+});
+
+test("syncing one Pool leaves the others' Handles, Picks and conflicts alone", async () => {
+  const edge = createHarness();
+  const claimed = editSheetRow(fixture("sheets/a.csv"), "Brek Liske", { handle: "duck", draftPick: "34", drafted: "Yes" });
+  edge.serveSheet("a", claimed);
+  await syncSheets(edge);
+  const others = () =>
+    (["a", "b", "c", "d"] as const).map((pool) => [getPoolLeaderboard(edge, pool).rows, getDraftBoard(edge, pool)]);
+  const before = others();
+
+  // Every sheet has changed, or can't be read, and only Pool E's is asked for.
+  edge.serveSheet("a", fixture("sheets/a.csv"));
+  edge.serveDraftboard("b", fixture("sheets/b-draftboard.csv").replace("dk", "someone else"));
+  edge.serve(SHEET_URLS.c.playerList, "Nope", { status: 500 });
+  edge.serveDraftboard("e", fixture("sheets/e-draftboard.csv").replace("firebug", "firefly"));
+  edge.serveSheet("e", editSheetRow(fixture("sheets/e.csv"), "Ryan Lin", { handle: "tooslow", draftPick: "5", drafted: "Yes" }));
+  const { changes, conflicts } = await syncSheets(edge, ["e"]);
+
+  expect(others()).toEqual(before);
+  expect(getCheckPage(edge).conflicts).toMatchObject([{ pool: "a", draftPick: 34 }]);
+  expect(changes).toMatchObject([{ kind: "added", pool: "e", draftPick: 5 }]);
+  expect(conflicts).toEqual([]);
+  expect(getDraftBoard(edge, "e").managers).toContain("firefly");
 });
 
 /** A log that keeps what it's told. */

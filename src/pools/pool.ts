@@ -11,6 +11,9 @@ export type PoolFormat = (typeof POOL_FORMATS)[number];
 
 export const FORMAT_POOLS: Record<PoolFormat, readonly Pool[]> = { "8x8": ["a", "b", "c"], "10x10": ["d", "e"] };
 
+/** How many Managers each format has, which is also how many Draft rounds. */
+export const FORMAT_SIZES: Record<PoolFormat, number> = { "8x8": 8, "10x10": 10 };
+
 export function isPoolFormat(value: string): value is PoolFormat {
   return (POOL_FORMATS as readonly string[]).includes(value);
 }
@@ -26,7 +29,7 @@ export function formatName(format: PoolFormat): string {
 }
 
 /** The pages each Pool has a tab for. */
-export type PoolView = "standings" | "schedule";
+export type PoolView = "standings" | "schedule" | "draft";
 
 export function poolPath(pool: Pool, view: PoolView): string {
   return view === "standings" ? `/pool/${pool}` : `/pool/${pool}/${view}`;

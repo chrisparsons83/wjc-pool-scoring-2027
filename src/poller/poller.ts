@@ -1,14 +1,25 @@
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { gameCorrections, games, iihfPlayers } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
 import { COUNTRIES } from "../games/country.ts";
+import { isBeforeFirstGame } from "../games/stored-games.ts";
 import { syncGame, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
 import type { Log } from "../log.ts";
-import { runSheetSync } from "../sheets/run-sheet-sync.ts";
+import { isDraftLive } from "../pools/live-draft.ts";
+import { type Pool, POOLS } from "../pools/pool.ts";
+import { logSheetSync } from "../sheets/run-sheet-sync.ts";
+import { syncSheets, type SyncSheetsResult } from "../sheets/sync-sheets.ts";
 
-export const TICK_MS = 5 * 60_000;
-const HOUR_MS = 60 * 60_000;
-const SHEETS_EVERY_MS = 15 * 60_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+export const TICK_MS = MINUTE_MS;
+/** IIHF blocks bursts, so it's asked for nothing on the ticks between these. */
+const IIHF_EVERY_MS = 5 * MINUTE_MS;
+const LIVE_DRAFT_EVERY_MS = MINUTE_MS;
+/** A finished draft is still read, for Replacements. */
+const FINISHED_DRAFT_EVERY_MS = 15 * MINUTE_MS;
+/** How early a timer may run and still count as on time. */
+const EARLY_MS = 5_000;
 /** How long after a Game completes to fetch it again. IIHF can correct stats after the final whistle. */
 const CORRECTION_AFTER_MS = HOUR_MS;
 
@@ -18,9 +29,12 @@ export interface Poller {
 }
 
 export function createPoller(edge: SyncEdge, log: Log = console): Poller {
+  const iihfDue = every(IIHF_EVERY_MS);
   const scheduleDue = every(HOUR_MS);
   const playersDue = every(HOUR_MS);
-  const sheetsDue = every(SHEETS_EVERY_MS);
+  const sheetReads = new Map<Pool, number>();
+  /** Each Pool's conflicts as last logged. */
+  const loggedConflicts = new Map<Pool, string>();
   const refetchTries = new Map<number, (now: number) => boolean>();
 
   /**
@@ -31,6 +45,21 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
     const due = refetchTries.get(gameNumber) ?? every(HOUR_MS);
     refetchTries.set(gameNumber, due);
     return due(now);
+  }
+
+  function sheetDue(pool: Pool, now: number): boolean {
+    const interval = isDraftLive(edge, pool) ? LIVE_DRAFT_EVERY_MS : FINISHED_DRAFT_EVERY_MS;
+    if (!hasPassed(interval, sheetReads.get(pool), now)) return false;
+    sheetReads.set(pool, now);
+    return true;
+  }
+
+  /** A conflict keeps its draft live, so logging it on every read would repeat it every minute. */
+  function logChanges(pool: Pool, { changes, conflicts }: SyncSheetsResult): void {
+    const found = JSON.stringify(conflicts);
+    const isLogged = found === loggedConflicts.get(pool);
+    loggedConflicts.set(pool, found);
+    logSheetSync({ changes, conflicts: isLogged ? [] : conflicts }, log);
   }
 
   /** A failed read changes nothing stored, so it's only logged, and tried again when next due. */
@@ -64,11 +93,21 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   return {
     async tick() {
       const now = edge.now().getTime();
-      if (scheduleDue(now)) await attempt(() => syncSchedule(edge));
+      const askIihf = iihfDue(now);
+      if (askIihf && scheduleDue(now)) await attempt(() => syncSchedule(edge));
       // Read after the schedule, which is where the first Game's start comes from.
-      const drafting = isBeforeFirstGame(edge, now);
-      if ((drafting || isAnyCountryWithoutPlayers(edge)) && playersDue(now)) await attempt(() => syncPlayers(edge));
-      if (drafting && sheetsDue(now)) await attempt(() => runSheetSync(edge, log));
+      const drafting = isBeforeFirstGame(edge);
+      if (askIihf && (drafting || isAnyCountryWithoutPlayers(edge)) && playersDue(now)) {
+        await attempt(() => syncPlayers(edge));
+      }
+      if (drafting) {
+        // A Pool at a time, so one that can't be read doesn't hold back the others.
+        const due = POOLS.filter((pool) => sheetDue(pool, now));
+        await Promise.all(
+          due.map((pool) => attempt(async () => logChanges(pool, await syncSheets(edge, [pool])))),
+        );
+      }
+      if (!askIihf) return;
       // One at a time: IIHF blocks bursts.
       for (const game of edge.db.select().from(games).all()) {
         if (isLive(game, now)) await attempt(() => syncGame(edge, game.number));
@@ -93,22 +132,21 @@ function isLive(game: GameRow, now: number): boolean {
   return game.start.getTime() <= now && !isCompleted(game);
 }
 
-/** True too before the schedule has ever been read. */
-function isBeforeFirstGame({ db }: SyncEdge, now: number): boolean {
-  const first = db.select().from(games).orderBy(asc(games.start)).limit(1).get();
-  return !first || now < first.start.getTime();
-}
-
 function isAnyCountryWithoutPlayers({ db }: SyncEdge): boolean {
   const listed = db.selectDistinct({ country: iihfPlayers.country }).from(iihfPlayers).all();
   return listed.length < Object.keys(COUNTRIES).length;
 }
 
-/** Answers whether an interval has passed since it last said so, allowing for a timer that runs a little early. */
+/** Whether an interval has passed since `last`, allowing for a timer that runs a little early. */
+function hasPassed(interval: number, last: number | undefined, now: number): boolean {
+  return last === undefined || now - last >= interval - EARLY_MS;
+}
+
+/** Answers whether an interval has passed since it last said so. */
 function every(interval: number): (now: number) => boolean {
-  let last = -Infinity;
+  let last: number | undefined;
   return (now) => {
-    if (now - last < interval - TICK_MS / 2) return false;
+    if (!hasPassed(interval, last, now)) return false;
     last = now;
     return true;
   };
