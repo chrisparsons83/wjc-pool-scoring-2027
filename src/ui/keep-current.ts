@@ -4,8 +4,15 @@ const TICK_MS = 1_000;
 
 /** What a page's data says about when more is on the way. */
 export interface Refreshable {
-  /** From when the page reads its data again every minute, by the viewer's clock. Null if it won't. */
+  /** From when its Games have the page read its data every minute, by the viewer's clock. Null if they won't. */
   refreshFrom: Date | null;
+  /** Whether a draft the page shows is live. Absent from a page that doesn't refresh for one. */
+  draftLive?: boolean;
+}
+
+/** Whether a page showing this data reads it again every minute, as of now. */
+export function refreshesItself({ refreshFrom, draftLive = false }: Refreshable, now: Date): boolean {
+  return draftLive || (refreshFrom !== null && now >= refreshFrom);
 }
 
 /** The parts of the browser that say whether, and when, a viewer is looking. */
@@ -15,8 +22,8 @@ export interface Browser {
 }
 
 /**
- * Reads a page's data again as it falls due, handing each new read to `onRead`: every minute from its
- * `refreshFrom`, and at once when a viewer comes back to data over a minute old. Nothing is read while
+ * Reads a page's data again as it falls due, handing each new read to `onRead`: every minute while
+ * `refreshesItself` says to, and at once when a viewer comes back to data over a minute old. Nothing is read while
  * the page is hidden. A read that fails leaves the data as it was: a phone losing signal shouldn't
  * swap the standings for an error. Gives back a function that stops it all.
  */
@@ -59,10 +66,8 @@ export function keepCurrent<T extends Refreshable>(
   const isHidden = () => document.visibilityState === "hidden";
 
   const timer = setInterval(() => {
-    const { refreshFrom } = data;
-    if (isHidden() || !refreshFrom) return;
     const now = Date.now();
-    if (now >= refreshFrom.getTime() && now - triedAt >= REFRESH_MS) readAgain();
+    if (!isHidden() && now - triedAt >= REFRESH_MS && refreshesItself(data, new Date(now))) readAgain();
   }, TICK_MS);
 
   function catchUp() {

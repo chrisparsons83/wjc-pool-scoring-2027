@@ -18,7 +18,7 @@ It is read-only and has no accounts.
 
 ## How it works
 
-- Rosters come from the organiser's sheets, and game results from IIHF. An open page refreshes itself from a game's scheduled start until it's completed, and so does a pool's draft board while its draft is running. Coming back to a page brings it up to date at once.
+- Rosters come from the organiser's sheets, and game results from IIHF. An open page refreshes itself from a game's scheduled start until it's completed, and so do a pool's draft board, its standings and its managers' pages while its draft is running. Coming back to a page brings it up to date at once.
 - The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. A tournament day is a day in Mountain Time. Times are shown in the viewer's own timezone.
 - The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
 - People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.

@@ -37,7 +37,7 @@ export interface PoolSchedule {
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
   liveGames: LiveGame[];
-  /** From when the page reads its data again every minute, by the viewer's clock. Null if it won't. */
+  /** From when its Games have the page read its data every minute, by the viewer's clock. Null if they won't. */
   refreshFrom: Date | null;
 }
 

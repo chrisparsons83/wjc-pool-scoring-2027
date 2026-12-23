@@ -4,6 +4,7 @@ import { keepCurrent } from "../src/ui/keep-current.ts";
 
 interface Data {
   refreshFrom: Date | null;
+  draftLive?: boolean;
   /** Which read this came from, 0 being what the page was loaded with. */
   read: number;
 }
@@ -23,10 +24,10 @@ afterEach(() => {
  * A page as the browser has it, loaded now. Each read gives back the next number and the same
  * `refreshFrom`, unless `answer` says otherwise.
  */
-function openPage(refreshFrom: Date | null) {
+function openPage(refreshFrom: Date | null, draftLive?: boolean) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState });
-  const loaded: Data = { refreshFrom, read: 0 };
+  const loaded: Data = { refreshFrom, draftLive, read: 0 };
   /** When each read was made, as "18:00:00". */
   const reads: string[] = [];
   const page = {
@@ -99,6 +100,15 @@ test("the timed reads go by the latest data's start, not the one the page loaded
   await runTo("18:00:00");
 
   expect(page.reads).toEqual(["17:56:00", "18:00:00"]);
+});
+
+test("a page showing a live draft reads every 60s before any Game is due, until the draft ends", async () => {
+  const page = openPage(START, true);
+  page.answer = async (read) => ({ refreshFrom: START, draftLive: read < 2, read });
+
+  await runTo("17:59:59");
+
+  expect(page.reads).toEqual(["17:56:00", "17:57:00"]);
 });
 
 test("a page no longer shown to anyone's data is left alone once stopped", async () => {

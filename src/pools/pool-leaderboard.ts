@@ -5,6 +5,7 @@ import { linkManagers } from "../managers/manager-linker.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
+import { isDraftLive } from "./live-draft.ts";
 import { type Pool, POOLS, POSITIONS, rosterKey } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
@@ -46,19 +47,21 @@ export interface Freshness {
   liveGames: LiveGame[];
   /** The first Game's start, until it has passed. Null too before the schedule is known. */
   firstGameStart: Date | null;
-  /** From when the page reads its data again every minute, by the viewer's clock. Null if it won't. */
+  /** From when its Games have the page read its data every minute, by the viewer's clock. Null if they won't. */
   refreshFrom: Date | null;
 }
 
 export interface PoolLeaderboard extends Freshness {
   pool: Pool;
+  /** Whether this Pool is still drafting. The page refreshes itself while it is. */
+  draftLive: boolean;
   rows: LeaderboardRow[];
 }
 
 export type StandingsEdge = Pick<Edge, "db" | "now" | "playerOverrides" | "managerLinks">;
 
 export function getPoolLeaderboard(edge: StandingsEdge, pool: Pool): PoolLeaderboard {
-  return { pool, rows: readStandings(edge).rankPools([pool]), ...getFreshness(edge) };
+  return { pool, draftLive: isDraftLive(edge, pool), rows: readStandings(edge).rankPools([pool]), ...getFreshness(edge) };
 }
 
 export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {

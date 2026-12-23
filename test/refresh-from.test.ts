@@ -7,8 +7,10 @@ import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolGame } from "../src/pools/pool-game.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
+import { POOLS } from "../src/pools/pool.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, type Harness, syncWithGame10InPlay } from "./harness.ts";
+import { type Refreshable, refreshesItself } from "../src/ui/keep-current.ts";
+import { createHarness, editSheetRow, fixture, type Harness, syncWithGame10InPlay } from "./harness.ts";
 
 /** When each page that refreshes itself says to start. */
 function refreshFroms(edge: Harness, game = 1) {
@@ -98,17 +100,73 @@ test("after the last Game is completed, no page refreshes itself", async () => {
   expect(refreshFroms(edge, 26)).toEqual(everyPage(null));
 });
 
-test("a draft board is due already while its own Pool's draft is live, and no other page is", async () => {
+/**
+ * Syncs the 2027 schedule, two days before its first Game, and the sheets, which have Pools A and B
+ * drafted and Pools C, D and E still drafting.
+ */
+async function whileDrafting(): Promise<Harness> {
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
   await syncSheets(edge);
+  return edge;
+}
 
-  // Pool D is recorded partway through its draft.
-  expect(getDraftBoard(edge, "d").refreshFrom).toEqual(DUE_NOW);
-  expect(getPoolLeaderboard(edge, "d").refreshFrom).toEqual(new Date("2026-12-26T18:00:00Z"));
+/** Whether a page showing this would be reading itself again now. */
+const refreshes = (edge: Harness, page: Refreshable) => refreshesItself(page, edge.now());
 
-  // The draft ends with the first puck drop, and the board then goes by the Games.
+/** Fills Pick 63, the only one Pool C is recorded without. */
+async function finishPoolC(edge: Harness): Promise<void> {
+  const sheet = fixture("sheets/c.csv");
+  const undrafted = sheet.split("\r\n").find((line) => line.split(",")[3] === "No")!.split(",")[4]!;
+  edge.serveSheet("c", editSheetRow(sheet, undrafted, { handle: "stereax", draftPick: "63", drafted: "Yes" }));
+  await syncSheets(edge, ["c"]);
+}
+
+test("a draft board and Pool standings refresh while that Pool's draft is live, and not for another's", async () => {
+  const edge = await whileDrafting();
+
+  for (const pool of POOLS) {
+    const isDrafting = pool !== "a" && pool !== "b";
+    expect(refreshes(edge, getDraftBoard(edge, pool))).toBe(isDrafting);
+    expect(refreshes(edge, getPoolLeaderboard(edge, pool))).toBe(isDrafting);
+  }
+});
+
+test("a combined ranking refreshes while the draft of any Pool in its format is live, and not for the other's", async () => {
+  const edge = await whileDrafting();
+
+  // Pool C alone is still drafting in its format.
+  expect(refreshes(edge, getFormatRanking(edge, "8x8"))).toBe(true);
+  await finishPoolC(edge);
+
+  expect(refreshes(edge, getFormatRanking(edge, "8x8"))).toBe(false);
+  expect(refreshes(edge, getFormatRanking(edge, "10x10"))).toBe(true);
+});
+
+test("a Manager page refreshes while the draft of a Pool they have a Roster in is live, and not otherwise", async () => {
+  const edge = await whileDrafting();
+
+  // In Pools A and D, of which only D is still drafting.
+  expect(refreshes(edge, getManagerPage(edge, "duck")!)).toBe(true);
+  // In Pool A alone.
+  expect(refreshes(edge, getManagerPage(edge, "christhrowsrocks")!)).toBe(false);
+});
+
+test("All Pools, the schedule and the Game page don't refresh for a live draft", async () => {
+  const edge = await whileDrafting();
+
+  expect(refreshes(edge, getOverview(edge))).toBe(false);
+  expect(refreshes(edge, getPoolSchedule(edge, "d"))).toBe(false);
+  expect(refreshes(edge, getPoolGame(edge, "d", 1)!)).toBe(false);
+});
+
+test("a draft is no longer live once the first Game starts", async () => {
+  const edge = await whileDrafting();
   edge.setNow("2026-12-26T18:00:00Z");
-  expect(getDraftBoard(edge, "d").refreshFrom).toEqual(new Date("2026-12-26T18:00:00Z"));
+
+  expect(getDraftBoard(edge, "d").draftLive).toBe(false);
+  expect(getPoolLeaderboard(edge, "d").draftLive).toBe(false);
+  expect(getFormatRanking(edge, "10x10").draftLive).toBe(false);
+  expect(getManagerPage(edge, "duck")!.draftLive).toBe(false);
 });

@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { pickConflicts, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { DUE_NOW, getLiveGames, getRefreshFrom, type LiveGame } from "../games/stored-games.ts";
+import { getLiveGames, getRefreshFrom, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
@@ -34,24 +34,23 @@ export interface DraftBoard {
   managers: (string | null)[];
   /** Every Draft round's cells, a column each. Empty until the draft order is known. */
   rounds: DraftCell[][];
-  /** Whether Picks are still being made. */
+  /** Whether Picks are still being made. The page refreshes itself while they are. */
   draftLive: boolean;
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
   liveGames: LiveGame[];
-  /** From when the page reads its data again every minute, by the viewer's clock. Null if it won't. */
+  /** From when its Games have the page read its data every minute, by the viewer's clock. Null if they won't. */
   refreshFrom: Date | null;
 }
 
 export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">, pool: Pool): DraftBoard {
   const { db } = edge;
-  const draftLive = isDraftLive(edge, pool);
   const page = {
     pool,
-    draftLive,
+    draftLive: isDraftLive(edge, pool),
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }),
-    refreshFrom: draftLive ? DUE_NOW : getRefreshFrom({ db }),
+    refreshFrom: getRefreshFrom({ db }),
   };
   const ordered = db
     .select()
