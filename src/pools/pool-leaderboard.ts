@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { type PickMatch, rankRosters, type ScoringFacts } from "../scoring/scoring.ts";
 import { POSITIONS, type Pool, type Position } from "./pool.ts";
 
 export interface RosterPick {
@@ -25,26 +26,36 @@ export interface PoolLeaderboard {
   rows: LeaderboardRow[];
 }
 
-const byName = new Intl.Collator("en").compare;
-
-export function getPoolLeaderboard({ db }: Pick<Edge, "db">, pool: Pool): PoolLeaderboard {
+export function getPoolLeaderboard({ db, now }: Pick<Edge, "db" | "now">, pool: Pool): PoolLeaderboard {
   const poolPicks = db.select().from(picks).where(eq(picks.pool, pool)).all();
-  const rosters = Map.groupBy(poolPicks, (pick) => pick.handle);
+  const picksByHandle = Map.groupBy(poolPicks, (pick) => pick.handle);
 
   const named = db.select().from(poolHandles).where(eq(poolHandles.pool, pool)).all();
   // A Pick's Handle is kept even if the Draftboard doesn't name it, so no Pick goes missing.
-  const handles = new Set([...named.map(({ handle }) => handle), ...rosters.keys()]);
+  const handles = new Set([...named.map(({ handle }) => handle), ...picksByHandle.keys()]);
 
-  const rows = [...handles]
-    .sort(byName)
-    .map((handle) => ({
-      // Nothing scores yet, so every Manager is level.
-      rank: "T-1",
-      handle,
-      total: 0,
-      roster: (rosters.get(handle) ?? []).map(toRosterPick).sort(byPosThenDraftPick),
-    }));
+  const rosters = [...handles].map((handle) => ({
+    handle,
+    picks: (picksByHandle.get(handle) ?? [])
+      .map(toRosterPick)
+      .sort(byPosThenDraftPick)
+      .map((pick) => ({ pick, match: toMatch(pick) })),
+  }));
+  // No Games or stat lines are stored yet, so every Manager is level on 0.
+  const facts: ScoringFacts = { games: [], playerLines: [], goaltendingLines: [], now: now() };
+
+  const rows = rankRosters(rosters, facts).map(({ rank, handle, total, picks }) => ({
+    rank,
+    handle,
+    total,
+    roster: picks.map(({ pick }) => pick),
+  }));
   return { pool, rows };
+}
+
+/** Skaters aren't matched to IIHF Players yet. */
+function toMatch({ pos, country }: RosterPick): PickMatch {
+  return pos === "G" ? { kind: "goaltending", country } : { kind: "unmatched" };
 }
 
 function toRosterPick({ draftPick, player, pos, country }: typeof picks.$inferSelect): RosterPick {

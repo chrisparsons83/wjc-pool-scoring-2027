@@ -1,0 +1,167 @@
+import { type Game, tournamentDay } from "../games/game.ts";
+
+/** Who a Pick scores from. */
+export type PickMatch =
+  | { kind: "player"; playerId: string }
+  /** `country` is spelled as the Goaltending stat lines spell it. */
+  | { kind: "goaltending"; country: string }
+  /** No IIHF Player found, so it scores 0. */
+  | { kind: "unmatched" };
+
+/** One Player's points in one Game. Shootout goals are never in here. */
+export interface PlayerStatLine {
+  game: number;
+  playerId: string;
+  goals: number;
+  assists: number;
+}
+
+/** One Country's Goaltending result in one Game. */
+export interface GoaltendingStatLine {
+  game: number;
+  country: string;
+  win: boolean;
+  shutout: boolean;
+}
+
+/** One Country's side of a final score. `goals` counts a shootout as one goal to its winner. */
+export interface FinalSide {
+  country: string;
+  goals: number;
+}
+
+export interface FinalResult {
+  game: number;
+  home: FinalSide;
+  guest: FinalSide;
+  shootout: boolean;
+}
+
+/**
+ * Both Countries' Goaltending results from a finished Game. A shutout is the Country's, whoever was
+ * in net: no goals allowed in regulation or overtime, so a 0–0 Game decided by a shootout is a
+ * shutout for both.
+ */
+export function goaltendingLines({ game, home, guest, shootout }: FinalResult): GoaltendingStatLine[] {
+  const line = (side: FinalSide, opponent: FinalSide): GoaltendingStatLine => {
+    const shootoutGoal = shootout && opponent.goals > side.goals ? 1 : 0;
+    return {
+      game,
+      country: side.country,
+      win: side.goals > opponent.goals,
+      shutout: opponent.goals - shootoutGoal === 0,
+    };
+  };
+  return [line(home, guest), line(guest, home)];
+}
+
+export interface ScoringFacts {
+  /** Every Game a stat line can belong to. */
+  games: Game[];
+  playerLines: PlayerStatLine[];
+  goaltendingLines: GoaltendingStatLine[];
+  now: Date;
+}
+
+/** What a Pick or a Roster has scored. */
+export interface Tally {
+  goals: number;
+  assists: number;
+  wins: number;
+  shutouts: number;
+  /** The part of `total` from Games on the current tournament day. */
+  today: number;
+  total: number;
+}
+
+export interface Roster {
+  handle: string;
+  picks: { match: PickMatch }[];
+}
+
+export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
+  Tally & {
+    /** "1", or "T-1" when shared. */
+    rank: string;
+    picks: (R["picks"][number] & Tally)[];
+  };
+
+const NOTHING: Tally = { goals: 0, assists: 0, wins: 0, shutouts: 0, today: 0, total: 0 };
+
+const byName = new Intl.Collator("en").compare;
+
+/**
+ * Scores every Pick and Roster, and ranks the Rosters by total with competition ranking (1, T-2,
+ * T-2, 4). Those level on total are listed alphabetically by Handle. The Rosters may come from
+ * several Pools; anything else on a Roster or Pick is kept.
+ */
+export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts): RankedRoster<R>[] {
+  const completed = gameNumbers(facts.games, (game) => game.status === "completed");
+  const today = tournamentDay(facts.now);
+  const todays = gameNumbers(facts.games, (game) => tournamentDay(game.start) === today);
+  const scored = rosters
+    .map((roster) => {
+      const picks = roster.picks.map((pick: R["picks"][number]) => ({
+        ...pick,
+        ...tally(linePoints(pick.match, facts, completed), todays),
+      }));
+      return { ...roster, ...sum(picks), picks };
+    })
+    .sort((a, b) => b.total - a.total || byName(a.handle, b.handle));
+
+  return scored.map((roster) => {
+    const place = scored.findIndex((other) => other.total === roster.total) + 1;
+    const shared = scored.filter((other) => other.total === roster.total).length > 1;
+    return { ...roster, rank: shared ? `T-${place}` : `${place}` };
+  });
+}
+
+function gameNumbers(games: Game[], wanted: (game: Game) => boolean): Set<number> {
+  return new Set(games.filter(wanted).map((game) => game.number));
+}
+
+/** What one stat line is worth to a Pick. */
+type LinePoints = { game: number } & Partial<Pick<Tally, "goals" | "assists" | "wins" | "shutouts">>;
+
+function linePoints(
+  match: PickMatch,
+  { playerLines, goaltendingLines }: ScoringFacts,
+  completed: Set<number>,
+): LinePoints[] {
+  switch (match.kind) {
+    case "player":
+      return playerLines
+        .filter((line) => line.playerId === match.playerId)
+        .map(({ game, goals, assists }) => ({ game, goals, assists }));
+    case "goaltending":
+      // A win or shutout is only known from a Game's final result.
+      return goaltendingLines
+        .filter((line) => line.country === match.country && completed.has(line.game))
+        .map(({ game, win, shutout }) => ({ game, wins: Number(win), shutouts: Number(shutout) }));
+    case "unmatched":
+      return [];
+  }
+}
+
+function tally(lines: LinePoints[], todays: Set<number>): Tally {
+  return sum(
+    lines.map(({ game, goals = 0, assists = 0, wins = 0, shutouts = 0 }) => {
+      const total = goals + assists + wins + shutouts;
+      return { goals, assists, wins, shutouts, today: todays.has(game) ? total : 0, total };
+    }),
+  );
+}
+
+function sum(tallies: Tally[]): Tally {
+  return tallies.reduce(
+    (total, next) => ({
+      goals: total.goals + next.goals,
+      assists: total.assists + next.assists,
+      wins: total.wins + next.wins,
+      shutouts: total.shutouts + next.shutouts,
+      today: total.today + next.today,
+      total: total.total + next.total,
+    }),
+    NOTHING,
+  );
+}

@@ -1,0 +1,168 @@
+import { expect, test } from "vitest";
+import type { Game } from "../src/games/game.ts";
+import {
+  type FinalResult,
+  goaltendingLines,
+  type PickMatch,
+  rankRosters,
+  type ScoringFacts,
+} from "../src/scoring/scoring.ts";
+
+function game(number: number, details: Partial<Game> = {}): Game {
+  const start = new Date("2026-12-26T18:00:00Z");
+  return { number, stage: "Group A", status: "completed", start, ...details };
+}
+
+function facts(given: Partial<ScoringFacts> = {}): ScoringFacts {
+  const now = new Date("2026-12-28T18:00:00Z");
+  return { games: [], playerLines: [], goaltendingLines: [], now, ...given };
+}
+
+const player = (playerId: string): PickMatch => ({ kind: "player", playerId });
+const goaltending = (country: string): PickMatch => ({ kind: "goaltending", country });
+
+/** What the two Countries' Goaltending Picks score from one Game, in home, guest order. */
+function goaltendingScores(result: FinalResult) {
+  const { home, guest } = result;
+  const rows = rankRosters(
+    [home, guest].map(({ country }) => ({ handle: country, picks: [{ match: goaltending(country) }] })),
+    facts({ games: [game(result.game)], goaltendingLines: goaltendingLines(result) }),
+  );
+  return [home, guest].map(({ country }) => {
+    const { wins, shutouts, total } = rows.find((row) => row.handle === country)!;
+    return { wins, shutouts, total };
+  });
+}
+
+/** `goals` is the final score, which counts a shootout as one goal to its winner. */
+function final(home: number, guest: number, { shootout = false } = {}): FinalResult {
+  return {
+    game: 1,
+    home: { country: "Canada", goals: home },
+    guest: { country: "Sweden", goals: guest },
+    shootout,
+  };
+}
+
+test("a goal is 1 and an assist is 1, the same for a forward and a defender", () => {
+  const forward = { pos: "F", match: player("1") };
+  const defender = { pos: "D", match: player("2") };
+
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [forward, defender] }],
+    facts({
+      games: [game(1), game(2)],
+      playerLines: [
+        { game: 1, playerId: "1", goals: 2, assists: 1 },
+        { game: 2, playerId: "1", goals: 0, assists: 1 },
+        { game: 1, playerId: "2", goals: 1, assists: 2 },
+        // Nobody drafted this Player.
+        { game: 1, playerId: "3", goals: 4, assists: 0 },
+      ],
+    }),
+  );
+
+  expect(row?.picks).toMatchObject([
+    { pos: "F", goals: 2, assists: 2, total: 4 },
+    { pos: "D", goals: 1, assists: 2, total: 3 },
+  ]);
+  expect(row).toMatchObject({ handle: "duck", goals: 3, assists: 4, wins: 0, shutouts: 0, total: 7 });
+});
+
+const lost = { wins: 0, shutouts: 0, total: 0 };
+
+test.each([
+  ["regulation", final(5, 2)],
+  ["overtime", final(3, 2)],
+  ["a shootout", final(3, 2, { shootout: true })],
+])("a Goaltending win in %s is 1, and the loss is 0", (_, result) => {
+  expect(goaltendingScores(result)).toEqual([{ wins: 1, shutouts: 0, total: 1 }, lost]);
+});
+
+// Who was in net isn't an input, so a shutout shared by two goalies can't be told apart from any other.
+test("a shutout is the Country's, even if two goalies split the Game, and adds 1 to the win", () => {
+  expect(goaltendingScores(final(0, 4))).toEqual([lost, { wins: 1, shutouts: 1, total: 2 }]);
+});
+
+test("in a 0–0 Game decided by a shootout both keep their shutout: the winner scores 2, the loser 1", () => {
+  expect(goaltendingScores(final(1, 0, { shootout: true }))).toEqual([
+    { wins: 1, shutouts: 1, total: 2 },
+    { wins: 0, shutouts: 1, total: 1 },
+  ]);
+});
+
+test("an unmatched Pick scores 0 and stays marked unmatched", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [{ match: { kind: "unmatched" } }, { match: player("1") }] }],
+    facts({ games: [game(1)], playerLines: [{ game: 1, playerId: "1", goals: 1, assists: 0 }] }),
+  );
+
+  expect(row?.picks[0]).toMatchObject({ match: { kind: "unmatched" }, goals: 0, assists: 0, total: 0 });
+  expect(row).toMatchObject({ total: 1 });
+});
+
+test("a skater scores while the Game is in play, but Goaltending waits for the final result", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [{ match: player("1") }, { match: goaltending("Canada") }] }],
+    facts({
+      games: [game(1, { status: "inPlay" })],
+      playerLines: [{ game: 1, playerId: "1", goals: 1, assists: 0 }],
+      goaltendingLines: goaltendingLines(final(2, 0)),
+    }),
+  );
+
+  expect(row?.picks.map((pick) => pick.total)).toEqual([1, 0]);
+});
+
+/** Ranks one-Pick Rosters, each given as its Handle, what that Pick has scored, and its Pool. */
+function rankScorers(...scorers: [handle: string, goals: number, pool?: string][]) {
+  return rankRosters(
+    scorers.map(([handle, , pool = "a"]) => ({ pool, handle, picks: [{ match: player(handle) }] })),
+    facts({
+      games: [game(1)],
+      playerLines: scorers.map(([handle, goals]) => ({ game: 1, playerId: handle, goals, assists: 0 })),
+    }),
+  );
+}
+
+test("Managers level on points share a rank and are listed alphabetically by Handle", () => {
+  const rows = rankScorers(["tgmills", 1], ["sprx", 3], ["duck", 5], ["barrill", 3]);
+
+  expect(rows.map(({ rank, handle, total }) => [rank, handle, total])).toEqual([
+    ["1", "duck", 5],
+    ["T-2", "barrill", 3],
+    ["T-2", "sprx", 3],
+    ["4", "tgmills", 1],
+  ]);
+});
+
+test("Rosters from several Pools rank together, each keeping its Pool", () => {
+  const rows = rankScorers(["duck", 2, "a"], ["hannibal", 4, "c"], ["allen", 2, "b"]);
+
+  expect(rows.map(({ rank, handle, pool }) => [rank, handle, pool])).toEqual([
+    ["1", "hannibal", "c"],
+    ["T-2", "allen", "b"],
+    ["T-2", "duck", "a"],
+  ]);
+});
+
+// Both of these Games start on 27 December UTC, but only the second is on the 27th in Mountain Time.
+const lateOnThe26th = game(1, { start: new Date("2026-12-27T02:00:00Z") });
+const onThe27th = game(2, { start: new Date("2026-12-27T21:00:00Z") });
+
+test.each([
+  ["the evening of the 26th, already the 27th in UTC", "2026-12-27T04:00:00Z", 3],
+  ["the evening of the 27th, already the 28th in UTC", "2026-12-28T03:00:00Z", 2],
+])("Today is the Mountain Time day: %s", (_, now, today) => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [{ match: player("1") }, { match: goaltending("Canada") }] }],
+    facts({
+      now: new Date(now),
+      games: [lateOnThe26th, onThe27th],
+      playerLines: [{ game: 1, playerId: "1", goals: 3, assists: 0 }],
+      goaltendingLines: goaltendingLines({ ...final(3, 0), game: 2 }),
+    }),
+  );
+
+  expect(row).toMatchObject({ today, total: 5 });
+});
