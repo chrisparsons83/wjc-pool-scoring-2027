@@ -37,6 +37,10 @@
   --line: #3d6974;
   --drill-in: color-mix(in srgb, var(--teal) 22%, var(--ground));
   --dimmed: color-mix(in srgb, var(--ink) 68%, var(--ground));
+  /* A Pick's position on the draft board, and nowhere else. Fills, with --ink on top. */
+  --forward: #a8385a;
+  --defence: #2f6b3f;
+  --goaltending: #34589c;
   --gutter: 1rem;
   /* The Rank column of every table of standings. */
   --rank-width: 3rem;
@@ -569,6 +573,14 @@ td {
   font-weight: 700;
 }
 
+.picks .pick-number {
+  width: 1%;
+}
+
+.picks td.pick-number {
+  color: var(--quiet);
+}
+
 .picks .total {
   font-weight: 800;
 }
@@ -628,6 +640,111 @@ td {
   padding: 0.5rem;
   background: var(--teal);
   font-size: 1.3rem;
+}
+
+/* The draft board. */
+
+/* Every column is at least as wide as set here, and they share out any width left over. */
+.draft-board {
+  table-layout: fixed;
+  border-spacing: 3px;
+}
+
+.draft-board th {
+  width: 7rem;
+  padding: 0.35rem;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.draft-board thead th {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 720;
+  vertical-align: bottom;
+}
+
+.draft-board .round {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: 1.75rem;
+  background: var(--ground);
+  text-align: center;
+}
+
+.draft-board tbody .round {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Clear at the bottom for the cell's last line. */
+.draft-board td {
+  position: relative;
+  height: 5.25rem;
+  padding: 0.35rem 0.4rem 1.75rem;
+  border: 1px solid transparent;
+  vertical-align: top;
+}
+
+.draft-board .pos-F {
+  background: var(--forward);
+}
+
+.draft-board .pos-D {
+  background: var(--defence);
+}
+
+.draft-board .pos-G {
+  background: var(--goaltending);
+}
+
+.draft-board .unfilled {
+  border-color: var(--line);
+}
+
+.draft-board .eliminated {
+  color: var(--dimmed);
+}
+
+.draft-board .pick-number,
+.draft-board .cell-foot,
+.draft-board .claimed,
+.draft-board .picked-by {
+  font-size: 0.8125rem;
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.draft-board :is(.player, .claimed, .picked-by) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.draft-board .player {
+  font-size: 0.9375rem;
+  /* Narrow enough that nearly every surname stays whole. */
+  font-stretch: 78%;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* On the cell's bottom edge, however tall its row is. */
+.cell-foot {
+  position: absolute;
+  inset: auto 0.4rem 0.35rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.draft-board .points {
+  font-weight: 800;
 }
 
 /* The schedule. */

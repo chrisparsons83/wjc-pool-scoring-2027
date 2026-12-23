@@ -1,12 +1,17 @@
 import type { SyncEdge } from "../edge.ts";
 import type { Log } from "../log.ts";
 import type { PickChange, PickDetails } from "./pick-changes.ts";
-import { type PickConflict, syncSheets } from "./sync-sheets.ts";
+import { type PickConflict, syncSheets, type SyncSheetsResult } from "./sync-sheets.ts";
 
 /** One full replace from the five sheets, with the change log and any conflicts printed. */
 export async function runSheetSync(edge: Pick<SyncEdge, "db" | "fetch">, log: Log): Promise<void> {
-  const { changes, conflicts } = await syncSheets(edge);
-  if (changes.length === 0) log.log("No Picks changed.");
+  const result = await syncSheets(edge);
+  if (result.changes.length === 0) log.log("No Picks changed.");
+  logSheetSync(result, log);
+}
+
+/** Prints what a sync changed, and any conflicts. */
+export function logSheetSync({ changes, conflicts }: SyncSheetsResult, log: Log): void {
   for (const change of changes) log.log(describeChange(change));
   for (const conflict of conflicts) log.log(describeConflict(conflict));
 }

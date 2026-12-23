@@ -7,6 +7,8 @@ import { ManagerPageView } from "../src/managers/manager-page-view.tsx";
 import { FormatRankingPage } from "../src/pools/format-ranking-page.tsx";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { OverviewPage } from "../src/pools/overview-page.tsx";
+import { getDraftBoard } from "../src/pools/draft-board.ts";
+import { DraftPage } from "../src/pools/draft-page.tsx";
 import { GamePage } from "../src/pools/game-page.tsx";
 import { getPoolGame } from "../src/pools/pool-game.ts";
 import { PoolPage } from "../src/pools/pool-page.tsx";
@@ -117,7 +119,7 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
   expect(text).toContain("Live 2nd period");
   // The Stage follows the matchup, so it isn't a label over the heading.
   expect(text.indexOf("Group B")).toBeGreaterThan(text.indexOf("Finland 5–0 Latvia"));
-  expect(text).toContain("Finland Goaltending barrill, Pool A");
+  expect(text).toContain("Team G Finland barrill, Pool A");
   // Managers with nothing in the Game aren't listed. The header names tgmills, so only look below it.
   expect(readable(/<main>.*<\/main>/s.exec(html)![0])).not.toContain("tgmills");
   // The switcher keeps the Game, and the tabs lead back to the schedule.
@@ -126,6 +128,7 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
     "/all",
     "/pool/a",
     "/pool/a/schedule",
+    "/pool/a/draft",
   ]);
 });
 
@@ -172,7 +175,7 @@ test("the leaderboard's Live lines link to the Pool's page for the Game", async 
   expect(links(html)).toContain("/pool/b/game/10");
 });
 
-const switcher = (view: "" | "/schedule") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
+const switcher = (view: "" | "/schedule" | "/draft") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
 const subTabs = ["/all", "/all/8x8", "/all/10x10"];
 
 test("the tabs and switcher keep the viewer on the same page type", async () => {
@@ -181,9 +184,12 @@ test("the tabs and switcher keep the viewer on the same page type", async () => 
   const standings = links(renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "b")} />));
   const schedule = links(renderToString(<SchedulePage schedule={getPoolSchedule(edge, "b")} />));
 
-  const tabs = ["/pool/b", "/pool/b/schedule"];
+  const draft = links(renderToString(<DraftPage board={getDraftBoard(edge, "b")} />));
+
+  const tabs = ["/pool/b", "/pool/b/schedule", "/pool/b/draft"];
   expect(standings).toEqual([...switcher(""), ...tabs]);
   expect(schedule).toEqual([...switcher("/schedule"), ...tabs]);
+  expect(draft).toEqual([...switcher("/draft"), ...tabs]);
 });
 
 test("/all renders each Pool's table under its format, linking to the Pools and combined rankings", async () => {
@@ -229,8 +235,34 @@ test("/all/{format} renders each Roster with its Pool, and the Pool page's drill
   expect(chips.filter((href) => href === "/pool/d")).toHaveLength(10);
   expect(chips.filter((href) => href === "/pool/e")).toHaveLength(10);
   const onPoolPage = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "e")} />);
-  expect(drillIn(html, "tomjane")).toContain("Goaltending");
+  expect(drillIn(html, "tomjane")).toContain("Team G Canada");
   expect(drillIn(html, "tomjane")).toBe(drillIn(onPoolPage, "tomjane"));
+});
+
+test("every list of Picks starts with a Pick column, giving each Pick's round and place", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const pages = [
+    renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />),
+    renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />),
+    renderToString(<ManagerPageView page={getManagerPage(edge, "barrill")!} />),
+    renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
+  ];
+
+  for (const html of pages) {
+    const lists = [...html.matchAll(/<table class="picks">.*?<\/table>/gs)].map(([list]) => list);
+    expect(lists.length).toBeGreaterThan(0);
+    for (const list of lists) {
+      expect(readable(list)).toMatch(/^\s*Pick Player /);
+      const rows = [...list.matchAll(/<tr[^>]*><td[^>]*>([^<]*)</g)].map(([, first]) => first);
+      for (const first of rows) expect(first).toMatch(/^\d+\.\d\d$/);
+    }
+  }
+  // Overall pick 2 of Pool A, and overall pick 15, the second from last of the second Draft round.
+  const duck = readable(drillIn(pages[0]!, "duck"));
+  expect(duck).toMatch(/1\.02 D Landon DuPont/);
+  expect(duck).toMatch(/2\.07 F Wyatt Cullen/);
 });
 
 /** Every standings page, rendered. */
@@ -328,6 +360,7 @@ test("every page with a header names the site for tgmills, as text and not a lin
     ...standingsPages(edge),
     renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />),
     renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
+    renderToString(<DraftPage board={getDraftBoard(edge, "a")} />),
     renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />),
   ];
 

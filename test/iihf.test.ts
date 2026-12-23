@@ -55,7 +55,7 @@ test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and n
 
   const barrill = getPoolLeaderboard(edge, "a").rows.find((row) => row.handle === "barrill")!;
   expect(barrill.roster.find((pick) => pick.pos === "G")).toMatchObject({
-    name: "Finland Goaltending",
+    name: "Team G Finland",
     wins: 1,
     shutouts: 1,
     goals: null,

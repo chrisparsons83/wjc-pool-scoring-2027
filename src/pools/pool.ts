@@ -26,7 +26,7 @@ export function formatName(format: PoolFormat): string {
 }
 
 /** The pages each Pool has a tab for. */
-export type PoolView = "standings" | "schedule";
+export type PoolView = "standings" | "schedule" | "draft";
 
 export function poolPath(pool: Pool, view: PoolView): string {
   return view === "standings" ? `/pool/${pool}` : `/pool/${pool}/${view}`;

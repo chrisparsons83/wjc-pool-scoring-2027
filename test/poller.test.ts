@@ -3,10 +3,14 @@ import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { createPoller, type Poller } from "../src/poller/poller.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
+import { type Pool, POOLS } from "../src/pools/pool.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
-import { createHarness, type GamePayloads, type Harness, recordedGame } from "./harness.ts";
+import { createHarness, editSheetRow, fixture, type GamePayloads, type Harness, recordedGame } from "./harness.ts";
 
-const SHEETS = Object.values(SHEET_URLS).flatMap(({ playerList, draftboard }) => [playerList, draftboard]);
+const sheetsOf = (...pools: Pool[]) => pools.flatMap((pool) => Object.values(SHEET_URLS[pool]));
+const SHEETS = sheetsOf(...POOLS);
+/** Pools A and B are recorded with every Pick made, and the others partway through their drafts. */
+const DRAFTING = sheetsOf("c", "d", "e");
 const COUNTRY_CODES = Object.keys(COUNTRIES) as CountryCode[];
 const PLAYER_LISTS = COUNTRY_CODES.map(countryPlayersUrl);
 
@@ -31,12 +35,12 @@ function only(...urls: (string | string[])[]): string[] {
   return urls.flat().toSorted();
 }
 
-test("before the first Game the schedule and Players are read hourly and the sheets every 15 minutes", async () => {
+test("before the first Game the schedule and Players are read hourly and finished drafts every 15 minutes", async () => {
   const run = beforeTheTournament();
 
   expect(await fetchesAt(run, "2026-12-24T00:00:00Z")).toEqual(only(SCHEDULE_URL, PLAYER_LISTS, SHEETS));
-  expect(await fetchesAt(run, "2026-12-24T00:05:00Z")).toEqual([]);
-  expect(await fetchesAt(run, "2026-12-24T00:10:00Z")).toEqual([]);
+  expect(await fetchesAt(run, "2026-12-24T00:05:00Z")).toEqual(only(DRAFTING));
+  expect(await fetchesAt(run, "2026-12-24T00:10:00Z")).toEqual(only(DRAFTING));
   expect(await fetchesAt(run, "2026-12-24T00:15:00Z")).toEqual(only(SHEETS));
   expect(await fetchesAt(run, "2026-12-24T00:30:00Z")).toEqual(only(SHEETS));
   expect(await fetchesAt(run, "2026-12-24T00:45:00Z")).toEqual(only(SHEETS));
@@ -48,6 +52,53 @@ test("a tick that comes a few seconds early still does what's due", async () => 
   await fetchesAt(run, "2026-12-24T00:00:00Z");
 
   expect(await fetchesAt(run, "2026-12-24T00:14:59Z")).toEqual(only(SHEETS));
+});
+
+test("ticking every minute, a live draft is read each time, a finished one every 15 minutes, and IIHF no more often", async () => {
+  const run = beforeTheTournament();
+  const minutesRead = new Map<string, number[]>();
+  for (let minute = 0; minute <= 60; minute++) {
+    const now = new Date(Date.parse("2026-12-24T00:00:00Z") + minute * 60_000).toISOString();
+    for (const url of await fetchesAt(run, now)) minutesRead.set(url, [...(minutesRead.get(url) ?? []), minute]);
+  }
+
+  const everyMinute = Array.from({ length: 61 }, (_, minute) => minute);
+  for (const url of DRAFTING) expect(minutesRead.get(url)).toEqual(everyMinute);
+  for (const url of sheetsOf("a", "b")) expect(minutesRead.get(url)).toEqual([0, 15, 30, 45, 60]);
+  for (const url of [SCHEDULE_URL, ...PLAYER_LISTS]) expect(minutesRead.get(url)).toEqual([0, 60]);
+});
+
+test("a draft goes back to every 15 minutes once its last Pick is in, and to every minute for a conflict", async () => {
+  const run = beforeTheTournament();
+  const poolC = async (time: string) =>
+    (await fetchesAt(run, `2026-12-24T${time}Z`)).filter((url) => sheetsOf("c").includes(url)).length > 0;
+  await poolC("00:00:00");
+
+  // Pick 63 is the only one Pool C is recorded without.
+  const drafted = fixture("sheets/c.csv");
+  const undrafted = drafted.split("\r\n").find((line) => line.split(",")[3] === "No")!.split(",")[4]!;
+  const complete = editSheetRow(drafted, undrafted, { handle: "stereax", draftPick: "63", drafted: "Yes" });
+  run.edge.serveSheet("c", complete);
+  expect(await poolC("00:01:00")).toBe(true);
+  expect(await poolC("00:02:00")).toBe(false);
+  expect(await poolC("00:15:00")).toBe(false);
+  run.edge.serveSheet("c", editSheetRow(complete, "Landon DuPont", { draftPick: "63" }));
+  expect(await poolC("00:16:00")).toBe(true);
+  expect(await poolC("00:17:00")).toBe(true);
+});
+
+test("one Pool's sheet that can't be read is logged and doesn't hold up another's", async () => {
+  const errors: string[] = [];
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  const poller = createPoller(edge, { log: () => {}, error: (message) => void errors.push(String(message)) });
+  edge.serve(SHEET_URLS.d.playerList, "Nope", { status: 500 });
+
+  await fetchesAt({ edge, poller }, "2026-12-24T00:00:00Z");
+
+  expect(errors).toEqual([expect.stringContaining("Pool D's sheet")]);
+  expect(getPoolLeaderboard(edge, "d").rows).toEqual([]);
+  expect(getPoolLeaderboard(edge, "e").rows).toHaveLength(10);
 });
 
 const isSheet = (url: string) => SHEETS.includes(url);
@@ -98,7 +149,7 @@ function asGame1(recording: string): GamePayloads {
   return payloads;
 }
 
-test("a live Game is fetched on every tick from its scheduled start until it's completed", async () => {
+test("a live Game is fetched every five minutes from its scheduled start until it's completed", async () => {
   const run = beforeTheTournament();
   const at = (time: string) => gameFetchesAt(run, `2026-12-26T${time}Z`);
 
@@ -107,7 +158,9 @@ test("a live Game is fetched on every tick from its scheduled start until it's c
   // Due to start, though IIHF doesn't say it has yet.
   expect(await at("18:00:00")).toEqual(only(GAME_1));
   run.edge.serveGame(1, asGame1("in-play"));
+  for (const time of ["18:01:00", "18:02:00", "18:03:00", "18:04:00"]) expect(await at(time)).toEqual([]);
   expect(await at("18:05:00")).toEqual(only(GAME_1));
+  expect(await at("18:09:00")).toEqual([]);
   expect(await at("18:10:00")).toEqual(only(GAME_1));
   run.edge.serveGame(1, asGame1("regulation"));
   expect(await at("18:15:00")).toEqual(only(GAME_1));
