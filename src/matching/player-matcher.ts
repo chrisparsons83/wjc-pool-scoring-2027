@@ -37,24 +37,28 @@ export function createPickMatcher(
   players: MatchCandidate[],
   overrides: PlayerOverride[],
 ): (pick: MatchablePick) => PickMatch {
-  const key = (name: string, country: string) => `${country}|${normaliseName(name)}`;
-  const byName = Map.groupBy(players, (player) => key(`${player.givenName} ${player.familyName}`, player.country));
-  const overridden = new Map(overrides.map((entry) => [key(entry.sheetName, entry.country), entry.iihfPlayerId]));
+  const byName = Map.groupBy(players, (player) => matchKey(`${player.givenName} ${player.familyName}`, player.country));
+  const overridden = new Map(overrides.map((entry) => [matchKey(entry.sheetName, entry.country), entry.iihfPlayerId]));
   const published = publishedSquads(players);
 
   return ({ player, pos, country }) => {
     // Goaltending is the Country's, so its Pick's name ("Team G Switz") never matters.
     if (pos === "G") return { kind: "goaltending", country };
-    const sheetKey = key(player, country);
-    const playerId = overridden.get(sheetKey);
+    const key = matchKey(player, country);
+    const playerId = overridden.get(key);
     if (playerId) return { kind: "player", playerId };
-    const fits = byName.get(sheetKey) ?? [];
+    const fits = byName.get(key) ?? [];
     // Two who fit can't be told apart by name, so neither is guessed.
     if (fits.length === 1) return { kind: "player", playerId: fits[0]!.id };
     // A Team that isn't one of the tournament's Countries has no squad to wait for.
     const awaiting = isCountryName(country) && !published.has(country);
     return { kind: awaiting ? "awaiting" : "unmatched" };
   };
+}
+
+/** What the matcher reads of a name and Country. Picks with the same key get the same match. */
+export function matchKey(name: string, country: string): string {
+  return `${country}|${normaliseName(name)}`;
 }
 
 /** The Countries whose squads IIHF has published: those with any Players stored. */

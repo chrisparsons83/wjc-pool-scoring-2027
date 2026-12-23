@@ -1,3 +1,4 @@
+import { isCountryName } from "../games/country.ts";
 import type { PickConflict } from "../sheets/sync-sheets.ts";
 import { poolName } from "../pools/pool.ts";
 import type { CheckPage, CheckPlayer } from "./check-page.ts";
@@ -10,8 +11,8 @@ export function CheckPageView({ page }: { page: CheckPage }) {
 
       {unpublished.length > 0 && (
         <p>
-          IIHF hasn't published the squads of {unpublished.join(", ")}. Their picks are awaiting squad, and aren't
-          listed here until then.
+          IIHF hasn't published the squads of {unpublished.join(", ")}. Their skater picks are awaiting squad, so they
+          aren't listed here yet.
         </p>
       )}
       {!anyAwaiting && checkName.length === 0 && probablyCut.length === 0 && <p>Every drafted pick is matched.</p>}
@@ -23,7 +24,7 @@ export function CheckPageView({ page }: { page: CheckPage }) {
             Paste each entry you've confirmed into the array in <code>src/matching/player-overrides.json</code>, with a
             comma between entries. It applies from the next deploy.
           </p>
-          <Players label="Check the name" players={checkName} suggests />
+          <PlayerTable label="Check the name" players={checkName} showSuggestions />
         </>
       )}
 
@@ -34,7 +35,10 @@ export function CheckPageView({ page }: { page: CheckPage }) {
             Nobody in that country's squad has a similar name. The managers may need a replacement before the first
             game.
           </p>
-          <Players label="Probably cut" players={probablyCut} />
+          {probablyCut.some((player) => !isCountryName(player.country)) && (
+            <p>A country that isn't in the tournament is a mistake in the sheet's Team column. Fix it there.</p>
+          )}
+          <PlayerTable label="Probably cut" players={probablyCut} />
         </>
       )}
 
@@ -53,8 +57,16 @@ export function CheckPageView({ page }: { page: CheckPage }) {
   );
 }
 
-/** One list's table. `suggests` adds the column of suggestions, for the list that has any. */
-function Players({ label, players, suggests = false }: { label: string; players: CheckPlayer[]; suggests?: boolean }) {
+/** One list's table. `showSuggestions` adds their column, for the list that has any. */
+function PlayerTable({
+  label,
+  players,
+  showSuggestions = false,
+}: {
+  label: string;
+  players: CheckPlayer[];
+  showSuggestions?: boolean;
+}) {
   return (
     // Takes focus, so a keyboard can scroll the table where it is wider than the screen.
     <div className="scroller" role="region" aria-label={label} tabIndex={0}>
@@ -65,7 +77,7 @@ function Players({ label, players, suggests = false }: { label: string; players:
             <th scope="col">Pos</th>
             <th scope="col">Country</th>
             <th scope="col">Picks</th>
-            {suggests && <th scope="col">Suggestions</th>}
+            {showSuggestions && <th scope="col">Suggestions</th>}
           </tr>
         </thead>
         <tbody>
@@ -83,7 +95,7 @@ function Players({ label, players, suggests = false }: { label: string; players:
                   ))}
                 </ul>
               </td>
-              {suggests && (
+              {showSuggestions && (
                 <td>
                   <Suggestions player={player} />
                 </td>

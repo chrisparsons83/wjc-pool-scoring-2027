@@ -2,8 +2,8 @@ import { iihfPlayers, picks, pickConflicts } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { COUNTRIES } from "../games/country.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
-import { createPickMatcher, publishedSquads } from "../matching/player-matcher.ts";
-import { normaliseName, withoutNotes } from "../matching/player-name.ts";
+import { createPickMatcher, matchKey, publishedSquads } from "../matching/player-matcher.ts";
+import { withoutNotes } from "../matching/player-name.ts";
 import { type PlayerSuggestion, suggestPlayers } from "../matching/player-suggestions.ts";
 import type { Pool, Position } from "../pools/pool.ts";
 import { details } from "../sheets/pick-changes.ts";
@@ -74,7 +74,7 @@ export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerO
 
   const players = [
     // Grouped as the matcher reads names, so every Pick in a group has the same match.
-    ...Map.groupBy(needingAttention, ({ pick }) => `${pick.country}|${normaliseName(pick.player)}`).values(),
+    ...Map.groupBy(needingAttention, ({ pick }) => matchKey(pick.player, pick.country)).values(),
   ].map((group): CheckPlayer => {
     const { pick, offSquadPlayerId } = group[0]!;
     const name = withoutNotes(pick.player);
@@ -88,7 +88,7 @@ export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerO
     };
   });
   players.sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
-  const nameToCheck = (player: CheckPlayer) => player.suggestions.length > 0 || player.offSquadPlayerId !== null;
+  const needsNameCheck = (player: CheckPlayer) => player.suggestions.length > 0 || player.offSquadPlayerId !== null;
 
   const rows = db.select().from(pickConflicts).all();
   const conflicts = [...Map.groupBy(rows, (row) => `${row.pool}:${row.draftPick}`).values()].map((claims) => ({
@@ -100,8 +100,8 @@ export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerO
   return {
     unpublished: Object.values(COUNTRIES).filter((country) => !published.has(country)),
     anyAwaiting: matched.some(({ match }) => match.kind === "awaiting"),
-    checkName: players.filter(nameToCheck),
-    probablyCut: players.filter((player) => !nameToCheck(player)),
+    checkName: players.filter(needsNameCheck),
+    probablyCut: players.filter((player) => !needsNameCheck(player)),
     conflicts: conflicts.sort(byPick),
     updatedAt: getLastFetch({ db }),
   };

@@ -295,6 +295,7 @@ test("a Pick whose Team isn't a tournament Country is unmatched, not awaiting a 
   expect(listed(edge)).toEqual([expect.objectContaining({ name: "Michal Čapoš", country: "Slovkia" })]);
   const scored = getPoolLeaderboard(edge, "a").rows.flatMap((row) => row.roster);
   expect(scored.find((pick) => pick.draftPick === 101)).toMatchObject({ unmatched: true });
+  expect(readable(renderCheck(edge))).toContain("a mistake in the sheet's Team column");
 });
 
 test("an unmatched typo lists fuzzy same-Country suggestions, as override entries", async () => {
@@ -426,6 +427,7 @@ test("/check lists each Player under what to do about them, with their Picks", a
   expect(cut).toContain("Nobody in that country's squad has a similar name");
   expect(cut).toContain("may need a replacement before the first game");
   expect(cut).toContain("Lasse Boelius");
+  expect(cut).not.toContain("Team column");
 });
 
 test("/check's wide tables can be scrolled from the keyboard", async () => {
