@@ -3,8 +3,8 @@
 A push to `main` runs `.github/workflows/deploy.yml`: it typechecks and tests, builds the image,
 pushes it to `sjc.vultrcr.com/chrisparsons/wjc-pool-scoring`, then on the Vultr box copies
 `docker-compose.production.yml` to `~/wjc-pool-scoring`, writes `.env` there and restarts the
-services. The box's shared Traefik routes to `site` over the external `web` network. `poller` isn't
-routed to. Both keep the SQLite file in `~/wjc-pool-scoring/data`.
+services. The run fails if either service doesn't stay up. The box's shared Traefik routes to `site`
+over the external `web` network. `poller` isn't routed to. Both keep the SQLite file in `~/wjc-pool-scoring/data`.
 
 ## Certificate
 
@@ -59,6 +59,11 @@ Once, before the first deploy.
   | `DEPLOY_PORT` | SSH port |
   | `DEPLOY_USER` | SSH user, who must be able to run `docker` |
   | `DEPLOY_KEY` | SSH private key for that user |
+  | `DEPLOY_FINGERPRINT` | optional, not part of the tick above: the server's host key fingerprint |
+
+  Until `DEPLOY_FINGERPRINT` is set, the deploy doesn't check which server it's talking to. Get it on
+  the server with `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub | cut -d ' ' -f2`. If the
+  deploy then fails on the host key, the server offered another type: use `ssh_host_ecdsa_key.pub`.
 
   The app itself has no secrets. The hostname defaults to `wjc.fantasyoth.com`; an `APP_HOST`
   Actions variable overrides it.
@@ -88,15 +93,14 @@ docker compose -f docker-compose.production.yml exec poller npm run sync-sheets
 
 A deploy restarts both services. The poller does whatever is due as soon as it starts.
 
-To roll back, set the image tag in `docker-compose.production.yml` on the server to an earlier
-commit's full SHA and run `docker compose -f docker-compose.production.yml up -d`. The next deploy
-puts `latest` back.
+To roll back, set `IMAGE_TAG` in `.env` on the server to an earlier commit's full SHA and run
+`docker compose -f docker-compose.production.yml up -d`. The next deploy sets it to its own commit.
 
 ## Running the image locally
 
 ```sh
-docker compose up --build   # http://localhost:3000
+docker compose up   # builds first, then http://localhost:3000
 ```
 
 The containers run as user 1000. If yours differs, start them with
-`APP_UID=$(id -u) APP_GID=$(id -g) docker compose up --build`.
+`APP_UID=$(id -u) APP_GID=$(id -g) docker compose up`.

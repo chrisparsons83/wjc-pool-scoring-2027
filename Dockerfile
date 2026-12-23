@@ -15,6 +15,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 FROM node:24-alpine
+# The deploy prunes this project's old images by this label.
+LABEL org.opencontainers.image.title=wjc-pool-scoring
 WORKDIR /app
 ENV NODE_ENV=production NPM_CONFIG_UPDATE_NOTIFIER=false
 COPY package.json ./

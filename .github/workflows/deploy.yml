@@ -44,6 +44,9 @@ jobs:
     env:
       # Anything but main only checks that the image builds.
       PUSH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    outputs:
+      # What was pushed gets deployed.
+      pushed: ${{ env.PUSH }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -70,34 +73,38 @@ jobs:
   deploy:
     name: Deploy
     needs: build
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ needs.build.outputs.pushed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
       - name: Copy the compose file to the server
-        uses: appleboy/scp-action@v1.0.0
+        # Pinned to a commit, here and below: these actions are handed the SSH key.
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           port: ${{ secrets.DEPLOY_PORT }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
           source: docker-compose.production.yml
           target: wjc-pool-scoring
 
       - name: Start the new image on the server
-        uses: appleboy/ssh-action@v1.2.5
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
           APP_HOST: ${{ vars.APP_HOST || 'wjc.fantasyoth.com' }}
+          IMAGE_TAG: ${{ github.sha }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           port: ${{ secrets.DEPLOY_PORT }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
-          envs: REGISTRY,REGISTRY_USERNAME,REGISTRY_PASSWORD,APP_HOST
+          fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
+          envs: REGISTRY,REGISTRY_USERNAME,REGISTRY_PASSWORD,APP_HOST,IMAGE_TAG
           script: |
             set -e
             echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY" -u "$REGISTRY_USERNAME" --password-stdin
@@ -105,6 +112,19 @@ jobs:
             # Made here, so it belongs to this user, who the containers run as.
             mkdir -p data
             umask 077
-            printf "APP_HOST='%s'\nAPP_UID=%s\nAPP_GID=%s\n" "$APP_HOST" "$(id -u)" "$(id -g)" > .env
-            docker compose -f docker-compose.production.yml pull
-            docker compose -f docker-compose.production.yml up -d --remove-orphans
+            printf "APP_HOST='%s'\nAPP_UID=%s\nAPP_GID=%s\nIMAGE_TAG=%s\n" \
+              "$APP_HOST" "$(id -u)" "$(id -g)" "$IMAGE_TAG" > .env
+            compose="docker compose -f docker-compose.production.yml"
+            $compose pull
+            # Migrates once, while the old containers still serve. Otherwise both new ones try at once.
+            $compose run --rm --no-deps -T poller \
+              node -e 'import("./src/db/database.ts").then((m) => m.openSharedDatabase())'
+            $compose up -d --remove-orphans
+            # up -d doesn't wait, so check that both stay up and the site answers.
+            sleep 30
+            $compose exec -T site wget -qO /dev/null http://127.0.0.1:3000/pool/a
+            for service in site poller; do
+              test -n "$($compose ps -q --status running "$service")"
+            done
+            # Earlier builds stay in the registry. The label leaves other projects' images alone.
+            docker image prune -af --filter label=org.opencontainers.image.title=wjc-pool-scoring
