@@ -66,7 +66,7 @@ export const gameCorrections = sqliteTable("game_corrections", {
   correctedAt: integer("corrected_at", { mode: "timestamp" }),
 });
 
-/** Each Country's IIHF Players, as IIHF last listed them. */
+/** Each Country's squad, as IIHF last listed it. */
 export const iihfPlayers = sqliteTable("iihf_players", {
   /** IIHF's own id, as the stat lines use it. */
   id: text().primaryKey(),
@@ -75,6 +75,9 @@ export const iihfPlayers = sqliteTable("iihf_players", {
   familyName: text("family_name").notNull(),
   givenName: text("given_name").notNull(),
   pos: text({ enum: POSITIONS }).notNull(),
+  /** As "2006-09-02". Null when IIHF doesn't say, as is `club`. */
+  birthDate: text("birth_date"),
+  club: text(),
 });
 
 /** Goals and assists per IIHF Player per Game, for those with any. Shootout goals are left out. */

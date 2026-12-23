@@ -7,8 +7,6 @@ import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
 type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
 
-export const LEFT_LEGEND = "Left: picks whose country is still playing";
-
 /** Whether rows have a Left column: they do once any Country is Eliminated. */
 export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
   return rows.some((row) => row.left !== null);
@@ -56,9 +54,6 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
           showAlsoIn
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
         />
-        <p className="legend">
-          G goals, A assists, W wins, SO shutouts{showLeft && `. ${LEFT_LEGEND}`}
-        </p>
       </div>
       {selected && <RosterPanel key={rosterKey(selected)} id={panelId} row={selected} showPool={showPool} />}
     </div>

@@ -6,8 +6,10 @@ export type PickMatch =
   | { kind: "player"; playerId: string }
   /** `country` is spelled as the Goaltending stat lines spell it. */
   | { kind: "goaltending"; country: string }
-  /** No IIHF Player found, so it scores 0. */
-  | { kind: "unmatched" };
+  /** No IIHF Player found in its Country's published squad, so it scores 0. */
+  | { kind: "unmatched" }
+  /** No IIHF Player found, as its Country's squad isn't published yet. It scores 0 meanwhile. */
+  | { kind: "awaiting" };
 
 /** One Player's points in one Game. Shootout goals are never in here. */
 export interface PlayerStatLine {
@@ -159,6 +161,7 @@ function linePoints(
         .filter((line) => line.country === match.country && completed.has(line.gameNumber))
         .map(({ gameNumber, win, shutout }) => ({ gameNumber, wins: Number(win), shutouts: Number(shutout) }));
     case "unmatched":
+    case "awaiting":
       return [];
   }
 }

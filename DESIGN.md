@@ -255,7 +255,7 @@ From 900px, the selected row has a 3px ink frame, which stays visible on the lea
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
 - Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons and pool chips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
 - The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
-- A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched".
+- A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
 - Goaltending is listed as "Team G Canada", with the full country name.
 - A draft board cell has the pick number, then the player's name. Its last line has flag, code and position letter on the left and points on the right, and sits on the cell's bottom edge however tall the row is. Cells are 3px apart. One without a fill has a 1px `--line` outline.
   - Not picked yet: outlined, with only its pick number.
@@ -263,6 +263,7 @@ From 900px, the selected row has a 3px ink frame, which stays visible on the lea
   - In conflict: outlined, with "claimed twice" and no player.
   - Unmatched: filled, with a dash (—) for points.
   - Picked by someone other than the column's manager: filled, with "picked by" and the handle under the name.
+- `/check` names the countries whose squads aren't published, then lists each player who needs attention once, in two tables: "Check the name" (with suggestions) and "Probably cut" (without). Each says what to do about it above the table. A list with nobody in it isn't shown.
 - The pool switcher is a row of boxed letters, with the current one filled ink. The current tab is filled with the ground colour.
 - Focus is a 3px aqua outline, 2px out from the control.
 - Screen readers get words for anything drawn: flags, codes and the expand triangle.

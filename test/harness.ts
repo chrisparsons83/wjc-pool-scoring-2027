@@ -19,6 +19,7 @@ export function readable(html: string): string {
     .replaceAll("<!-- -->", "")
     .replaceAll("</li>", "\n")
     .replace(/<[^>]+>/g, " ")
+    .replaceAll("&#x27;", "'")
     .replace(/ +/g, " ");
 }
 
@@ -40,6 +41,8 @@ export interface PlayerEntry {
   givenName: string;
   familyName: string;
   position: "GK" | "D" | "F";
+  dateOfBirth?: string;
+  club?: string;
 }
 
 export interface Harness extends Edge {

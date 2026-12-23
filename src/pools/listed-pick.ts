@@ -11,7 +11,10 @@ export interface ListedPick {
   name: string;
   pos: Position;
   country: string;
-  /** No IIHF Player was found for it, so its 0s say nothing about how that Player has played. */
+  /**
+   * No IIHF Player is in its Country's published squad for it, so its 0s say nothing about how that
+   * Player has played. False for a Pick awaiting its squad.
+   */
   unmatched: boolean;
   /** Goals and assists are null for Goaltending, wins and shutouts for a skater. */
   goals: number | null;

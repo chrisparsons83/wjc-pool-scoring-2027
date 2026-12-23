@@ -13,7 +13,7 @@ test("the not-found page leads on to the standings", () => {
 test("a page that failed to load says so in plain words and offers another try", () => {
   const html = renderToString(<ErrorPage />);
 
-  expect(readable(html)).toContain("This page didn&#x27;t load");
+  expect(readable(html)).toContain("This page didn't load");
   // An empty address is the one already open, so it works before any script has run.
   expect(html).toMatch(/<a href="">Try again<\/a>/);
 });

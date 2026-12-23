@@ -3,7 +3,7 @@ import type { Overview, OverviewRow } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
 import { isLeader } from "./leader.ts";
-import { LEFT_LEGEND, showsLeft } from "./leaderboard.tsx";
+import { showsLeft } from "./leaderboard.tsx";
 import { formatName, poolName, standingsPath } from "./pool.ts";
 
 export function OverviewPage({ overview }: { overview: Overview }) {
@@ -39,9 +39,6 @@ export function OverviewPage({ overview }: { overview: Overview }) {
             </div>
           </section>
         ))}
-        {formats.some(({ pools }) => pools.some(({ rows }) => showsLeft(rows))) && (
-          <p className="legend">{LEFT_LEGEND}</p>
-        )}
       </main>
     </>
   );

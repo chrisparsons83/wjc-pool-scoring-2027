@@ -15,7 +15,7 @@ import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
 import { SchedulePage } from "../src/pools/schedule-page.tsx";
-import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { pageMeta } from "../src/ui/page-meta.ts";
 import type { Edge } from "../src/edge.ts";
@@ -28,18 +28,58 @@ test("/pool/{p} renders", async () => {
   const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
 
   expect(html).toContain("christhrowsrocks");
-  // No IIHF Players are synced, so every skater is unmatched.
-  expect(html).toContain("not matched");
 });
 
-test("/check renders its unmatched Picks", async () => {
+/** The cells of one Player's row in each list of Picks in a page. */
+function pickRows(html: string, name: string): string[] {
+  return (html.match(/<tr[^>]*>.*?<\/tr>/g) ?? [])
+    .filter((row) => row.includes('class="pos"') && row.includes(name))
+    .map((row) => readable(row).trim());
+}
+
+/** Every public page that lists Picks, rendered. Barrill drafted Boelius, a Finn, in Pool A. */
+function pickPages(edge: Edge): string[] {
+  return [
+    renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />),
+    renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />),
+    renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
+    renderToString(<ManagerPageView page={getManagerPage(edge, "barrill")!} />),
+  ];
+}
+
+test("every page that lists Picks shows 0s for one awaiting its squad, and \"not matched\" once it's unmatched", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  for (const html of pickPages(edge)) {
+    const rows = pickRows(html, "Lasse Boelius");
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).not.toContain("not matched");
+      expect(row).toMatch(/0 0 – – 0$/);
+    }
+  }
+
+  edge.servePlayers("FIN", [{ id: "900", givenName: "Somebody", familyName: "ELSE", position: "F" }]);
+  await syncPlayers(edge);
+
+  for (const html of pickPages(edge)) {
+    for (const row of pickRows(html, "Lasse Boelius")) {
+      expect(row).toContain("not matched");
+      expect(row).toMatch(/— — – – —$/);
+    }
+  }
+});
+
+test("/check renders its unmatched Players", async () => {
   const edge = createHarness();
   await syncSheets(edge);
+  edge.servePlayers("FIN", [{ id: "900", givenName: "Somebody", familyName: "ELSE", position: "F" }]);
+  await syncPlayers(edge);
 
   const html = renderToString(<CheckPageView page={getCheckPage(edge)} />);
 
-  expect(html).toContain("Unmatched picks");
-  // No IIHF Players are synced, so every drafted skater is unmatched.
+  expect(html).toContain("Probably cut");
   expect(html).toContain("Lasse Boelius");
   expect(html).toContain("No draft pick is claimed twice.");
 });
@@ -296,9 +336,6 @@ test("standings pages add the Left column and mark Eliminated Picks once a Count
   expect(headings(pool)).toEqual(["Rank", "Manager", "G", "A", "W", "SO", "Today", "Left", "Total"]);
   expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "G", "A", "W", "SO", "Left", "Today", "Total"]);
   expect(headings(overview)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
-  for (const html of [pool, ranking, overview]) {
-    expect(readable(html)).toContain("Left: picks whose country is still playing");
-  }
   for (const html of [pool, ranking]) {
     expect(drillIn(html, "duck")).toContain(">Out</span>");
     expect(drillIn(html, "sprx")).not.toContain(">Out</span>");

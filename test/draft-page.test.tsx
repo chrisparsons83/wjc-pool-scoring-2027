@@ -53,8 +53,13 @@ test("a cell shows its pick number, Player, Country, position and points", async
     tag: '<td class="pos-G">',
     text: "2.05 Team G Canada CAN Canada G 0 points",
   });
-  // No IIHF Player is listed for this one.
-  expect(cell(html, "1.01").text).toBe("1.01 Ethan Wyttenbach USA USA F — not matched");
+  // The USA's squad isn't published, so this one is awaiting it.
+  expect(cell(html, "1.01").text).toBe("1.01 Ethan Wyttenbach USA USA F 0 points");
+
+  edge.servePlayers("USA", [{ id: "2", givenName: "Somebody", familyName: "ELSE", position: "F" }]);
+  await syncPlayers(edge);
+
+  expect(cell(render(edge, "a"), "1.01").text).toBe("1.01 Ethan Wyttenbach USA USA F — not matched");
 });
 
 test("undrafted, conflicting, Eliminated and out-of-turn Picks each say so", async () => {

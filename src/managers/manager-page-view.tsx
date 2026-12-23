@@ -1,4 +1,4 @@
-import { LEFT_LEGEND, RosterStanding, showsLeft } from "../pools/leaderboard.tsx";
+import { RosterStanding } from "../pools/leaderboard.tsx";
 import { PoolSwitcher } from "../pools/pool-switcher.tsx";
 import { poolName, rosterKey, standingsPath } from "../pools/pool.ts";
 import { StandingsStatus } from "../pools/standings-status.tsx";
@@ -24,7 +24,6 @@ export function ManagerPageView({ page }: { page: ManagerPage }) {
             </section>
           ))}
         </div>
-        {showsLeft(rosters) && <p className="legend">{LEFT_LEGEND}</p>}
       </main>
     </>
   );
