@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { getLiveGames, getUpcomingFirstStart, type LiveGame } from "../games/live-games.ts";
+import { getLiveGames, getUpcomingFirstGameStart, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import { type PickMatch, rankRosters, type Tally } from "../scoring/scoring.ts";
@@ -83,7 +83,7 @@ export function getPoolLeaderboard(
     rows,
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }),
-    firstGameStart: getUpcomingFirstStart({ db, now }),
+    firstGameStart: getUpcomingFirstGameStart({ db, now }),
   };
 }
 

@@ -204,11 +204,6 @@ h1 {
     --rank-width: 2.5rem;
   }
 
-  /* Wide enough to read, at the cost of scrolling on a narrow screen. */
-  .leaderboard > * > tr > .number {
-    padding-inline: 0.6rem;
-  }
-
   .drill-in-panel {
     padding: 0;
   }

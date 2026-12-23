@@ -2,11 +2,10 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { CheckPageView } from "../src/checks/check-page-view.tsx";
 import { getCheckPage } from "../src/checks/check-page.ts";
-import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness } from "./harness.ts";
+import { createHarness, syncWithGame10InPlay } from "./harness.ts";
 
 test("/pool/{p} renders", async () => {
   const edge = createHarness();
@@ -33,11 +32,7 @@ test("/check renders its unmatched Picks", async () => {
 
 test("/pool/{p} renders a Game in play, with times that don't depend on the viewer", async () => {
   const edge = createHarness();
-  edge.setNow("2025-12-28T22:45:00Z");
-  await syncSheets(edge);
-  await syncSchedule(edge);
-  edge.serveGame(10, "in-play");
-  await syncGame(edge, 10);
+  await syncWithGame10InPlay(edge);
 
   const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
 

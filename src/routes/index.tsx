@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { lastPool } from "../pools/last-pool.ts";
+import { DEFAULT_POOL, lastPool } from "../pools/last-pool.ts";
 
 /**
  * Sends a visitor on to the standings they viewed last. It happens in the browser, as the HTML is
@@ -17,7 +17,7 @@ function Home() {
   return (
     <main>
       <p>
-        <a href="/pool/a">Standings</a>
+        <a href={`/pool/${DEFAULT_POOL}`}>Standings</a>
       </p>
     </main>
   );

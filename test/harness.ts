@@ -5,6 +5,8 @@ import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
 import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
+import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncSheets } from "../src/sheets/sync-sheets.ts";
 
 /** Reads a recorded payload from test/fixtures. */
 export function fixture(path: string): string {
@@ -119,4 +121,16 @@ export function editSheetRow(
     cells[columns[name as keyof typeof columns]] = value;
   }
   return lines.with(index, cells.join(",")).join("\r\n");
+}
+
+/**
+ * Syncs the sheets and the schedule partway through Game 10 of the 2026 tournament, which started
+ * at 21:30 and is in its 2nd period.
+ */
+export async function syncWithGame10InPlay(edge: Harness): Promise<void> {
+  edge.setNow("2025-12-28T22:45:00Z");
+  await syncSheets(edge);
+  await syncSchedule(edge);
+  edge.serveGame(10, "in-play");
+  await syncGame(edge, 10);
 }

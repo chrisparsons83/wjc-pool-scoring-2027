@@ -1,4 +1,4 @@
-import type { LiveGame } from "../games/live-games.ts";
+import type { LiveGame } from "../games/stored-games.ts";
 
 const PERIOD_NAMES: Record<string, string> = {
   "1": "1st period",

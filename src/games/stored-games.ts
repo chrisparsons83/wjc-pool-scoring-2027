@@ -31,7 +31,7 @@ export function getLiveGames({ db }: Pick<Edge, "db">): LiveGame[] {
 }
 
 /** When the first Game starts. Null once that has passed, and before the schedule is known. */
-export function getUpcomingFirstStart({ db, now }: Pick<Edge, "db" | "now">): Date | null {
+export function getUpcomingFirstGameStart({ db, now }: Pick<Edge, "db" | "now">): Date | null {
   const first = db.select({ start: games.start }).from(games).orderBy(asc(games.start)).limit(1).get();
   return first && now() < first.start ? first.start : null;
 }
