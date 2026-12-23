@@ -45,6 +45,17 @@ export const games = sqliteTable("games", {
   synced: integer({ mode: "boolean" }).notNull(),
 });
 
+/** Each Country's IIHF Players, as IIHF last listed them. */
+export const iihfPlayers = sqliteTable("iihf_players", {
+  /** IIHF's own id, as the stat lines use it. */
+  id: text().primaryKey(),
+  /** Named as the sheets' Team column names it. */
+  country: text().notNull(),
+  familyName: text("family_name").notNull(),
+  givenName: text("given_name").notNull(),
+  pos: text({ enum: POSITIONS }).notNull(),
+});
+
 /** Goals and assists per IIHF Player per Game, for those with any. Shootout goals are left out. */
 export const playerStatLines = sqliteTable(
   "player_stat_lines",

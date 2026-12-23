@@ -71,6 +71,12 @@ td {
   font-size: 0.9rem;
 }
 
+.not-matched {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.75rem;
+}
+
 .roster tr:last-child td {
   border-bottom: 0;
 }
@@ -82,10 +88,18 @@ td {
 
   th,
   td {
-    padding-inline: 0.25rem;
+    padding-inline: 0.15rem;
+  }
+
+  .leaderboard {
+    font-size: 0.875rem;
   }
 
   .drill-in {
     padding: 0;
+  }
+
+  .roster {
+    font-size: 0.8rem;
   }
 }

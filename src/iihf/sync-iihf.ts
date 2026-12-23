@@ -1,11 +1,18 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
-import { games, goaltendingStatLines, iihfFetches, playerStatLines } from "../db/schema.ts";
+import { games, goaltendingStatLines, iihfFetches, iihfPlayers, playerStatLines } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { isCountryName } from "../games/country.ts";
+import { COUNTRIES, type CountryCode, isCountryName } from "../games/country.ts";
 import type { GameDetails } from "../games/game.ts";
 import { toGoaltendingLines } from "../scoring/scoring.ts";
-import { type Answer, readGame, readPlayerStatLines, readSchedule, type ScoreSource } from "./score-source.ts";
+import {
+  type Answer,
+  readCountryPlayers,
+  readGame,
+  readPlayerStatLines,
+  readSchedule,
+  type ScoreSource,
+} from "./score-source.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -48,6 +55,36 @@ export async function syncGame(edge: Edge, number: number): Promise<void> {
     recordFetch(tx, game, edge.now());
     recordFetch(tx, playerLines, edge.now());
   });
+}
+
+/**
+ * Stores every Country's IIHF Players, which sheet Players are matched against. A Country that
+ * can't be read keeps what it had, without holding back the others; the failures are thrown once
+ * those are stored.
+ */
+export async function syncPlayers(edge: Edge): Promise<void> {
+  const source = scoreSource(edge);
+  const countries = Object.keys(COUNTRIES) as CountryCode[];
+  const reads = await Promise.allSettled(
+    countries.map(async (code) => ({ country: COUNTRIES[code], answer: await readCountryPlayers(source, code) })),
+  );
+
+  edge.db.transaction((tx) => {
+    for (const read of reads) {
+      if (read.status === "rejected") continue;
+      const { country, answer } = read.value;
+      if (answer.changed) {
+        tx.delete(iihfPlayers).where(eq(iihfPlayers.country, country)).run();
+        for (const player of answer.changed) tx.insert(iihfPlayers).values({ ...player, country }).run();
+      }
+      recordFetch(tx, answer, edge.now());
+    }
+  });
+
+  const failures = reads.flatMap((read) => (read.status === "rejected" ? [read.reason as Error] : []));
+  if (failures.length > 0) {
+    throw new AggregateError(failures, failures.map((failure) => failure.message).join("\n"));
+  }
 }
 
 function goaltendingLines(game: GameDetails) {

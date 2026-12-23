@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { openDatabase } from "../src/db/database.ts";
 import type { Edge } from "../src/edge.ts";
+import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
-import { gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
+import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 
 /** Reads a recorded payload from test/fixtures. */
@@ -23,6 +24,13 @@ export function recordedGame(name: string): GamePayloads {
   };
 }
 
+export interface PlayerEntry {
+  id: string;
+  givenName: string;
+  familyName: string;
+  position: "GK" | "D" | "F";
+}
+
 export interface Harness extends Edge {
   /** Sets what a URL answers with from now on. */
   serve(url: string, body: string, init?: ResponseInit): void;
@@ -34,6 +42,8 @@ export interface Harness extends Edge {
   serveSchedule(name: string): void;
   /** Sets both of one Game's IIHF payloads, from a recorded Game in test/fixtures/iihf or given as JSON. */
   serveGame(number: number, game: string | GamePayloads): void;
+  /** Sets one Country's IIHF Players, as the payload's entries. */
+  servePlayers(country: CountryCode, players: PlayerEntry[]): void;
   /** Every URL fetched so far, in order. */
   requests: string[];
   setNow(iso: string): void;
@@ -42,8 +52,9 @@ export interface Harness extends Edge {
 /**
  * The system edge, faked: an in-memory database, a clock that only moves when told to, and a fetch
  * that serves recorded payloads, answering 304 when the caller already has the ETag. All five Pools
- * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament. A test runs the
- * real sync functions against it, then asserts on page view models.
+ * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament with no
+ * Players listed for any Country. A test runs the real sync functions against it, then asserts on
+ * page view models.
  */
 export function createHarness(): Harness {
   const responses = new Map<string, { body: string; init?: ResponseInit }>();
@@ -53,6 +64,7 @@ export function createHarness(): Harness {
   const harness: Harness = {
     db: openDatabase(":memory:"),
     now: () => new Date(now),
+    playerOverrides: [],
     fetch: async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       requests.push(url);
@@ -72,6 +84,7 @@ export function createHarness(): Harness {
       harness.serve(gameUrls(number).game, JSON.stringify(game));
       harness.serve(gameUrls(number).events, JSON.stringify(events));
     },
+    servePlayers: (country, players) => harness.serve(countryPlayersUrl(country), JSON.stringify({ players })),
     setNow: (iso) => void (now = new Date(iso)),
   };
 
@@ -79,6 +92,7 @@ export function createHarness(): Harness {
     harness.serveSheet(pool, fixture(`sheets/${pool}.csv`));
     harness.serveDraftboard(pool, fixture(`sheets/${pool}-draftboard.csv`));
   }
+  for (const country of Object.keys(COUNTRIES) as CountryCode[]) harness.servePlayers(country, []);
   harness.serveSchedule("37-schedule");
   harness.serveGame(6, "overtime");
   harness.serveGame(10, "regulation");
