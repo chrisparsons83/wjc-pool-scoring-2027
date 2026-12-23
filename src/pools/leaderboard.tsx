@@ -53,7 +53,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
           rows={rows}
           showPool={showPool}
           figures={figuresShown(showPool, showLeft)}
-          highlightLeaders
+          markLeaders
           showAlsoIn
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
         />
@@ -106,7 +106,7 @@ interface TableProps {
   figures: Figure[];
   showPool?: boolean;
   /** Left out for a Roster shown away from the rest of its standings. */
-  highlightLeaders?: boolean;
+  markLeaders?: boolean;
   /** Has each drill-in point to the Manager's page, if they're in another Pool too. */
   showAlsoIn?: boolean;
   /** Left out where no panel stands beside the table. */
@@ -117,7 +117,7 @@ function RankedTable({
   rows,
   figures,
   showPool = false,
-  highlightLeaders = false,
+  markLeaders = false,
   showAlsoIn = false,
   selection,
 }: TableProps) {
@@ -150,7 +150,7 @@ function RankedTable({
               row={row}
               showPool={showPool}
               figures={figures}
-              highlighted={highlightLeaders && isLeader(row)}
+              leads={markLeaders && isLeader(row)}
               showAlsoIn={showAlsoIn}
               selection={selection}
             />
@@ -165,19 +165,19 @@ interface RowProps {
   row: LeaderboardRow;
   showPool: boolean;
   figures: Figure[];
-  highlighted: boolean;
+  leads: boolean;
   showAlsoIn: boolean;
   selection?: PanelSelection;
 }
 
-function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn, selection }: RowProps) {
+function ManagerRow({ row, showPool, figures, leads, showAlsoIn, selection }: RowProps) {
   const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
   const highlight = useHighlight();
   const selectButton = useRef<HTMLButtonElement>(null);
   const selected = selection?.selectedRow === row;
-  const className = ["manager", highlighted && "leader", selected && "selected"].filter(Boolean).join(" ");
+  const className = ["manager", leads && "leader", selected && "selected"].filter(Boolean).join(" ");
 
   const onClick = () => {
     // The stylesheet shows the button that selects only where the panel is, so it decides which this is.

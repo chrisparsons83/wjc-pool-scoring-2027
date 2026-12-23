@@ -2,6 +2,8 @@ import { Component, createRef, type ReactNode } from "react";
 import { allowsMotion } from "./motion.ts";
 
 const SLIDE_MS = 500;
+/** Where the stylesheet turns to its wide layout. */
+const WIDE = "(min-width: 900px)";
 
 interface Props {
   /** The rows' keys, in order. */
@@ -21,7 +23,7 @@ export class SlidingRows extends Component<Props> {
 
   getSnapshotBeforeUpdate({ order }: Props): Tops | null {
     const isMoved = order.join("\n") !== this.props.order.join("\n");
-    if (!isMoved || !window.matchMedia("(min-width: 900px)").matches || !allowsMotion()) return null;
+    if (!isMoved || !window.matchMedia(WIDE).matches || !allowsMotion()) return null;
     return this.tops();
   }
 

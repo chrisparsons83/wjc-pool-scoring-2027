@@ -1,10 +1,11 @@
 import type { GamePick } from "../pools/pool-game.ts";
+import { pickKey } from "../pools/pool.ts";
 import { plural } from "../ui/plural.ts";
 
 /** One Player's, or one Country's Goaltending's, new points. */
 export interface Toast {
-  /** As the first Roster on the page to have them lists them. */
-  player: string;
+  /** The Player's, or "Team G Canada", as the first Roster on the page to have them lists it. */
+  name: string;
   /** What follows the name: "2 goals and 1 assist, +3 for chrisp". */
   text: string;
 }
@@ -18,8 +19,15 @@ export interface ToastBatch {
 
 const MOST_SHOWN = 3;
 
-const NOUNS = { goals: "goal", assists: "assist", wins: "win", shutouts: "shutout" } as const;
-const STATS = ["goals", "assists", "wins", "shutouts"] as const;
+/** What a Pick scores from, in the order a page lists them. */
+export const STATS = ["goals", "assists", "wins", "shutouts"] as const;
+
+const NOUNS: Record<(typeof STATS)[number], string> = {
+  goals: "goal",
+  assists: "assist",
+  wins: "win",
+  shutouts: "shutout",
+};
 
 type Gain = { pick: GamePick; points: number; did: string };
 
@@ -28,10 +36,9 @@ type Gain = { pick: GamePick; points: number; did: string };
  * did. A Pick that has just been matched, or gone to another Player, isn't somebody scoring.
  */
 export function scoringToasts(before: GamePick[], after: GamePick[]): ToastBatch | null {
-  const place = ({ pool, draftPick }: GamePick) => `${pool} ${draftPick}`;
-  const was = new Map(before.map((pick) => [place(pick), pick]));
+  const was = new Map(before.map((pick) => [pickKey(pick), pick]));
   const gains = after.flatMap((pick): Gain[] => {
-    const earlier = was.get(place(pick));
+    const earlier = was.get(pickKey(pick));
     if (!pick.matchedTo || earlier?.matchedTo !== pick.matchedTo) return [];
     const points = pick.total - earlier.total;
     return points > 0 ? [{ pick, points, did: whatTheyDid(earlier, pick) }] : [];
@@ -44,7 +51,7 @@ export function scoringToasts(before: GamePick[], after: GamePick[]): ToastBatch
       const { pick, points, did } = theirs[0]!;
       // A Manager's page can have two of their Rosters, under one Handle.
       const handles = [...new Set(theirs.map((gain) => gain.pick.handle))];
-      return { player: pick.name, text: `${did}, +${points} for ${nameSome(handles)}` };
+      return { name: pick.name, text: `${did}, +${points} for ${nameSome(handles)}` };
     });
   return { shown: toasts.slice(0, MOST_SHOWN), more: Math.max(0, toasts.length - MOST_SHOWN) };
 }

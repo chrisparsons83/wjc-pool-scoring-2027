@@ -6,8 +6,8 @@ import type { ListedPick } from "../pools/listed-pick.ts";
 import type { PoolGame } from "../pools/pool-game.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
 import type { PoolSchedule } from "../pools/pool-schedule.ts";
-import { type Pool, rosterKey } from "../pools/pool.ts";
-import { scoringToasts, type ToastBatch } from "./scoring-toasts.ts";
+import { type Pool, pickKey, rosterKey } from "../pools/pool.ts";
+import { scoringToasts, STATS, type ToastBatch } from "./scoring-toasts.ts";
 
 /** What a new read of a page's data changed, against what the page was showing. */
 export interface Changes {
@@ -17,56 +17,48 @@ export interface Changes {
   toasts: ToastBatch | null;
 }
 
-type StatFigure = "goals" | "assists" | "wins" | "shutouts" | "total";
+/** The figures a list of Picks has a column for, in order. */
+export const STAT_FIGURES = [...STATS, "total"] as const;
+type StatFigure = (typeof STAT_FIGURES)[number];
 
 /** Names one figure in a Roster's row. */
 export const rosterFigure = (roster: { pool: Pool; handle: string }, figure: string) =>
   `roster ${rosterKey(roster)} ${figure}`;
 
 /** Names one figure of a Pick, wherever it's listed. */
-export const pickFigure = ({ pool, draftPick }: PickPlace, figure: StatFigure) => `pick ${pool} ${draftPick} ${figure}`;
+export const pickFigure = (pick: PickPlace, figure: StatFigure) => `pick ${pickKey(pick)} ${figure}`;
 
 /** Names a Pick's whole cell on the draft board. */
-export const filledPick = ({ pool, draftPick }: PickPlace) => `pick ${pool} ${draftPick} filled`;
+export const filledPick = (pick: PickPlace) => `pick ${pickKey(pick)} filled`;
 
 /** Names a Game's score, wherever it's shown. */
 export const gameScore = (number: number) => `game ${number} score`;
 
 type PickPlace = Pick<ListedPick, "pool" | "draftPick">;
 
-const STAT_FIGURES: StatFigure[] = ["goals", "assists", "wins", "shutouts", "total"];
-
 /** A figure that can be highlighted: its name, and what it shows. */
 type Figure = readonly [name: string, value: number | string];
 
 type Standings = { rows: LeaderboardRow[]; liveGames: LiveGame[] };
 
-/** For a Pool's standings and a combined ranking. */
-export function standingsChanges(before: Standings, after: Standings): Changes {
-  return rosterChanges(before.rows, after.rows, before.liveGames, after.liveGames);
-}
-
-export function managerChanges(before: ManagerRosters, after: ManagerRosters): Changes {
-  return rosterChanges(before.rosters, after.rosters, before.liveGames, after.liveGames);
-}
-
 type ManagerRosters = Pick<ManagerPage, "rosters" | "liveGames">;
 
-function rosterChanges(
-  before: LeaderboardRow[],
-  after: LeaderboardRow[],
-  gamesBefore: LiveGame[],
-  gamesAfter: LiveGame[],
-): Changes {
-  const figures = (rows: LeaderboardRow[], games: LiveGame[]): Figure[] => [
+export function managerChanges(before: ManagerRosters, after: ManagerRosters): Changes {
+  const standings = ({ rosters, liveGames }: ManagerRosters): Standings => ({ rows: rosters, liveGames });
+  return standingsChanges(standings(before), standings(after));
+}
+
+/** For a Pool's standings and a combined ranking. */
+export function standingsChanges(before: Standings, after: Standings): Changes {
+  const figures = ({ rows, liveGames }: Standings): Figure[] => [
     ...rows.flatMap((row) => rowFigures(row)),
     ...rows.flatMap((row) => row.roster.flatMap(pickFigures)),
-    ...games.map(scoreFigure),
+    ...liveGames.map(scoreFigure),
   ];
-  const drafted = (rows: LeaderboardRow[]) =>
+  const drafted = ({ rows }: Standings) =>
     rows.flatMap(({ handle, roster }) => roster.map((pick) => ({ ...pick, handle })));
   return {
-    highlights: withoutTodayAlone(changed(figures(before, gamesBefore), figures(after, gamesAfter)), after),
+    highlights: withoutTodayAlone(changed(figures(before), figures(after)), after.rows),
     toasts: scoringToasts(drafted(before), drafted(after)),
   };
 }

@@ -55,8 +55,8 @@ export function Toasts({
       <div className="visually-hidden" aria-live="polite">
         {batch && (
           <div key={batch.id}>
-            {batch.toasts.shown.map(({ player, text }) => (
-              <p key={player}>{`${player} ${text}`}</p>
+            {batch.toasts.shown.map(({ name, text }) => (
+              <p key={name}>{`${name} ${text}`}</p>
             ))}
             {batch.toasts.more > 0 && <p>and {batch.toasts.more} more</p>}
           </div>
@@ -70,15 +70,15 @@ export function Toasts({
           onPointerOver={({ pointerType }) => void (isTouched.current = pointerType === "touch")}
         >
           {batch.toasts.shown.map(
-            ({ player, text }, index) =>
+            ({ name, text }, index) =>
               !closedHere.includes(index) && (
                 // By place, so a batch that takes over from another keeps a keyboard's focus where it was.
                 <li key={index}>
                   <p>
-                    <strong>{player}</strong> {text}
+                    <strong>{name}</strong> {text}
                   </p>
                   <button type="button" onClick={(event) => close(index, event)}>
-                    Close<span className="visually-hidden"> {player}</span>
+                    Close<span className="visually-hidden"> {name}</span>
                   </button>
                 </li>
               ),

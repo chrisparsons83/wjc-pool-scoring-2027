@@ -55,6 +55,11 @@ export function rosterKey({ pool, handle }: { pool: Pool; handle: string }): str
   return `${pool} ${handle}`;
 }
 
+/** Tells one Pick from every other: a Draft Pick's number is only unique within its Pool. */
+export function pickKey({ pool, draftPick }: { pool: Pool; draftPick: number }): string {
+  return `${pool} ${draftPick}`;
+}
+
 /** The page that brings one Manager's Rosters together. */
 export function managerPath(slug: string): string {
   return `/manager/${encodeURIComponent(slug)}`;

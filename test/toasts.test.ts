@@ -24,7 +24,7 @@ const standings = (...rows: LeaderboardRow[]) => ({ rows, liveGames: [] });
 function lines({ toasts }: Changes): string[] | null {
   if (!toasts) return null;
   const { shown, more } = toasts;
-  return [...shown.map(({ player, text }) => `${player} ${text}`), ...(more ? [`and ${more} more`] : [])];
+  return [...shown.map(({ name, text }) => `${name} ${text}`), ...(more ? [`and ${more} more`] : [])];
 }
 
 /** What's announced when one Pick on chrisp's Roster changes. */

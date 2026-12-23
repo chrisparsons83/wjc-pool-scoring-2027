@@ -1,4 +1,4 @@
-import { pickFigure } from "../changes/changes.ts";
+import { pickFigure, STAT_FIGURES } from "../changes/changes.ts";
 import { useHighlight } from "../changes/live-changes.tsx";
 import { SideCode } from "../ui/country.tsx";
 import { pickNumber } from "./draft-order.ts";
@@ -61,21 +61,15 @@ export function PickRow({
       <td className="country">
         <SideCode side={pick.country} />
       </td>
-      <td className="number" {...highlight(pickFigure(pick, "goals"))}>
-        {formatStat(pick.goals)}
-      </td>
-      <td className="number" {...highlight(pickFigure(pick, "assists"))}>
-        {formatStat(pick.assists)}
-      </td>
-      <td className="number" {...highlight(pickFigure(pick, "wins"))}>
-        {formatStat(pick.wins)}
-      </td>
-      <td className="number" {...highlight(pickFigure(pick, "shutouts"))}>
-        {formatStat(pick.shutouts)}
-      </td>
-      <td className="number total" {...highlight(pickFigure(pick, "total"))}>
-        {formatStat(pick.total)}
-      </td>
+      {STAT_FIGURES.map((figure) => (
+        <td
+          key={figure}
+          className={figure === "total" ? "number total" : "number"}
+          {...highlight(pickFigure(pick, figure))}
+        >
+          {formatStat(pick[figure])}
+        </td>
+      ))}
     </tr>
   );
 }
