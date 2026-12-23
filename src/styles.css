@@ -384,11 +384,6 @@ td {
   text-align: right;
 }
 
-.legend {
-  color: var(--quiet);
-  font-size: 0.8125rem;
-}
-
 /* Child selectors keep the standings' own cell styles off the Roster nested inside them. */
 :is(.leaderboard, .compact) > thead th {
   border-bottom: 3px solid var(--ink);

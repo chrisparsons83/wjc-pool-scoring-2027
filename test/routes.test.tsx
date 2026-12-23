@@ -304,9 +304,6 @@ test("standings pages add the Left column and mark Eliminated Picks once a Count
   expect(headings(pool)).toEqual(["Rank", "Manager", "G", "A", "W", "SO", "Today", "Left", "Total"]);
   expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "G", "A", "W", "SO", "Left", "Today", "Total"]);
   expect(headings(overview)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
-  for (const html of [pool, ranking, overview]) {
-    expect(readable(html)).toContain("Left: picks whose country is still playing");
-  }
   for (const html of [pool, ranking]) {
     expect(drillIn(html, "duck")).toContain(">Out</span>");
     expect(drillIn(html, "sprx")).not.toContain(">Out</span>");
