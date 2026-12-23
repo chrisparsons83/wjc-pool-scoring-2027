@@ -80,3 +80,13 @@ test("undrafted, conflicting, Eliminated and out-of-turn Picks each say so", asy
     text: "8.07 Out Team G Germany GER Germany G 0 points",
   });
 });
+
+test("the line on how old the data is waits for the Pool's first sheet read", async () => {
+  const edge = createHarness();
+  await serveResults(edge, 0);
+  expect(readable(render(edge, "a"))).not.toContain("Updated");
+
+  await syncSheets(edge, ["a"]);
+  expect(readable(render(edge, "a"))).toContain("Updated");
+  expect(readable(render(edge, "b"))).not.toContain("Updated");
+});

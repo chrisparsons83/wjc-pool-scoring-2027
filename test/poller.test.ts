@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { createPoller, type Poller } from "../src/poller/poller.ts";
+import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
@@ -99,6 +100,23 @@ test("one Pool's sheet that can't be read is logged and doesn't hold up another'
   expect(errors).toEqual([expect.stringContaining("Pool D's sheet")]);
   expect(getPoolLeaderboard(edge, "d").rows).toEqual([]);
   expect(getPoolLeaderboard(edge, "e").rows).toHaveLength(10);
+});
+
+test("the poller notes when it last read each Pool's sheets", async () => {
+  const run = beforeTheTournament();
+  await fetchesAt(run, "2026-12-24T00:00:00Z");
+  run.edge.serve(SHEET_URLS.d.playerList, "Nope", { status: 500 });
+  await fetchesAt(run, "2026-12-24T00:05:00Z");
+
+  const updatedAt = (pool: Pool) => getDraftBoard(run.edge, pool).updatedAt?.toISOString();
+  // A draft still going is read again, a finished one isn't yet, and Pool D's read failed.
+  expect(POOLS.map(updatedAt)).toEqual([
+    "2026-12-24T00:00:00.000Z",
+    "2026-12-24T00:00:00.000Z",
+    "2026-12-24T00:05:00.000Z",
+    "2026-12-24T00:00:00.000Z",
+    "2026-12-24T00:05:00.000Z",
+  ]);
 });
 
 test("a conflict is logged when it's first read and when it changes, not on every read", async () => {
