@@ -790,6 +790,15 @@ code {
     max-width: calc(85rem + 2 * var(--gutter));
   }
 
+  /* /check: only its tables take the extra width. */
+  .check-page {
+    --gutter: 1rem;
+  }
+
+  .check-page > :is(h1, h2, p, section) {
+    max-width: 40rem;
+  }
+
   /* Standings with a Roster beside them. */
 
   .split {

@@ -5,18 +5,11 @@ import { getFormatRanking } from "../src/pools/all-pools.ts";
 import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, serveResults, syncWithGame10InPlay } from "./harness.ts";
+import { createHarness, readable, serveResults, syncWithGame10InPlay } from "./harness.ts";
 
 /** The panel beside the standings, as its HTML. Empty when the page has none. */
 function panel(html: string): string {
   return /<section[^>]*class="roster-panel".*?<\/section>/s.exec(html)?.[0] ?? "";
-}
-
-function readable(html: string): string {
-  return html
-    .replaceAll("<!-- -->", "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/ +/g, " ");
 }
 
 test("the first row's Roster is in the panel on arrival", async () => {
