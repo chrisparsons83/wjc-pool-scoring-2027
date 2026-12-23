@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { managerChanges } from "../changes/changes.ts";
+import { LiveChanges } from "../changes/live-changes.tsx";
 import { getManagerPage } from "../managers/manager-page.ts";
 import { ManagerPageView } from "../managers/manager-page-view.tsx";
 import { siteEdge } from "../site-edge.ts";
@@ -27,7 +29,11 @@ export const Route = createFileRoute("/manager/$slug")({
 
 function ManagerRoute() {
   const { slug } = Route.useParams();
-  const page = useLiveRefresh(Route.useLoaderData(), () => load(slug));
+  const live = useLiveRefresh(Route.useLoaderData(), () => load(slug));
   // Keyed, so one Manager's expanded Rosters don't carry over to another's.
-  return <ManagerPageView key={page.slug} page={page} />;
+  return (
+    <LiveChanges key={live.data.slug} live={live} changesIn={managerChanges}>
+      <ManagerPageView page={live.data} />
+    </LiveChanges>
+  );
 }

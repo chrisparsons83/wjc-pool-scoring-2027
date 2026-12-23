@@ -1,3 +1,5 @@
+import { pickFigure } from "../changes/changes.ts";
+import { useHighlight } from "../changes/live-changes.tsx";
 import { SideCode } from "../ui/country.tsx";
 import { pickNumber } from "./draft-order.ts";
 import type { ListedPick } from "./listed-pick.ts";
@@ -44,6 +46,7 @@ export function PickRow({
   pick: ListedPick & Partial<Pick<RosterPick, "eliminated">>;
   draftedBy?: string;
 }) {
+  const highlight = useHighlight();
   // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
   const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (
@@ -58,11 +61,21 @@ export function PickRow({
       <td className="country">
         <SideCode side={pick.country} />
       </td>
-      <td className="number">{formatStat(pick.goals)}</td>
-      <td className="number">{formatStat(pick.assists)}</td>
-      <td className="number">{formatStat(pick.wins)}</td>
-      <td className="number">{formatStat(pick.shutouts)}</td>
-      <td className="number total">{formatStat(pick.total)}</td>
+      <td className="number" {...highlight(pickFigure(pick, "goals"))}>
+        {formatStat(pick.goals)}
+      </td>
+      <td className="number" {...highlight(pickFigure(pick, "assists"))}>
+        {formatStat(pick.assists)}
+      </td>
+      <td className="number" {...highlight(pickFigure(pick, "wins"))}>
+        {formatStat(pick.wins)}
+      </td>
+      <td className="number" {...highlight(pickFigure(pick, "shutouts"))}>
+        {formatStat(pick.shutouts)}
+      </td>
+      <td className="number total" {...highlight(pickFigure(pick, "total"))}>
+        {formatStat(pick.total)}
+      </td>
     </tr>
   );
 }

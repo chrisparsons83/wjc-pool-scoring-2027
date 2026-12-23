@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { scheduleChanges } from "../changes/changes.ts";
+import { LiveChanges } from "../changes/live-changes.tsx";
 import { isPool } from "../pools/pool.ts";
 import { getPoolSchedule } from "../pools/pool-schedule.ts";
 import { SchedulePage } from "../pools/schedule-page.tsx";
@@ -26,7 +28,11 @@ export const Route = createFileRoute("/pool/$pool_/schedule")({
 
 function ScheduleRoute() {
   const { pool } = Route.useParams();
-  const schedule = useLiveRefresh(Route.useLoaderData(), () => load(pool));
+  const live = useLiveRefresh(Route.useLoaderData(), () => load(pool));
   // Keyed, so another Pool's schedule opens at its day again.
-  return <SchedulePage key={schedule.pool} schedule={schedule} />;
+  return (
+    <LiveChanges key={live.data.pool} live={live} changesIn={scheduleChanges}>
+      <SchedulePage schedule={live.data} />
+    </LiveChanges>
+  );
 }

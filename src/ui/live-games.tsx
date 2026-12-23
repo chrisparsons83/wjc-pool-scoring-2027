@@ -1,3 +1,5 @@
+import { gameScore } from "../changes/changes.ts";
+import { useHighlight } from "../changes/live-changes.tsx";
 import type { LiveGame } from "../games/stored-games.ts";
 import { gamePath, type Pool } from "../pools/pool.ts";
 import { SideCode } from "./country.tsx";
@@ -24,6 +26,7 @@ export function periodName(period: string): string {
  * for the Game.
  */
 export function LiveGames({ pool, games }: { pool?: Pool; games: LiveGame[] }) {
+  const highlight = useHighlight();
   if (games.length === 0) return null;
   return (
     <ul className="live-games">
@@ -31,7 +34,7 @@ export function LiveGames({ pool, games }: { pool?: Pool; games: LiveGame[] }) {
         const line = (
           <>
             <LiveTag /> <SideCode side={home} />{" "}
-            <strong className="score">
+            <strong className="score" {...highlight(gameScore(number))}>
               {homeScore}–{guestScore}
             </strong>{" "}
             <SideCode side={guest} />

@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { standingsChanges } from "../changes/changes.ts";
+import { LiveChanges } from "../changes/live-changes.tsx";
 import { getFormatRanking } from "../pools/all-pools.ts";
 import { FormatRankingPage } from "../pools/format-ranking-page.tsx";
 import { formatName, isPoolFormat } from "../pools/pool.ts";
@@ -29,7 +31,11 @@ export const Route = createFileRoute("/all_/$format")({
 
 function FormatRankingRoute() {
   const { format } = Route.useParams();
-  const ranking = useLiveRefresh(Route.useLoaderData(), () => load(format));
+  const live = useLiveRefresh(Route.useLoaderData(), () => load(format));
   // Keyed, so one ranking's expanded Rosters don't carry over to the other's.
-  return <FormatRankingPage key={ranking.format} ranking={ranking} />;
+  return (
+    <LiveChanges key={live.data.format} live={live} changesIn={standingsChanges}>
+      <FormatRankingPage ranking={live.data} />
+    </LiveChanges>
+  );
 }

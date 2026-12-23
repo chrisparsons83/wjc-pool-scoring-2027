@@ -1,0 +1,151 @@
+import type { LiveGame } from "../games/stored-games.ts";
+import type { ManagerPage } from "../managers/manager-page.ts";
+import type { Overview, OverviewRow } from "../pools/all-pools.ts";
+import type { DraftBoard } from "../pools/draft-board.ts";
+import type { ListedPick } from "../pools/listed-pick.ts";
+import type { PoolGame } from "../pools/pool-game.ts";
+import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
+import type { PoolSchedule } from "../pools/pool-schedule.ts";
+import { type Pool, rosterKey } from "../pools/pool.ts";
+import { scoringToasts, type ToastBatch } from "./scoring-toasts.ts";
+
+/** What a new read of a page's data changed, against what the page was showing. */
+export interface Changes {
+  /** The figures to highlight, by the names the functions below give them. */
+  highlights: Set<string>;
+  /** Null when nobody scored, and always on a page that doesn't announce it. */
+  toasts: ToastBatch | null;
+}
+
+type StatFigure = "goals" | "assists" | "wins" | "shutouts" | "total";
+
+/** Names one figure in a Roster's row. */
+export const rosterFigure = (roster: { pool: Pool; handle: string }, figure: string) =>
+  `roster ${rosterKey(roster)} ${figure}`;
+
+/** Names one figure of a Pick, wherever it's listed. */
+export const pickFigure = ({ pool, draftPick }: PickPlace, figure: StatFigure) => `pick ${pool} ${draftPick} ${figure}`;
+
+/** Names a Pick's whole cell on the draft board. */
+export const filledPick = ({ pool, draftPick }: PickPlace) => `pick ${pool} ${draftPick} filled`;
+
+/** Names a Game's score, wherever it's shown. */
+export const gameScore = (number: number) => `game ${number} score`;
+
+type PickPlace = Pick<ListedPick, "pool" | "draftPick">;
+
+const STAT_FIGURES: StatFigure[] = ["goals", "assists", "wins", "shutouts", "total"];
+
+/** A figure that can be highlighted: its name, and what it shows. */
+type Figure = readonly [name: string, value: number | string];
+
+type Standings = { rows: LeaderboardRow[]; liveGames: LiveGame[] };
+
+/** For a Pool's standings and a combined ranking. */
+export function standingsChanges(before: Standings, after: Standings): Changes {
+  return rosterChanges(before.rows, after.rows, before.liveGames, after.liveGames);
+}
+
+export function managerChanges(before: ManagerRosters, after: ManagerRosters): Changes {
+  return rosterChanges(before.rosters, after.rosters, before.liveGames, after.liveGames);
+}
+
+type ManagerRosters = Pick<ManagerPage, "rosters" | "liveGames">;
+
+function rosterChanges(
+  before: LeaderboardRow[],
+  after: LeaderboardRow[],
+  gamesBefore: LiveGame[],
+  gamesAfter: LiveGame[],
+): Changes {
+  const figures = (rows: LeaderboardRow[], games: LiveGame[]): Figure[] => [
+    ...rows.flatMap((row) => rowFigures(row)),
+    ...rows.flatMap((row) => row.roster.flatMap(pickFigures)),
+    ...games.map(scoreFigure),
+  ];
+  const drafted = (rows: LeaderboardRow[]) =>
+    rows.flatMap(({ handle, roster }) => roster.map((pick) => ({ ...pick, handle })));
+  return {
+    highlights: withoutTodayAlone(changed(figures(before, gamesBefore), figures(after, gamesAfter)), after),
+    toasts: scoringToasts(drafted(before), drafted(after)),
+  };
+}
+
+export function overviewChanges(before: Overview, after: Overview): Changes {
+  const rosters = ({ formats }: Overview) =>
+    formats.flatMap(({ pools }) => pools).flatMap(({ pool, rows }) => rows.map((row) => ({ ...row, pool })));
+  const figures = (overview: Overview): Figure[] => [
+    ...rosters(overview).flatMap((row) => rowFigures(row)),
+    ...overview.liveGames.map(scoreFigure),
+  ];
+  return { highlights: withoutTodayAlone(changed(figures(before), figures(after)), rosters(after)), toasts: null };
+}
+
+export function scheduleChanges(before: PoolSchedule, after: PoolSchedule): Changes {
+  const figures = ({ days, liveGames }: PoolSchedule): Figure[] =>
+    [...days.flatMap(({ games }) => games), ...liveGames].map(scoreFigure);
+  return { highlights: changed(figures(before), figures(after)), toasts: null };
+}
+
+export function gameChanges(before: PoolGame, after: PoolGame): Changes {
+  const figures = ({ game, picks, liveGames }: PoolGame): Figure[] => [
+    ...(picks ?? []).flatMap(pickFigures),
+    ...[...liveGames, game].map(scoreFigure),
+  ];
+  return {
+    highlights: changed(figures(before), figures(after)),
+    toasts: scoringToasts(before.picks ?? [], after.picks ?? []),
+  };
+}
+
+export function draftChanges(before: DraftBoard, after: DraftBoard): Changes {
+  const highlights = changed(before.liveGames.map(scoreFigure), after.liveGames.map(scoreFigure));
+  const cellsBefore = new Map(before.rounds.flat().map((cell) => [cell.draftPick, cell]));
+  for (const cell of after.rounds.flat()) {
+    const was = cellsBefore.get(cell.draftPick);
+    if (!was || cell.kind !== "pick") continue;
+    if (was.kind !== "pick" || !isSamePlayer(was.pick, cell.pick)) highlights.add(filledPick(cell.pick));
+    else if (was.pick.total !== cell.pick.total) highlights.add(pickFigure(cell.pick, "total"));
+  }
+  return { highlights, toasts: null };
+}
+
+function rowFigures(row: OverviewRow & { pool: Pool } & Partial<Pick<LeaderboardRow, StatFigure>>): Figure[] {
+  return [
+    ...STAT_FIGURES.flatMap((figure) => ifApplies(rosterFigure(row, figure), row[figure])),
+    [rosterFigure(row, "today"), row.today],
+  ];
+}
+
+function pickFigures(pick: ListedPick): Figure[] {
+  return STAT_FIGURES.flatMap((figure) => ifApplies(pickFigure(pick, figure), pick[figure]));
+}
+
+/** Nothing for a figure that doesn't apply, so one that starts to counts as new rather than changed. */
+function ifApplies(name: string, value: number | null | undefined): Figure[] {
+  return value == null ? [] : [[name, value]];
+}
+
+function scoreFigure({ number, homeScore, guestScore }: Pick<LiveGame, "number" | "homeScore" | "guestScore">): Figure {
+  return [gameScore(number), `${homeScore}–${guestScore}`];
+}
+
+/** The names of the figures on the page both before and after, with a different value. */
+function changed(before: Figure[], after: Figure[]): Set<string> {
+  const was = new Map(before);
+  return new Set(after.filter(([name, value]) => was.has(name) && was.get(name) !== value).map(([name]) => name));
+}
+
+/** Today goes back to 0 for everyone at midnight, which isn't news. It counts only when the Total changed too. */
+function withoutTodayAlone(highlights: Set<string>, rosters: { pool: Pool; handle: string }[]): Set<string> {
+  for (const roster of rosters) {
+    if (!highlights.has(rosterFigure(roster, "total"))) highlights.delete(rosterFigure(roster, "today"));
+  }
+  return highlights;
+}
+
+/** Whether a Pick is still the same Player, though a sheet may have corrected the spelling. */
+function isSamePlayer(before: ListedPick, after: ListedPick): boolean {
+  if (before.matchedTo && after.matchedTo) return before.matchedTo === after.matchedTo;
+  return before.name === after.name && before.country === after.country;
+}

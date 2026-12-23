@@ -16,6 +16,11 @@ export interface ListedPick {
    * Player has played. False for a Pick awaiting its squad.
    */
   unmatched: boolean;
+  /**
+   * Who it scores from: one IIHF Player or a Country's Goaltending, the same however each sheet spells
+   * the name. Null while nobody is matched.
+   */
+  matchedTo: string | null;
   /** Goals and assists are null for Goaltending, wins and shutouts for a skater. */
   goals: number | null;
   assists: number | null;
@@ -33,7 +38,28 @@ export type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickM
 
 export function toListedPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): ListedPick {
   const { pool, draftPick, pos, country } = pick;
-  const shared = { pool, draftPick, name: listedName(pick), pos, country, unmatched: match.kind === "unmatched", total };
+  const shared = {
+    pool,
+    draftPick,
+    name: listedName(pick),
+    pos,
+    country,
+    unmatched: match.kind === "unmatched",
+    matchedTo: matchedTo(match),
+    total,
+  };
   if (match.kind !== "goaltending") return { ...shared, goals, assists, wins: null, shutouts: null };
   return { ...shared, goals: null, assists: null, wins, shutouts };
+}
+
+function matchedTo(match: PickMatch): string | null {
+  switch (match.kind) {
+    case "player":
+      return `player ${match.playerId}`;
+    case "goaltending":
+      return `goaltending ${match.country}`;
+    case "unmatched":
+    case "awaiting":
+      return null;
+  }
 }

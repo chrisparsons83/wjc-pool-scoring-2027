@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { standingsChanges } from "../changes/changes.ts";
+import { LiveChanges } from "../changes/live-changes.tsx";
 import { isPool } from "../pools/pool.ts";
 import { getPoolLeaderboard } from "../pools/pool-leaderboard.ts";
 import { PoolPage } from "../pools/pool-page.tsx";
@@ -26,7 +28,11 @@ export const Route = createFileRoute("/pool/$pool")({
 
 function PoolRoute() {
   const { pool } = Route.useParams();
-  const leaderboard = useLiveRefresh(Route.useLoaderData(), () => load(pool));
+  const live = useLiveRefresh(Route.useLoaderData(), () => load(pool));
   // Keyed, so one Pool's expanded Rosters don't carry over to another's.
-  return <PoolPage key={leaderboard.pool} leaderboard={leaderboard} />;
+  return (
+    <LiveChanges key={live.data.pool} live={live} changesIn={standingsChanges}>
+      <PoolPage leaderboard={live.data} />
+    </LiveChanges>
+  );
 }

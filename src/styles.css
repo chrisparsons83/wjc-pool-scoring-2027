@@ -305,9 +305,36 @@ main {
   white-space: nowrap;
 }
 
-/* Sets the second side's flag off from the score. */
+/* Sets the second side's flag off from the score. The padding is room for its highlight. */
 .score {
-  margin-right: 0.2em;
+  margin-left: -0.1em;
+  padding-inline: 0.15em;
+}
+
+/* Room for a highlight around a figure in among text, without moving what's beside it. */
+.draft-board .points,
+.roster-panel header strong {
+  margin-inline: -0.2em;
+  padding-inline: 0.2em;
+}
+
+/*
+ * A figure that has just changed, wherever it is: a pinned cell, the leader's row or a Pick's fill on the
+ * draft board. Important, so that it wins over each of their own colours. It goes on at once and fades off.
+ */
+[data-changed="on"] {
+  background: var(--aqua) !important;
+  color: var(--ground) !important;
+}
+
+[data-changed="on"] * {
+  color: inherit !important;
+}
+
+[data-changed="fading"] {
+  transition:
+    background-color 0.6s,
+    color 0.6s;
 }
 
 .flag {
@@ -437,6 +464,11 @@ td {
 
 .compact .name {
   overflow-wrap: anywhere;
+}
+
+/* Rows that change place would otherwise take the page's scroll position with them. */
+:is(.leaderboard, .compact) > tbody {
+  overflow-anchor: none;
 }
 
 /* Rank and Manager are pinned to the left and Total to the right; the columns between scroll. */
@@ -613,6 +645,51 @@ td {
 .drill-in .picks tr:last-child td,
 .roster-panel .picks tr:last-child td {
   border-bottom: 0;
+}
+
+/* Points just scored, in front of everything along the bottom of the screen. */
+
+.toasts {
+  position: fixed;
+  z-index: 2;
+  inset: auto var(--gutter) var(--gutter);
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toasts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 2px solid var(--ink);
+  background: var(--teal);
+}
+
+.toasts p {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.toasts strong {
+  font-weight: 720;
+}
+
+.toasts button {
+  flex: none;
+  align-self: stretch;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 /* The panel beside the standings, and the button that selects a row for it. Wide screens only. */
@@ -1056,6 +1133,11 @@ code {
     padding: 0.65rem 0.5rem;
   }
 
+  .toasts {
+    left: auto;
+    width: 24rem;
+  }
+
   /* All Pools: a row for each format, its Pools side by side. */
   .pools {
     display: grid;
@@ -1161,5 +1243,11 @@ code {
 
   .compact > tbody > .leader > .total {
     font-size: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-changed="fading"] {
+    transition: none;
   }
 }

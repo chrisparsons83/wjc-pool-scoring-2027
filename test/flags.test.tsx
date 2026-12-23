@@ -30,6 +30,7 @@ const pick: ListedPick = {
   pos: "F",
   country: "Switzerland",
   unmatched: false,
+  matchedTo: null,
   goals: 2,
   assists: 1,
   wins: null,
