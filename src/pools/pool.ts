@@ -1,0 +1,14 @@
+export const POOLS = ["a", "b", "c", "d", "e"] as const;
+export type Pool = (typeof POOLS)[number];
+
+export function isPool(value: string): value is Pool {
+  return (POOLS as readonly string[]).includes(value);
+}
+
+/** Listed in the order a Roster is shown. */
+export const POSITIONS = ["F", "D", "G"] as const;
+export type Position = (typeof POSITIONS)[number];
+
+export function isPosition(value: string): value is Position {
+  return (POSITIONS as readonly string[]).includes(value);
+}
