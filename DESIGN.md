@@ -152,7 +152,7 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--ground` | `#10292f` | The page and pinned table cells |
 | `--ink` | `#fff6f6` | Text, heavy rules, the current pool in the switcher, the frames of the panel and the selected row |
 | `--red` | `#db1a1a` | Things happening now, and one set of stripes in the artwork |
-| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, a stripe in the artwork, and the fill behind a figure that has just changed |
+| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, the underlines of the two sides in a link to a game page, a stripe in the artwork, and the fill behind a figure that has just changed |
 | `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts |
 | `--line` | `#3d6974` | Lines between rows |
 | `--drill-in` | teal 22% over ground | An expanded roster |
@@ -297,6 +297,7 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
 - Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, country buttons, pool chips and toasts, and 1px `--line` between rows and under the headings of pick lists and `/check`.
 - The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
+- A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink. A live game that isn't a link has none.
 - A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
 - A game page's pick lists have no country column, as each is one country's.
 - The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, the scorer (weight 720) and, in brackets, the handle of the manager who drafted them in this pool. The second, in aqua at 0.875rem, has the period, the time into it and any assists, with handles the same way. A shootout's winner is a line of its own at the top, with the country's full name and no flag. New goals aren't highlighted.
