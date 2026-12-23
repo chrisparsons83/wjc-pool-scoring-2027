@@ -56,9 +56,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
           showAlsoIn
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
         />
-        <p className="legend">
-          G goals, A assists, W wins, SO shutouts{showLeft && `. ${LEFT_LEGEND}`}
-        </p>
+        {showLeft && <p className="legend">{LEFT_LEGEND}</p>}
       </div>
       {selected && <RosterPanel key={rosterKey(selected)} id={panelId} row={selected} showPool={showPool} />}
     </div>
