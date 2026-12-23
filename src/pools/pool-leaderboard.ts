@@ -1,10 +1,11 @@
 import type { Edge } from "../edge.ts";
-import { getLiveGames, getUpcomingFirstGameStart, type LiveGame } from "../games/stored-games.ts";
-import { getLastFetch } from "../iihf/last-fetch.ts";
+import { getUpcomingFirstGameStart } from "../games/stored-games.ts";
 import { linkManagers } from "../managers/manager-linker.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
+import { getLiveData, type LiveData } from "./live-data.ts";
+import { isDraftLive } from "./live-draft.ts";
 import { type Pool, POOLS, POSITIONS, rosterKey } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
@@ -40,29 +41,27 @@ export function toRosterPick(pick: ScoredPick & { eliminated: boolean }): Roster
 }
 
 /** What every standings page says about how current it is. */
-export interface Freshness {
-  /** The last successful IIHF fetch. Null before the first. */
-  updatedAt: Date | null;
-  liveGames: LiveGame[];
+export interface Freshness extends LiveData {
   /** The first Game's start, until it has passed. Null too before the schedule is known. */
   firstGameStart: Date | null;
 }
 
 export interface PoolLeaderboard extends Freshness {
   pool: Pool;
+  /** Whether this Pool is still drafting. The page refreshes itself while it is. */
+  draftLive: boolean;
   rows: LeaderboardRow[];
 }
 
 export type StandingsEdge = Pick<Edge, "db" | "now" | "playerOverrides" | "managerLinks">;
 
 export function getPoolLeaderboard(edge: StandingsEdge, pool: Pool): PoolLeaderboard {
-  return { pool, rows: readStandings(edge).rankPools([pool]), ...getFreshness(edge) };
+  return { pool, draftLive: isDraftLive(edge, pool), rows: readStandings(edge).rankPools([pool]), ...getFreshness(edge) };
 }
 
 export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
   return {
-    updatedAt: getLastFetch({ db }),
-    liveGames: getLiveGames({ db }),
+    ...getLiveData({ db, now }),
     firstGameStart: getUpcomingFirstGameStart({ db, now }),
   };
 }

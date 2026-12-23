@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import type { ShownGame } from "../games/game.ts";
-import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
-import { getLastFetch } from "../iihf/last-fetch.ts";
+import { refreshFromOf } from "../games/stored-games.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
+import { getLiveData, type LiveData } from "./live-data.ts";
 import { playingIn } from "./playing-in.ts";
 import { type Pool, POSITIONS } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
@@ -17,7 +17,7 @@ export interface GamePick extends ListedPick {
   handle: string;
 }
 
-export interface PoolGame {
+export interface PoolGame extends LiveData {
   pool: Pool;
   game: ShownGame;
   /**
@@ -25,10 +25,8 @@ export interface PoolGame {
    * both Countries are decided.
    */
   picks: GamePick[] | null;
-  /** The last successful IIHF fetch. Null before the first. */
-  updatedAt: Date | null;
-  /** Every Game in play, this one included. The page refreshes itself while there are any. */
-  liveGames: LiveGame[];
+  /** Goes by this Game alone, unlike `liveGames`, which has every Game in play. */
+  refreshFrom: Date | null;
 }
 
 /** One Pool's view of one Game. Null if there's no Game by that number. */
@@ -43,8 +41,8 @@ export function getPoolGame(
   const page = {
     pool,
     game,
-    updatedAt: getLastFetch({ db }),
-    liveGames: getLiveGames({ db }),
+    ...getLiveData({ db, now }),
+    refreshFrom: refreshFromOf([stored]),
   };
   const isPlaying = playingIn(game);
   if (!isPlaying) return { ...page, picks: null };

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { gameCorrections, games, iihfPlayers } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
 import { COUNTRIES } from "../games/country.ts";
-import { isBeforeFirstGame } from "../games/stored-games.ts";
+import { isBeforeFirstGame, isCompleted } from "../games/stored-games.ts";
 import { syncGame, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
 import type { Log } from "../log.ts";
 import { isDraftLive } from "../pools/live-draft.ts";
@@ -121,11 +121,6 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
 }
 
 type GameRow = typeof games.$inferSelect;
-
-/** Whether its own payload has it completed. The schedule saying so isn't enough, as it carries no stats. */
-function isCompleted({ status, synced }: GameRow): boolean {
-  return synced && status === "completed";
-}
 
 /** From its scheduled start until it's completed. */
 function isLive(game: GameRow, now: number): boolean {

@@ -2,12 +2,10 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { DraftPage } from "../src/pools/draft-page.tsx";
-import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
-import { syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { refreshesItself } from "../src/ui/use-live-refresh.ts";
-import { createHarness, editSheetRow, fixture, type Harness, readable, serveResults, syncWithGame10InPlay } from "./harness.ts";
+import { createHarness, editSheetRow, fixture, type Harness, readable, serveResults } from "./harness.ts";
 
 const render = (edge: Harness, pool: Pool) => renderToString(<DraftPage board={getDraftBoard(edge, pool)} />);
 
@@ -81,22 +79,4 @@ test("undrafted, conflicting, Eliminated and out-of-turn Picks each say so", asy
     tag: '<td class="outlined eliminated">',
     text: "8.07 Out Team G Germany GER Germany G 0 points",
   });
-});
-
-test("the Draft tab refreshes itself during its own Pool's draft or a live Game, and no other page does for a draft", async () => {
-  const edge = createHarness();
-  edge.serveSchedule("781-schedule");
-  await syncSchedule(edge);
-  await syncSheets(edge);
-
-  // Pool A is recorded with every Pick made, and Pool D partway through.
-  expect(refreshesItself(getDraftBoard(edge, "d"))).toBe(true);
-  expect(refreshesItself(getDraftBoard(edge, "a"))).toBe(false);
-  expect(refreshesItself(getPoolLeaderboard(edge, "d"))).toBe(false);
-  edge.setNow("2026-12-26T18:00:00Z");
-  expect(refreshesItself(getDraftBoard(edge, "d"))).toBe(false);
-
-  const during = createHarness();
-  await syncWithGame10InPlay(during);
-  expect(refreshesItself(getDraftBoard(during, "a"))).toBe(true);
 });

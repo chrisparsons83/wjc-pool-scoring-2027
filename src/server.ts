@@ -5,7 +5,7 @@
  */
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
-const CACHE_CONTROL = "public, s-maxage=60, stale-while-revalidate=300";
+const CACHE_CONTROL = "public, s-maxage=60";
 
 const entry = createServerEntry({
   async fetch(request, options) {

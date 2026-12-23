@@ -1,11 +1,10 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { pickConflicts, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { getLiveGames, type LiveGame } from "../games/stored-games.ts";
-import { getLastFetch } from "../iihf/last-fetch.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { snakeRounds } from "./draft-order.ts";
+import { getLiveData, type LiveData } from "./live-data.ts";
 import { isDraftLive } from "./live-draft.ts";
 import { type RosterPick, toRosterPick } from "./pool-leaderboard.ts";
 import type { Pool } from "./pool.ts";
@@ -25,7 +24,7 @@ export type DraftCell = { draftPick: number } & (
 );
 
 /** A Pool's Picks laid out by Manager and Draft round. */
-export interface DraftBoard {
+export interface DraftBoard extends LiveData {
   pool: Pool;
   /**
    * Every column's Handle, in draft order. Null for a column the sheet names nobody for. Empty until
@@ -36,9 +35,6 @@ export interface DraftBoard {
   rounds: DraftCell[][];
   /** Whether Picks are still being made. The page refreshes itself while they are. */
   draftLive: boolean;
-  /** The last successful IIHF fetch. Null before the first. */
-  updatedAt: Date | null;
-  liveGames: LiveGame[];
 }
 
 export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">, pool: Pool): DraftBoard {
@@ -46,8 +42,7 @@ export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">
   const page = {
     pool,
     draftLive: isDraftLive(edge, pool),
-    updatedAt: getLastFetch({ db }),
-    liveGames: getLiveGames({ db }),
+    ...getLiveData(edge),
   };
   const ordered = db
     .select()

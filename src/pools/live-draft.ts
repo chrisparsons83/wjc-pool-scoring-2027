@@ -19,3 +19,8 @@ export function isDraftLive(edge: Pick<Edge, "db" | "now">, pool: Pool): boolean
     .get();
   return (filled?.count ?? 0) < pickCount;
 }
+
+/** Whether any of these Pools is still drafting. */
+export function isAnyDraftLive(edge: Pick<Edge, "db" | "now">, pools: readonly Pool[]): boolean {
+  return pools.some((pool) => isDraftLive(edge, pool));
+}

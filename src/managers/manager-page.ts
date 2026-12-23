@@ -1,3 +1,4 @@
+import { isAnyDraftLive } from "../pools/live-draft.ts";
 import {
   type Freshness,
   getFreshness,
@@ -10,6 +11,8 @@ import {
 export interface ManagerPage extends Freshness {
   name: string;
   slug: string;
+  /** Whether any Pool they have a Roster in is still drafting. The page refreshes itself while one is. */
+  draftLive: boolean;
   /** In Pool order, each ranked within its own Pool. */
   rosters: LeaderboardRow[];
 }
@@ -21,5 +24,9 @@ export function getManagerPage(edge: StandingsEdge, slug: string): ManagerPage |
   if (!manager) return null;
 
   const rosters = manager.handles.map(({ pool, handle }) => rankPools([pool]).find((row) => row.handle === handle)!);
-  return { name: manager.name, slug, rosters, ...getFreshness(edge) };
+  const draftLive = isAnyDraftLive(
+    edge,
+    manager.handles.map(({ pool }) => pool),
+  );
+  return { name: manager.name, slug, draftLive, rosters, ...getFreshness(edge) };
 }

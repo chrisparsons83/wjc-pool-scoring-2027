@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import type { ShownGame } from "./game.ts";
+import type { GameStatus, ShownGame } from "./game.ts";
 
 /** A Game in play, as a page shows it. */
 export interface LiveGame {
@@ -28,6 +28,32 @@ export function getLiveGames({ db }: Pick<Edge, "db">): LiveGame[] {
     .where(eq(games.status, "inPlay"))
     .orderBy(asc(games.start), asc(games.number))
     .all();
+}
+
+/** Whether its own payload has it completed. The schedule saying so isn't enough, as it carries no stats. */
+export function isCompleted({ status, synced }: { status: GameStatus; synced: boolean }): boolean {
+  return synced && status === "completed";
+}
+
+/**
+ * A page's `refreshFrom` when it's due already. It's long past on any viewer's clock, so a slow one
+ * can't hold the page back.
+ */
+export const DUE_NOW = new Date(0);
+
+/**
+ * From when a page going by these Games reads its data again every minute: the earliest scheduled
+ * start of those not completed, or already if one of them is in play. Null once all are completed.
+ */
+export function refreshFromOf(pageGames: { status: GameStatus; synced: boolean; start: Date }[]): Date | null {
+  const pending = pageGames.filter((game) => !isCompleted(game));
+  if (pending.some(({ status }) => status === "inPlay")) return DUE_NOW;
+  return pending.length > 0 ? new Date(Math.min(...pending.map(({ start }) => start.getTime()))) : null;
+}
+
+/** `refreshFromOf` every Game. Null too before the schedule is known. */
+export function getRefreshFrom({ db }: Pick<Edge, "db">): Date | null {
+  return refreshFromOf(db.select().from(games).all());
 }
 
 /** True too before the schedule is known. */

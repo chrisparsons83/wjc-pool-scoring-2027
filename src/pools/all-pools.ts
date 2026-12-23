@@ -1,3 +1,4 @@
+import { isAnyDraftLive } from "./live-draft.ts";
 import {
   type Freshness,
   getFreshness,
@@ -10,11 +11,15 @@ import { FORMAT_POOLS, type Pool, POOL_FORMATS, type PoolFormat } from "./pool.t
 /** Every Roster of one Pool format, ranked together. */
 export interface FormatRanking extends Freshness {
   format: PoolFormat;
+  /** Whether any Pool in the format is still drafting. The page refreshes itself while one is. */
+  draftLive: boolean;
   rows: LeaderboardRow[];
 }
 
 export function getFormatRanking(edge: StandingsEdge, format: PoolFormat): FormatRanking {
-  return { format, rows: readStandings(edge).rankPools(FORMAT_POOLS[format]), ...getFreshness(edge) };
+  const pools = FORMAT_POOLS[format];
+  const draftLive = isAnyDraftLive(edge, pools);
+  return { format, draftLive, rows: readStandings(edge).rankPools(pools), ...getFreshness(edge) };
 }
 
 /** A Roster's line in a Pool's table on the overview. */
