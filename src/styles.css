@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light dark;
+  --line: light-dark(#d8dde3, #333b44);
+  --quiet: light-dark(#5a6572, #9aa6b2);
+  --drill-in: light-dark(#f4f6f8, #1b2026);
+}
+
+body {
+  margin: 0;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: var(--quiet);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.manager {
+  cursor: pointer;
+}
+
+.manager button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.manager button::after {
+  content: " ▸";
+  color: var(--quiet);
+}
+
+.manager button[aria-expanded="true"]::after {
+  content: " ▾";
+}
+
+.drill-in {
+  padding: 0 0.5rem;
+  background: var(--drill-in);
+}
+
+.roster {
+  font-size: 0.9rem;
+}
+
+.roster tr:last-child td {
+  border-bottom: 0;
+}
