@@ -52,9 +52,38 @@ test("a draft still running shows only the Picks made, whatever order they were 
     .sort((a, b) => a - b);
   expect(drafted).toHaveLength(63);
   expect(drafted.slice(-3)).toEqual([61, 62, 64]);
+});
 
-  const poolE = getPoolLeaderboard(edge, "e").rows.map((row) => row.handle);
-  expect(poolE).toEqual(["cyperone", "goodleftundone", "sprx", "tomjane"]);
+test("a Manager with no Pick yet is listed with an empty Roster", async () => {
+  const edge = createHarness();
+
+  await syncSheets(edge);
+
+  const { rows } = getPoolLeaderboard(edge, "e");
+  expect(rows.map(({ rank, handle, total, roster }) => [rank, handle, total, roster.length])).toEqual([
+    ["T-1", "allen", 0, 0],
+    ["T-1", "bobrovsky", 0, 0],
+    ["T-1", "chris", 0, 0],
+    ["T-1", "cyperone", 0, 1],
+    ["T-1", "firebug", 0, 0],
+    ["T-1", "goodleftundone", 0, 1],
+    ["T-1", "hannibal", 0, 0],
+    ["T-1", "sprx", 0, 1],
+    ["T-1", "tomjane", 0, 1],
+    ["T-1", "tooslow", 0, 0],
+  ]);
+});
+
+test("a renamed Manager replaces the old Handle, and a Handle only a Pick uses is still listed", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  edge.serveDraftboard("e", fixture("sheets/e-draftboard.csv").replace("firebug", "firefly").replace("sprx", "sparx"));
+  await syncSheets(edge);
+
+  const handles = getPoolLeaderboard(edge, "e").rows.map((row) => row.handle);
+  expect(handles).not.toContain("firebug");
+  expect(handles).toEqual(expect.arrayContaining(["firefly", "sparx", "sprx"]));
 });
 
 test("a drafted row with no Player, Draft Pick number or Handle isn't a Pick yet", async () => {
@@ -67,7 +96,9 @@ test("a drafted row with no Player, Draft Pick number or Handle isn't a Pick yet
 
   await syncSheets(edge);
 
-  const handles = getPoolLeaderboard(edge, "d").rows.map((row) => row.handle);
+  const handles = getPoolLeaderboard(edge, "d")
+    .rows.filter((row) => row.roster.length > 0)
+    .map((row) => row.handle);
   expect(handles).toEqual(["barrill", "duck", "juno", "tsunkatse", "zodiac"]);
 });
 
@@ -200,14 +231,16 @@ test("two rows claiming one Draft Pick are reported as a conflict, and neither i
 });
 
 test.each([
-  ["an error response", "Sorry, unable to open the file", { status: 500 }],
-  ["a page that isn't the Player List", "<!DOCTYPE html><title>Sign in</title>", { status: 200 }],
-])("a sheet answering with %s fails the sync and leaves every Pick as it was", async (_, body, init) => {
+  ["playerList", "an error response", "Sorry, unable to open the file", { status: 500 }],
+  ["playerList", "an unrelated page", "<!DOCTYPE html><title>Sign in</title>", { status: 200 }],
+  ["draftboard", "an error response", "Sorry, unable to open the file", { status: 500 }],
+  ["draftboard", "an unrelated page", "<!DOCTYPE html><title>Sign in</title>", { status: 200 }],
+] as const)("a %s tab answering with %s fails the sync and leaves every Pick as it was", async (tab, _, body, init) => {
   const edge = createHarness();
   await syncSheets(edge);
   const before = getPoolLeaderboard(edge, "a");
 
-  edge.serve(SHEET_URLS.b, body, init);
+  edge.serve(SHEET_URLS.b[tab], body, init);
 
   await expect(syncSheets(edge)).rejects.toThrow(/Pool B/);
   expect(getPoolLeaderboard(edge, "a")).toEqual(before);

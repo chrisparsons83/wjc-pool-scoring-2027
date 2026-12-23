@@ -6,7 +6,7 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
     <main>
       <h1>Pool {leaderboard.pool.toUpperCase()}</h1>
       {leaderboard.rows.length === 0 ? (
-        <p>No Picks yet.</p>
+        <p>No Managers yet.</p>
       ) : (
         <table className="leaderboard">
           <thead>
@@ -55,6 +55,7 @@ function ManagerRow({ row }: { row: LeaderboardRow }) {
 }
 
 function Roster({ picks }: { picks: RosterPick[] }) {
+  if (picks.length === 0) return <p>No Picks yet.</p>;
   return (
     <table className="roster">
       <thead>

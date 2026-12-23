@@ -1,4 +1,4 @@
-import { picks } from "../db/schema.ts";
+import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { POOLS, type Pool } from "../pools/pool.ts";
 import { details, type PickChange, type PickDetails, pickChanges } from "./pick-changes.ts";
@@ -16,9 +16,9 @@ export interface SyncSheetsResult {
   conflicts: PickConflict[];
 }
 
-/** Reads all five sheets and replaces every stored Pick with what they say now. */
+/** Reads all five sheets and replaces every stored Handle and Pick with what they say now. */
 export async function syncSheets({ db, fetch }: Pick<Edge, "db" | "fetch">): Promise<SyncSheetsResult> {
-  // Every sheet is read before anything is written, so a failed read leaves the stored Picks alone.
+  // Every sheet is read before anything is written, so a failed read changes nothing stored.
   const sheets = await Promise.all(
     POOLS.map(async (pool) => ({ pool, sheet: await readSheet(fetch, pool) })),
   );
@@ -30,7 +30,9 @@ export async function syncSheets({ db, fetch }: Pick<Edge, "db" | "fetch">): Pro
   return db.transaction((tx) => {
     const stored = tx.select().from(picks).all();
     tx.delete(picks).run();
+    tx.delete(poolHandles).run();
     const changes = sheets.flatMap(({ pool, sheet }) => {
+      for (const handle of sheet.handles) tx.insert(poolHandles).values({ pool, handle }).run();
       for (const pick of sheet.picks) tx.insert(picks).values({ pool, ...pick }).run();
       return pickChanges(pool, stored.filter((pick) => pick.pool === pool), sheet);
     });

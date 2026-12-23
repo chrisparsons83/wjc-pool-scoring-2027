@@ -12,8 +12,10 @@ export function fixture(path: string): string {
 export interface Harness extends Edge {
   /** Sets what a URL answers with from now on. */
   serve(url: string, body: string, init?: ResponseInit): void;
-  /** Sets one Pool's sheet, given as CSV text. */
+  /** Sets one Pool's Player List tab, given as CSV text. */
   serveSheet(pool: Pool, csv: string): void;
+  /** Sets one Pool's Draftboard tab, given as CSV text. */
+  serveDraftboard(pool: Pool, csv: string): void;
   /** Every URL fetched so far, in order. */
   requests: string[];
   setNow(iso: string): void;
@@ -41,11 +43,15 @@ export function createHarness(): Harness {
     },
     requests,
     serve: (url, body, init) => void responses.set(url, { body, init }),
-    serveSheet: (pool, csv) => harness.serve(SHEET_URLS[pool], csv),
+    serveSheet: (pool, csv) => harness.serve(SHEET_URLS[pool].playerList, csv),
+    serveDraftboard: (pool, csv) => harness.serve(SHEET_URLS[pool].draftboard, csv),
     setNow: (iso) => void (now = new Date(iso)),
   };
 
-  for (const pool of POOLS) harness.serveSheet(pool, fixture(`sheets/${pool}.csv`));
+  for (const pool of POOLS) {
+    harness.serveSheet(pool, fixture(`sheets/${pool}.csv`));
+    harness.serveDraftboard(pool, fixture(`sheets/${pool}-draftboard.csv`));
+  }
   return harness;
 }
 

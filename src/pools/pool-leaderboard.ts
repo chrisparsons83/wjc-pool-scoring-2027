@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { picks } from "../db/schema.ts";
+import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { POSITIONS, type Pool, type Position } from "./pool.ts";
 
@@ -31,14 +31,18 @@ export function getPoolLeaderboard({ db }: Pick<Edge, "db">, pool: Pool): PoolLe
   const poolPicks = db.select().from(picks).where(eq(picks.pool, pool)).all();
   const rosters = Map.groupBy(poolPicks, (pick) => pick.handle);
 
-  const rows = [...rosters]
-    .sort(([a], [b]) => byName(a, b))
-    .map(([handle, roster]) => ({
+  const named = db.select().from(poolHandles).where(eq(poolHandles.pool, pool)).all();
+  // A Pick's Handle is kept even if the Draftboard doesn't name it, so no Pick goes missing.
+  const handles = new Set([...named.map(({ handle }) => handle), ...rosters.keys()]);
+
+  const rows = [...handles]
+    .sort(byName)
+    .map((handle) => ({
       // Nothing scores yet, so every Manager is level.
       rank: "T-1",
       handle,
       total: 0,
-      roster: roster.map(toRosterPick).sort(byPosThenDraftPick),
+      roster: (rosters.get(handle) ?? []).map(toRosterPick).sort(byPosThenDraftPick),
     }));
   return { pool, rows };
 }
