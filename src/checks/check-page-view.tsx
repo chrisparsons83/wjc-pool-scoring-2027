@@ -3,7 +3,7 @@ import type { CheckPage, UnmatchedView } from "./check-page.ts";
 
 export function CheckPageView({ page }: { page: CheckPage }) {
   return (
-    <main>
+    <main className="check-page">
       <h1>Check</h1>
 
       <h2>Unmatched Picks</h2>

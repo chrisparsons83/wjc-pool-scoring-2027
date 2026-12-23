@@ -13,16 +13,18 @@ export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: 
         <LiveGames pool={pool} games={liveGames.filter(({ number }) => number !== game.number)} />
       </PoolHeader>
       <main>
-        <section className="game-summary">
-          <p className="stage">{game.stage}</p>
-          <h2>
-            <Matchup game={game} />
-          </h2>
-          <p>
-            <GameState game={game} />
-          </p>
-        </section>
-        {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
+        <div className="game">
+          <section className="game-summary">
+            <p className="stage">{game.stage}</p>
+            <h2>
+              <Matchup game={game} />
+            </h2>
+            <p>
+              <GameState game={game} />
+            </p>
+          </section>
+          {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
+        </div>
       </main>
     </>
   );

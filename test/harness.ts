@@ -13,6 +13,15 @@ export function fixture(path: string): string {
   return readFileSync(new URL(`./fixtures/${path}`, import.meta.url), "utf8");
 }
 
+/** A page's HTML as the text a viewer reads, a list item to a line. */
+export function readable(html: string): string {
+  return html
+    .replaceAll("<!-- -->", "")
+    .replaceAll("</li>", "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/ +/g, " ");
+}
+
 /** One Game's two IIHF payloads, parsed, for a test to edit before serving. */
 export interface GamePayloads {
   game: any;

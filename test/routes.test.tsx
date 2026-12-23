@@ -16,7 +16,7 @@ import { SchedulePage } from "../src/pools/schedule-page.tsx";
 import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import type { Edge } from "../src/edge.ts";
-import { createHarness, serveResults, syncWithGame10InPlay } from "./harness.ts";
+import { createHarness, readable, serveResults, syncWithGame10InPlay } from "./harness.ts";
 
 test("/pool/{p} renders", async () => {
   const edge = createHarness();
@@ -51,15 +51,6 @@ test("/pool/{p} renders a Game in play, with times that don't depend on the view
   expect(html).toContain("2nd period");
   expect(html).toContain("10:45 PM UTC");
 });
-
-/** A page's HTML as the text a viewer reads, a Game's row to a line. */
-function readable(html: string): string {
-  return html
-    .replaceAll("<!-- -->", "")
-    .replaceAll("</li>", "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/ +/g, " ");
-}
 
 /** Every link in a page, in order. */
 function links(html: string): string[] {

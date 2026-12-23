@@ -484,7 +484,7 @@ td {
 }
 
 /* A triangle, pointing down once the Roster is open. */
-.manager button::after {
+.manager .expands::after {
   content: "";
   display: inline-block;
   width: 0.45em;
@@ -494,7 +494,7 @@ td {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-.manager button[aria-expanded="true"]::after {
+.manager .expands[aria-expanded="true"]::after {
   rotate: 90deg;
 }
 
@@ -587,8 +587,15 @@ td {
   font-style: italic;
 }
 
-.drill-in .picks tr:last-child td {
+.drill-in .picks tr:last-child td,
+.roster-panel .picks tr:last-child td {
   border-bottom: 0;
+}
+
+/* The panel beside the standings, and the button that selects a row for it. Wide screens only. */
+.roster-panel,
+.manager .selects {
+  display: none;
 }
 
 /* All Pools. */
@@ -765,5 +772,212 @@ code {
 
   .format h2 {
     font-size: 2rem;
+  }
+}
+
+/*
+ * Room for more than one column. Each page rearranges what it has; narrower than this, everything
+ * above stands as it is.
+ */
+@media (min-width: 900px) {
+  :root {
+    --gutter: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  /* 1360px of content at the widest. */
+  main,
+  .column {
+    max-width: calc(85rem + 2 * var(--gutter));
+  }
+
+  /* /check: only its tables take the extra width. */
+  .check-page {
+    --gutter: 1rem;
+  }
+
+  .check-page > :is(h1, h2, p, section) {
+    max-width: 40rem;
+  }
+
+  /* Standings with a Roster beside them. */
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* One Roster shows at a time, in the panel, so rows don't expand. */
+  .split .manager .expands,
+  .split .expansion {
+    display: none;
+  }
+
+  .split .manager .selects {
+    display: inline-block;
+  }
+
+  /* Framed top and bottom, which shows on the leader's teal as well as on the ground. */
+  .leaderboard > tbody > .selected > td {
+    box-shadow:
+      inset 0 3px 0 var(--ink),
+      inset 0 -3px 0 var(--ink);
+  }
+
+  .leaderboard > tbody > .selected > .rank {
+    box-shadow:
+      inset 3px 3px 0 var(--ink),
+      inset 0 -3px 0 var(--ink);
+  }
+
+  .leaderboard > tbody > .selected > .total {
+    box-shadow:
+      inset -3px 3px 0 var(--ink),
+      inset 0 -3px 0 var(--ink);
+  }
+
+  /* Stays beside a long table, and scrolls by itself when it's taller than the window. */
+  .split > .roster-panel {
+    display: block;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    border: 3px solid var(--ink);
+  }
+
+  .roster-panel header {
+    padding: 0.85rem 1rem;
+    background: var(--teal);
+  }
+
+  .roster-panel h2 {
+    margin: 0;
+    font-size: 2.25rem;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .roster-panel header p {
+    margin: 0.4rem 0 0;
+  }
+
+  .roster-panel header strong {
+    font-size: 1.5rem;
+    font-stretch: 105%;
+    font-weight: 850;
+  }
+
+  .roster-panel > p {
+    margin: 0;
+    padding: 0.65rem 0.5rem;
+  }
+
+  /* All Pools: a row for each format, its Pools side by side. */
+  .pools {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .compact .rank {
+    --rank-width: 2.4rem;
+  }
+
+  .compact .number {
+    width: 2.75rem;
+  }
+
+  .compact .total {
+    width: 3.5rem;
+  }
+
+  .compact :is(th, td) {
+    padding-inline: 0.25rem;
+  }
+
+  /* The schedule: days across then down. */
+  .days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+
+  .days .schedule a {
+    grid-template:
+      "stage figures" auto
+      "matchup matchup" auto
+      "state state" auto / auto 1fr;
+  }
+
+  .days .state {
+    text-align: left;
+  }
+
+  /* A Game: its summary beside its Picks. */
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .game > p {
+    margin: 0;
+  }
+
+  /* A Manager: their Rosters side by side, and one Roster has the whole width. */
+  .rosters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+}
+
+/* The narrowest of the wide screens, where three Pools or a table and a panel only just fit. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .split {
+    gap: 1.5rem;
+  }
+
+  .split :is(th, td) {
+    padding-inline: 0.25rem;
+  }
+
+  .split .leaderboard {
+    --rank-width: 2.4rem;
+  }
+
+  .pools {
+    gap: 0.75rem;
+  }
+
+  .compact .rank {
+    --rank-width: 2rem;
+  }
+
+  .compact .number {
+    width: 2.25rem;
+  }
+
+  .compact .total {
+    width: 2.75rem;
+  }
+
+  .compact td.name {
+    font-size: 0.9rem;
+  }
+
+  .compact > tbody > tr > .total {
+    font-size: 1.2rem;
+  }
+
+  .compact > tbody > .leader > .total {
+    font-size: 1.6rem;
   }
 }

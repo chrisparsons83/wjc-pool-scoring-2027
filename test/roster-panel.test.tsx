@@ -1,0 +1,70 @@
+import { renderToString } from "react-dom/server";
+import { expect, test } from "vitest";
+import { FormatRankingPage } from "../src/pools/format-ranking-page.tsx";
+import { getFormatRanking } from "../src/pools/all-pools.ts";
+import { PoolPage } from "../src/pools/pool-page.tsx";
+import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
+import { syncSheets } from "../src/sheets/sync-sheets.ts";
+import { createHarness, readable, serveResults, syncWithGame10InPlay } from "./harness.ts";
+
+/** The panel beside the standings, as its HTML. Empty when the page has none. */
+function panel(html: string): string {
+  return /<section[^>]*class="roster-panel".*?<\/section>/s.exec(html)?.[0] ?? "";
+}
+
+test("the first row's Roster is in the panel on arrival", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const leaderboard = getPoolLeaderboard(edge, "a");
+  const [first] = leaderboard.rows;
+
+  const shown = readable(panel(renderToString(<PoolPage leaderboard={leaderboard} />)));
+
+  expect(shown).toContain(`${first!.handle} ${first!.total} points`);
+  for (const pick of first!.roster) expect(shown).toContain(pick.name);
+  // No Country is Eliminated, so how many Picks are Left isn't shown.
+  expect(shown).not.toContain("Left");
+  expect(shown).not.toContain("Pool A");
+});
+
+test("the panel names the Pool in a combined ranking", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  const ranking = getFormatRanking(edge, "10x10");
+
+  const shown = readable(panel(renderToString(<FormatRankingPage ranking={ranking} />)));
+
+  expect(shown).toContain(`Pool ${ranking.rows[0]!.pool.toUpperCase()}`);
+});
+
+test("once a Country is Eliminated, the panel says how many Picks are Left", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  await serveResults(edge, 21);
+  const leaderboard = getPoolLeaderboard(edge, "a");
+  const [first] = leaderboard.rows;
+
+  const shown = readable(panel(renderToString(<PoolPage leaderboard={leaderboard} />)));
+
+  expect(shown).toContain(`${first!.left} of ${first!.roster.length} Picks left`);
+});
+
+test("the panel links to the Manager's page when they're in another Pool too", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  // Pool C's first row is allen, who drafts in Pool E too.
+  const html = panel(renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "c")} />));
+
+  expect(html).toContain('href="/manager/allen"');
+  expect(readable(html)).toContain("Also in Pool E");
+});
+
+test("an empty Pool has no panel", () => {
+  const edge = createHarness();
+
+  const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
+
+  expect(readable(html)).toContain("No Managers yet.");
+  expect(panel(html)).toBe("");
+});

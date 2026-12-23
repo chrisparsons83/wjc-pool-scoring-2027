@@ -40,9 +40,11 @@ export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
       </PoolHeader>
       <main>
         {days.length === 0 && <p>No schedule yet.</p>}
-        {days.map((day) => (
-          <Day key={day.day} pool={pool} day={day} isToday={day.day === currentDay} />
-        ))}
+        <div className="days">
+          {days.map((day) => (
+            <Day key={day.day} pool={pool} day={day} isToday={day.day === currentDay} />
+          ))}
+        </div>
       </main>
     </>
   );

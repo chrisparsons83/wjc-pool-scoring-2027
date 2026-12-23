@@ -14,14 +14,16 @@ export function ManagerPageView({ page }: { page: ManagerPage }) {
         <StandingsStatus {...page} />
       </PageHeader>
       <main>
-        {rosters.map((row) => (
-          <section key={rosterKey(row)} className="roster-section">
-            <h2>
-              <a href={standingsPath(row.pool)}>{poolName(row.pool)}</a>
-            </h2>
-            <RosterStanding row={row} />
-          </section>
-        ))}
+        <div className="rosters">
+          {rosters.map((row) => (
+            <section key={rosterKey(row)} className="roster-section">
+              <h2>
+                <a href={standingsPath(row.pool)}>{poolName(row.pool)}</a>
+              </h2>
+              <RosterStanding row={row} />
+            </section>
+          ))}
+        </div>
         {showsLeft(rosters) && <p className="legend">{LEFT_LEGEND}</p>}
       </main>
     </>

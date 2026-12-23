@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import { isLeader } from "./leader.ts";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
@@ -30,18 +30,58 @@ function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
 }
 
 /**
- * Ranked Rosters, each row expanding to its Picks. `showPool` adds each Roster's Pool, for a ranking
- * across Pools.
+ * Ranked Rosters. `showPool` adds each Roster's Pool, for a ranking across Pools.
+ *
+ * On a narrow screen each row expands to its Picks. On a wide one, selecting a row puts its Roster in
+ * a panel beside the table. Both are rendered, as the server's HTML is the same for every viewer, and
+ * the stylesheet picks one.
  */
 export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]; showPool?: boolean }) {
   const showLeft = showsLeft(rows);
+  const panelId = useId();
+  // Settled on arrival, so a refresh that reorders the rows leaves the same Roster in the panel.
+  const [selectedKey, setSelectedKey] = useState(() => rows[0] && rosterKey(rows[0]));
+  // One that has gone from its sheet gives way to the first.
+  const selected = rows.find((row) => rosterKey(row) === selectedKey) ?? rows[0];
+
   return (
-    <>
-      <RankedTable rows={rows} showPool={showPool} figures={figuresShown(showPool, showLeft)} highlightLeaders showAlsoIn />
-      <p className="legend">
-        G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
-      </p>
-    </>
+    <div className="split">
+      <div>
+        <RankedTable
+          rows={rows}
+          showPool={showPool}
+          figures={figuresShown(showPool, showLeft)}
+          highlightLeaders
+          showAlsoIn
+          selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
+        />
+        <p className="legend">
+          G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
+        </p>
+      </div>
+      {selected && <RosterPanel key={rosterKey(selected)} id={panelId} row={selected} showPool={showPool} />}
+    </div>
+  );
+}
+
+/** One Roster beside the standings. */
+function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; showPool: boolean }) {
+  const { pool, handle, total, left, roster, alsoIn } = row;
+  const headingId = useId();
+  return (
+    // Takes focus, so a keyboard can scroll a Roster that's taller than the window.
+    <section id={id} className="roster-panel" aria-labelledby={headingId} tabIndex={0}>
+      <header>
+        <h2 id={headingId}>{handle}</h2>
+        <p>
+          {showPool && `${poolName(pool)} · `}
+          <strong>{total}</strong> {total === 1 ? "point" : "points"}
+          {left !== null && ` · ${left} of ${roster.length} Picks left`}
+        </p>
+      </header>
+      <Roster picks={roster} />
+      {alsoIn && <AlsoIn {...alsoIn} />}
+    </section>
   );
 }
 
@@ -54,6 +94,13 @@ export function RosterStanding({ row }: { row: LeaderboardRow }) {
   return <RankedTable rows={[row]} figures={figures} />;
 }
 
+/** Which Roster is in the panel beside the table, and how a row puts its own there. */
+interface PanelSelection {
+  panelId: string;
+  selectedRow: LeaderboardRow;
+  onSelect: (row: LeaderboardRow) => void;
+}
+
 interface TableProps {
   rows: LeaderboardRow[];
   figures: Figure[];
@@ -62,6 +109,8 @@ interface TableProps {
   highlightLeaders?: boolean;
   /** Has each drill-in point to the Manager's page, if they're in another Pool too. */
   showAlsoIn?: boolean;
+  /** Left out where no panel stands beside the table. */
+  selection?: PanelSelection;
 }
 
 function RankedTable({
@@ -70,6 +119,7 @@ function RankedTable({
   showPool = false,
   highlightLeaders = false,
   showAlsoIn = false,
+  selection,
 }: TableProps) {
   return (
     <div className="scroller">
@@ -102,6 +152,7 @@ function RankedTable({
               figures={figures}
               highlighted={highlightLeaders && isLeader(row)}
               showAlsoIn={showAlsoIn}
+              selection={selection}
             />
           ))}
         </tbody>
@@ -116,22 +167,43 @@ interface RowProps {
   figures: Figure[];
   highlighted: boolean;
   showAlsoIn: boolean;
+  selection?: PanelSelection;
 }
 
-function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn }: RowProps) {
+function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn, selection }: RowProps) {
   const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
+  const selectButton = useRef<HTMLButtonElement>(null);
+  const selected = selection?.selectedRow === row;
+  const className = ["manager", highlighted && "leader", selected && "selected"].filter(Boolean).join(" ");
+
+  const onClick = () => {
+    // The stylesheet shows the button that selects only where the panel is, so it decides which this is.
+    if (selection && selectButton.current?.getClientRects().length) selection.onSelect(row);
+    else setExpanded(!expanded);
+  };
 
   return (
     <Fragment>
       {/* The whole row takes a tap; the button inside it is what a keyboard or screen reader uses. */}
-      <tr className={highlighted ? "manager leader" : "manager"} onClick={() => setExpanded(!expanded)}>
+      <tr className={className} onClick={onClick}>
         <td className="rank">{row.rank}</td>
         <td className="name">
-          <button type="button" aria-expanded={expanded} aria-controls={rosterId}>
+          <button type="button" className="expands" aria-expanded={expanded} aria-controls={rosterId}>
             {row.handle}
           </button>
+          {selection && (
+            <button
+              ref={selectButton}
+              type="button"
+              className="selects"
+              aria-pressed={selected}
+              aria-controls={selection.panelId}
+            >
+              {row.handle}
+            </button>
+          )}
         </td>
         {showPool && (
           <td>
@@ -153,21 +225,25 @@ function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn }: RowProp
         ))}
         <td className="number total">{row.total}</td>
       </tr>
-      <tr id={rosterId} hidden={!expanded}>
+      <tr id={rosterId} className="expansion" hidden={!expanded}>
         {/* Rank, Manager and Total, the figures, and Pool when shown. */}
         <td colSpan={3 + figures.length + (showPool ? 1 : 0)} className="drill-in">
           {/* Stays in view while the columns around it scroll sideways. */}
           <div className="drill-in-panel">
             <Roster picks={row.roster} />
-            {alsoIn && (
-              <p className="also-in">
-                <a href={managerPath(alsoIn.slug)}>Also in {alsoIn.pools.map(poolName).join(" and ")} →</a>
-              </p>
-            )}
+            {alsoIn && <AlsoIn {...alsoIn} />}
           </div>
         </td>
       </tr>
     </Fragment>
+  );
+}
+
+function AlsoIn({ pools, slug }: NonNullable<LeaderboardRow["alsoIn"]>) {
+  return (
+    <p className="also-in">
+      <a href={managerPath(slug)}>Also in {pools.map(poolName).join(" and ")} →</a>
+    </p>
   );
 }
 
