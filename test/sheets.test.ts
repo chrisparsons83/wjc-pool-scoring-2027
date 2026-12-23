@@ -30,14 +30,14 @@ test("a Roster is listed F, D, G, with Goaltending on one line under its Country
   // The sheet spells this Goaltending Pick "Team G Switz"; its Team column says Switzerland.
   const hannibal = getPoolLeaderboard(edge, "c").rows.find((row) => row.handle === "hannibal");
   expect(hannibal?.roster).toEqual([
-    { draftPick: 16, player: "Brady Martin", pos: "F", country: "Canada" },
-    { draftPick: 17, player: "Eddie Genborg", pos: "F", country: "Sweden" },
-    { draftPick: 32, player: "Theo Stockselius", pos: "F", country: "Sweden" },
-    { draftPick: 33, player: "Oliver Suvanto", pos: "F", country: "Finland" },
-    { draftPick: 49, player: "Max Westergard", pos: "F", country: "Finland" },
-    { draftPick: 1, player: "Landon DuPont", pos: "D", country: "Canada" },
-    { draftPick: 48, player: "Drew Schock", pos: "D", country: "USA" },
-    { draftPick: 64, player: "Switzerland Goaltending", pos: "G", country: "Switzerland" },
+    { draftPick: 16, name: "Brady Martin", pos: "F", country: "Canada" },
+    { draftPick: 17, name: "Eddie Genborg", pos: "F", country: "Sweden" },
+    { draftPick: 32, name: "Theo Stockselius", pos: "F", country: "Sweden" },
+    { draftPick: 33, name: "Oliver Suvanto", pos: "F", country: "Finland" },
+    { draftPick: 49, name: "Max Westergard", pos: "F", country: "Finland" },
+    { draftPick: 1, name: "Landon DuPont", pos: "D", country: "Canada" },
+    { draftPick: 48, name: "Drew Schock", pos: "D", country: "USA" },
+    { draftPick: 64, name: "Switzerland Goaltending", pos: "G", country: "Switzerland" },
   ]);
 });
 
@@ -62,7 +62,7 @@ test("a drafted row with no Player, Draft Pick number or Handle isn't a Pick yet
   let sheet = fixture("sheets/d.csv");
   sheet = editSheetRow(sheet, "Landon DuPont", { player: "" });
   sheet = editSheetRow(sheet, "Chase Reid", { draftPick: "" });
-  sheet = editSheetRow(sheet, "Cole Reschny", { owner: "" });
+  sheet = editSheetRow(sheet, "Cole Reschny", { handle: "" });
   edge.serveSheet("d", sheet);
 
   await syncSheets(edge);
@@ -76,14 +76,14 @@ test("a Replacement takes over the Draft Pick number and is reported", async () 
   await syncSheets(edge);
 
   let sheet = fixture("sheets/a.csv");
-  sheet = editSheetRow(sheet, "Carson Carels", { owner: "", draftPick: "", drafted: "No" });
-  sheet = editSheetRow(sheet, "Brek Liske", { owner: "duck", draftPick: "34", drafted: "Yes" });
+  sheet = editSheetRow(sheet, "Carson Carels", { handle: "", draftPick: "", drafted: "No" });
+  sheet = editSheetRow(sheet, "Brek Liske", { handle: "duck", draftPick: "34", drafted: "Yes" });
   edge.serveSheet("a", sheet);
   const { changes } = await syncSheets(edge);
 
   const duck = getPoolLeaderboard(edge, "a").rows.find((row) => row.handle === "duck");
   expect(duck?.roster).toHaveLength(8);
-  expect(duck?.roster.find((pick) => pick.draftPick === 34)?.player).toBe("Brek Liske");
+  expect(duck?.roster.find((pick) => pick.draftPick === 34)?.name).toBe("Brek Liske");
   expect(changes).toEqual([
     {
       kind: "replacement",
@@ -114,14 +114,46 @@ test("a name corrected in the sheet is reported as a correction", async () => {
   ]);
 });
 
+test("a Player marked injured while being replaced is still reported as a Replacement", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  let sheet = fixture("sheets/a.csv");
+  sheet = editSheetRow(sheet, "Carson Carels", {
+    handle: "",
+    draftPick: "",
+    drafted: "No",
+    player: "Carson Carels (inj)",
+  });
+  sheet = editSheetRow(sheet, "Brek Liske", { handle: "duck", draftPick: "34", drafted: "Yes" });
+  edge.serveSheet("a", sheet);
+  const { changes } = await syncSheets(edge);
+
+  expect(changes).toMatchObject([{ kind: "replacement", draftPick: 34 }]);
+});
+
+test("an injury note added to or dropped from a drafted Player is a correction", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  const plain = fixture("sheets/a.csv");
+  edge.serveSheet("a", editSheetRow(plain, "Carson Carels", { player: "Carson Carels (inj)" }));
+  const added = await syncSheets(edge);
+  edge.serveSheet("a", plain);
+  const dropped = await syncSheets(edge);
+
+  expect(added.changes).toMatchObject([{ kind: "correction", draftPick: 34 }]);
+  expect(dropped.changes).toMatchObject([{ kind: "correction", draftPick: 34 }]);
+});
+
 test("Picks made and withdrawn since the last sync are reported, and an unchanged sheet reports nothing", async () => {
   const edge = createHarness();
   await syncSheets(edge);
   expect(await syncSheets(edge)).toMatchObject({ changes: [] });
 
   let sheet = fixture("sheets/e.csv");
-  sheet = editSheetRow(sheet, "Ethan Wyttenbach", { owner: "", draftPick: "", drafted: "No" });
-  sheet = editSheetRow(sheet, "Ryan Lin", { owner: "tooslow", draftPick: "5", drafted: "Yes" });
+  sheet = editSheetRow(sheet, "Ethan Wyttenbach", { handle: "", draftPick: "", drafted: "No" });
+  sheet = editSheetRow(sheet, "Ryan Lin", { handle: "tooslow", draftPick: "5", drafted: "Yes" });
   edge.serveSheet("e", sheet);
   const { changes } = await syncSheets(edge);
 
@@ -144,7 +176,7 @@ test("Picks made and withdrawn since the last sync are reported, and an unchange
 test("two rows claiming one Draft Pick are reported as a conflict, and neither is guessed", async () => {
   const edge = createHarness();
   const sheet = editSheetRow(fixture("sheets/a.csv"), "Brek Liske", {
-    owner: "sprx",
+    handle: "sprx",
     draftPick: "34",
     drafted: "Yes",
   });

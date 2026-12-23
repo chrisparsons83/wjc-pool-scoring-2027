@@ -56,9 +56,9 @@ export function createHarness(): Harness {
 export function editSheetRow(
   csv: string,
   player: string,
-  changes: Partial<Record<"owner" | "draftPick" | "drafted" | "player" | "pos" | "team", string>>,
+  changes: Partial<Record<"handle" | "draftPick" | "drafted" | "player" | "pos" | "country", string>>,
 ): string {
-  const columns = { owner: 1, draftPick: 2, drafted: 3, player: 4, pos: 5, team: 6 };
+  const columns = { handle: 1, draftPick: 2, drafted: 3, player: 4, pos: 5, country: 6 };
   const lines = csv.split("\r\n");
   const index = lines.findIndex((line) => line.split(",")[columns.player] === player);
   if (index === -1) throw new Error(`No row for ${player}`);

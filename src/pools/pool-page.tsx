@@ -67,7 +67,7 @@ function Roster({ picks }: { picks: RosterPick[] }) {
       <tbody>
         {picks.map((pick) => (
           <tr key={pick.draftPick}>
-            <td>{pick.player}</td>
+            <td>{pick.name}</td>
             <td>{pick.pos}</td>
             <td>{pick.country}</td>
           </tr>

@@ -30,8 +30,8 @@ export interface SheetPick {
 export interface Sheet {
   /** One per Draft Pick number. A number in conflict isn't here. */
   picks: SheetPick[];
-  /** Drafted rows that claim the same Draft Pick number, grouped by it. */
-  conflicts: SheetPick[][];
+  /** Draft Pick numbers that more than one drafted row claims. */
+  conflicts: { draftPick: number; claims: SheetPick[] }[];
   /** Every Player the sheet names, drafted or not. */
   listed: { player: string; country: string }[];
 }
@@ -69,10 +69,10 @@ function parseSheet(csv: string): Sheet {
     drafted.push({ draftPick, handle, player, pos, country });
   }
 
-  const claims = [...Map.groupBy(drafted, (pick) => pick.draftPick).values()];
+  const byDraftPick = [...Map.groupBy(drafted, (pick) => pick.draftPick)];
   return {
-    picks: claims.filter((rows) => rows.length === 1).flat(),
-    conflicts: claims.filter((rows) => rows.length > 1),
+    picks: byDraftPick.flatMap(([, claims]) => (claims.length === 1 ? claims : [])),
+    conflicts: byDraftPick.flatMap(([draftPick, claims]) => (claims.length > 1 ? [{ draftPick, claims }] : [])),
     listed,
   };
 }

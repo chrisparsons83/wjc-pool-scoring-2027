@@ -24,11 +24,7 @@ export async function syncSheets({ db, fetch }: Pick<Edge, "db" | "fetch">): Pro
   );
 
   const conflicts = sheets.flatMap(({ pool, sheet }) =>
-    sheet.conflicts.map((claims) => ({
-      pool,
-      draftPick: claims[0]!.draftPick,
-      claims: claims.map(details),
-    })),
+    sheet.conflicts.map(({ draftPick, claims }) => ({ pool, draftPick, claims: claims.map(details) })),
   );
 
   return db.transaction((tx) => {

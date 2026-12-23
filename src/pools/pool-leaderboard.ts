@@ -5,8 +5,8 @@ import { POSITIONS, type Pool, type Position } from "./pool.ts";
 
 export interface RosterPick {
   draftPick: number;
-  /** The Player's name as the sheet spells it, or "Canada Goaltending" for a G Pick. */
-  player: string;
+  /** The Player as the sheet spells it, or "Canada Goaltending" for a G Pick. */
+  name: string;
   pos: Position;
   country: string;
 }
@@ -44,7 +44,7 @@ export function getPoolLeaderboard({ db }: Pick<Edge, "db">, pool: Pool): PoolLe
 }
 
 function toRosterPick({ draftPick, player, pos, country }: typeof picks.$inferSelect): RosterPick {
-  return { draftPick, player: pos === "G" ? `${country} Goaltending` : player, pos, country };
+  return { draftPick, name: pos === "G" ? `${country} Goaltending` : player, pos, country };
 }
 
 function byPosThenDraftPick(a: RosterPick, b: RosterPick): number {
