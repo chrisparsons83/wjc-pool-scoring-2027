@@ -199,6 +199,8 @@ main {
 
 .switcher {
   display: flex;
+  /* Onto a second line if enlarged text makes it wider than the screen. */
+  flex-wrap: wrap;
   font-size: 1.15rem;
 }
 
@@ -242,10 +244,12 @@ main {
 .bar p {
   margin: 0;
   padding-block: 0.6rem;
+  text-wrap: balance;
 }
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
 }
 
 .tabs a {
@@ -462,6 +466,17 @@ td {
   right: 0;
 }
 
+/*
+ * With text enlarged until the pinned columns would leave the figures no room, everything scrolls
+ * together. In a container query, rem follows the viewer's text size, and no screen from 320px wide
+ * is this narrow at the usual one.
+ */
+@container (max-width: 17rem) {
+  .leaderboard > * > tr > :is(.rank, .name, .total) {
+    position: static;
+  }
+}
+
 /* A Handle stays on one line until it would crowd out the columns that scroll. */
 .leaderboard .name button {
   width: max-content;
@@ -501,6 +516,7 @@ td {
 .pool-chip {
   display: inline-block;
   min-width: 1.75rem;
+  min-height: 1.5rem;
   border: 2px solid var(--line);
   font-size: 0.875rem;
   font-weight: 700;
@@ -628,7 +644,7 @@ section[id^="day-"] h2 {
 }
 
 section[id^="day-"] h2[aria-current="date"] {
-  padding-inline: 0.5rem;
+  padding-inline: 0.6rem;
   border-color: var(--red);
   background: var(--red);
 }
@@ -696,6 +712,36 @@ section[id^="day-"] h2[aria-current="date"] {
   font-size: 0.875rem;
 }
 
+/*
+ * A Country's name stays on one line with its score until enlarged text leaves it no room. No screen
+ * from 320px wide is this narrow at the usual size, nor is a column of the wide layout.
+ */
+.schedule li,
+.game-summary h2 {
+  container-type: inline-size;
+}
+
+@container (max-width: 14rem) {
+  .matchup .side,
+  .game-summary h2 .side {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .schedule a {
+    grid-template:
+      "matchup" auto
+      "state" auto
+      "stage" auto
+      "figures" auto / 1fr;
+  }
+
+  .state,
+  .figures {
+    text-align: left;
+  }
+}
+
 /* The organiser's own page, in the site's font and colours. */
 
 .check td {
@@ -715,7 +761,7 @@ code {
 @media (max-width: 40rem) {
   :root {
     --gutter: 0.75rem;
-    --rank-width: 2.4rem;
+    --rank-width: 2.25rem;
   }
 
   body {
@@ -759,7 +805,21 @@ code {
   }
 
   :is(.leaderboard, .compact) td.name {
-    font-size: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  /* Tight enough for a Pool's standings to fit, Left column and all, without scrolling. */
+  :is(.leaderboard, .compact) > thead th {
+    font-size: 0.75rem;
+    font-stretch: 70%;
+  }
+
+  .leaderboard > * > tr > :is(th, td:not(.drill-in)) {
+    padding-inline: 0.125rem;
+  }
+
+  .pool-chip {
+    min-width: 1.5rem;
   }
 
   :is(.leaderboard, .compact) > tbody > tr > .total {

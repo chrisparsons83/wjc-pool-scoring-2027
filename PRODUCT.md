@@ -1,0 +1,34 @@
+# Product
+
+This site shows how five fantasy pools on the 2027 World Junior Championship stand. Terms are as [GLOSSARY.md](GLOSSARY.md) defines them, and the look is described in [DESIGN.md](DESIGN.md).
+
+## Platform
+
+web
+
+## Who it's for
+
+The managers in the five pools. They mostly open it on a phone during a game, to see where they stand, who scored for whom, and who is still playing.
+
+## What it has to do
+
+Answer those three questions quickly. The tables are dense and easy to scan, and that matters more than decoration. The site should have some character of its own and not look AI-made.
+
+It is read-only and has no accounts.
+
+## How it works
+
+- Rosters come from the organiser's sheets, and game results from IIHF. A page with a game in play refreshes itself.
+- The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. A tournament day is a day in Mountain Time. Times are shown in the viewer's own timezone.
+- The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
+- People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.
+- There are standings, schedule and game pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each manager, and an unlisted `/check` page for the organiser.
+- Handles appear as the sheets spell them. Player names have accents, so the font has to cover Latin Extended.
+- IIHF and tournament logos aren't used.
+
+## Accessibility
+
+- Text meets WCAG AA contrast, including eliminated picks.
+- Every control works from the keyboard and shows a focus outline.
+- Where a page shows only a country's flag and code, screen readers get the full name.
+- Flags are drawn images. Windows doesn't show emoji flags.

@@ -15,7 +15,7 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
         <StandingsStatus {...leaderboard} />
       </PoolHeader>
       <main>
-        {rows.length === 0 ? <p>No Managers yet.</p> : <Leaderboard rows={rows} />}
+        {rows.length === 0 ? <p>No managers yet.</p> : <Leaderboard rows={rows} />}
       </main>
     </>
   );

@@ -1,14 +1,12 @@
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen.ts";
+import { ErrorPage, NotFoundPage } from "./ui/fallback-pages.tsx";
 
 export function getRouter() {
   return createRouter({
     routeTree,
     scrollRestoration: true,
-    defaultNotFoundComponent: () => (
-      <main>
-        <h1>Page not found</h1>
-      </main>
-    ),
+    defaultNotFoundComponent: NotFoundPage,
+    defaultErrorComponent: ErrorPage,
   });
 }

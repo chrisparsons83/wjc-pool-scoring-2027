@@ -3,7 +3,7 @@ import { LiveGames } from "../ui/live-games.tsx";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { GamePick, PoolGame } from "./pool-game.ts";
 import { PoolHeader } from "./pool-header.tsx";
-import { gamePath, type Pool } from "./pool.ts";
+import { gamePath, poolName, type Pool } from "./pool.ts";
 
 export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: { page: PoolGame }) {
   return (
@@ -15,13 +15,13 @@ export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: 
       <main>
         <div className="game">
           <section className="game-summary">
-            <p className="stage">{game.stage}</p>
             <h2>
               <Matchup game={game} />
             </h2>
             <p>
               <GameState game={game} />
             </p>
+            <p className="stage">{game.stage}</p>
           </section>
           {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
         </div>
@@ -31,18 +31,20 @@ export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: 
 }
 
 function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
-  const poolName = `Pool ${pool.toUpperCase()}`;
-  if (picks.length === 0) return <p>No Players from {poolName} in this Game.</p>;
+  const inPool = poolName(pool);
+  if (picks.length === 0) return <p>No players from {inPool} in this game.</p>;
   return (
-    <table className="picks">
-      <thead>
-        <PickColumns />
-      </thead>
-      <tbody>
-        {picks.map((pick) => (
-          <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle} · ${poolName}`} />
-        ))}
-      </tbody>
-    </table>
+    <div className="scroller">
+      <table className="picks">
+        <thead>
+          <PickColumns />
+        </thead>
+        <tbody>
+          {picks.map((pick) => (
+            <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle}, ${inPool}`} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

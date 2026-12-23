@@ -1,0 +1,264 @@
+---
+name: WJC Pool Scoring
+description: Style tokens for the WJC pool scoring site.
+colors:
+  ground: "#10292f"
+  ink: "#fff6f6"
+  red: "#db1a1a"
+  aqua: "#8cc7c4"
+  teal: "#2c687b"
+  line: "#3d6974"
+  drill-in: "#163740"
+  dimmed: "#b3b4b6"
+  puck: "#05161b"
+  puck-top: "#1f4a56"
+typography:
+  display:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "7.2rem"
+    fontWeight: 850
+    lineHeight: 0.86
+    letterSpacing: "-0.03em"
+    fontVariation: "'wdth' 122"
+  title:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.1rem"
+    fontWeight: 850
+    letterSpacing: "-0.03em"
+    fontVariation: "'wdth' 122"
+  body:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 450
+    lineHeight: 1.35
+    fontVariation: "'wdth' 88"
+  figure:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1rem"
+    fontFeature: "'tnum'"
+    fontVariation: "'wdth' 78"
+  total:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 850
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+    fontVariation: "'wdth' 105"
+  label:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    fontVariation: "'wdth' 75"
+  display-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "3.2rem"
+  strip-title:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "2.75rem"
+  format-heading:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "2.5rem"
+  leader-total:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "2.25rem"
+  format-heading-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "2rem"
+  leader-total-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.75rem"
+  game-title:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.6rem"
+  strip-title-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.5rem"
+  game-title-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.35rem"
+  pool-heading:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.3rem"
+  page-title:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "2rem"
+  page-title-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.875rem"
+  total-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.2rem"
+  switcher:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.15rem"
+  matchup:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.05rem"
+  body-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "0.9375rem"
+  also-in:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "0.9rem"
+  small:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "0.875rem"
+  label-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "0.75rem"
+rounded:
+  none: "0px"
+components:
+  live-tag:
+    backgroundColor: "{colors.red}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.1rem 0.4rem"
+  bar:
+    backgroundColor: "{colors.teal}"
+    textColor: "{colors.ink}"
+  leader-row:
+    backgroundColor: "{colors.teal}"
+    textColor: "{colors.ink}"
+  switcher-current:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+---
+
+# Design
+
+How the site looks as built. Terms are as [GLOSSARY.md](GLOSSARY.md) defines them, and who it's for is in [PRODUCT.md](PRODUCT.md). Exact values live in `src/styles.css`.
+
+## Overview
+
+The style is called "Programme, night". It takes after a printed programme from a 1970s or 1980s World Championship, on a dark ground: flat colour, square corners, wide heavy headings and ruled tables. The one piece of artwork is a set of crossing stripes, like skate tracks, with a puck.
+
+It is dark for everyone. There is no light version and no theme picker.
+
+## Colours
+
+| Variable | Value | Used for |
+| --- | --- | --- |
+| `--ground` | `#10292f` | The page and pinned table cells |
+| `--ink` | `#fff6f6` | Text, heavy rules, the current pool in the switcher, the frames of the panel and the selected row |
+| `--red` | `#db1a1a` | Things happening now, and one set of stripes in the artwork |
+| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, a stripe in the artwork |
+| `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header |
+| `--line` | `#3d6974` | Lines between rows |
+| `--drill-in` | teal 22% over ground | An expanded roster |
+| `--dimmed` | ink 68% over ground | An eliminated pick |
+
+The puck has two dark colours of its own, `#05161b` and `#1f4a56`.
+
+Red means "happening now". Apart from the artwork and flags, it appears only on Live tags and on today's date in the schedule. Don't use it for warnings, errors, headings or highlights.
+
+Red and teal are too dim for text on the ground (3.0:1 and 2.4:1), so use them as backgrounds with ink text (4.7:1 and 5.9:1). Ink on the ground is 14:1, aqua on the ground 8:1, and a dimmed pick at least 6:1.
+
+## Type
+
+Everything is set in Archivo, with Arial as the fallback. It is a variable font (weight 100 to 900, width 62% to 125%), served by the site itself in Latin and Latin Extended. Different widths do the job of a second typeface.
+
+| Text | Width | Weight | Size (phones in brackets) |
+| --- | --- | --- | --- |
+| Full header title | 122% | 850 | 7.2rem (3.2rem), line height 0.86. "Pool" sits above the letter at half size |
+| Strip header title | 122% | 850 | 2.75rem (1.5rem) |
+| "8×8" and "10×10" on All Pools | 122% | 850 | 2.5rem (2rem) |
+| The roster panel's handle | 122% | 850 | 2.25rem |
+| Page not found, server error and `/check` titles | 122% | 850 | The browser's own for a top heading, 2rem (1.875rem) |
+| Other headings | 122% | 850 | 1rem to 1.6rem |
+| Total | 105% | 850 | 1.5rem (1.2rem). The leader's is 2.25rem (1.75rem) |
+| Handle | 88% | 720 | 1.1rem (0.9375rem) |
+| Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
+| Matchups, "Also in", the header's date line, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
+| Numbers in columns | 78% | as body | Tabular figures, right-aligned |
+| Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem |
+
+"Phones" means up to 40rem wide. Between 900px and 1199px, padding is tighter and All Pools drops to 0.9rem handles and 1.2rem totals (1.6rem for the leader), so three pools, or a table and a panel, still fit.
+
+The list at the top of this file has every size in use. Add a new one there before using it.
+
+In CSS, `body` sets family, size and width one at a time. With the `font` shorthand, the build folds the width into it, where a percentage isn't valid.
+
+## Layout
+
+### Below 900px
+
+One column, at most 40rem, with a 1rem gutter (0.75rem on phones). Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
+
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's pick list scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+
+### From 900px
+
+900px is the only width where the layout changes. Content can be up to 85rem (1360px) wide, with a gutter of `clamp(1rem, 3vw, 2.5rem)`.
+
+| Page | Arrangement |
+| --- | --- |
+| Pool standings and combined rankings | Table on the left, one roster in a panel on the right. The panel stays in view and scrolls on its own. Selecting a row fills it, and rows don't expand |
+| All Pools | Pools A, B and C in one row, D and E in the next |
+| Schedule | Days in columns, in date order across then down |
+| Game | Summary beside the picks |
+| Manager | Rosters side by side. A single roster takes the full width |
+| `/check` | Only the tables get wider |
+
+The server's HTML is the same for everyone, so CSS alone chooses the layout. In pool standings and combined rankings, each row has a button that expands it and a button that selects it, and the one not in use is `display: none`, which also hides it from keyboards and screen readers. A manager's rows only expand, and All Pools rows do neither.
+
+## Header and artwork
+
+The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "World Juniors 2027" and how old the data is. Under it, a teal bar holds the tabs and any games in play, or says when the first game starts.
+
+The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross, ending at a puck. It is an inline SVG on the right, hidden from screen readers. On phones it starts 8.75rem from the left and can run off the edge. Text that reaches it has a ground-coloured backing.
+
+| Header | Height | Pages |
+| --- | --- | --- |
+| Full | at least 20.625rem (12.4rem on phones) | Pool standings, All Pools |
+| Strip | as tall as its text | Schedule, game, manager, combined rankings |
+| None | | `/check`, page not found, server error |
+
+The link preview in `src/ui/icon/` uses the same stripes and puck. The browser and touch icons are a simpler drawing of them: one red stripe, one aqua, and a puck outlined in ink with a teal top.
+
+## Flags
+
+SVGs in `src/ui/flags/`, one per country, 1.125 by 0.75rem, used through `src/ui/country.tsx` and hidden from screen readers.
+
+- Pick lists and live games show the flag and IIHF code (SUI), and give screen readers the full country name.
+- The schedule and game pages show the flag and full name.
+- A side that isn't decided yet ("QF", "A5") has no flag.
+
+A new country needs an entry in `COUNTRIES`, an SVG and a `.flag-XXX` rule.
+
+## Leader's highlight
+
+A leader's row is filled teal, is a little taller and has a larger total. Everyone tied for first gets it, in pool standings, All Pools and combined rankings. Nobody gets it while the highest total is 0. The rule is in `src/pools/leader.ts`, and tables should call it.
+
+From 900px, the selected row has a 3px ink frame, which stays visible on the leader's teal.
+
+## Other parts
+
+- Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
+- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons and pool chips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
+- The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
+- A pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched".
+- The pool switcher is a row of boxed letters, with the current one filled ink. The current tab is filled with the ground colour.
+- Focus is a 3px aqua outline, 2px out from the control.
+- Screen readers get words for anything drawn: flags, codes and the expand triangle.
+
+## Wording
+
+- Write as a person would say it. Glossary words take a capital only where English would give them one ("4 of 8 picks left", but "Pool A" and "All Pools").
+- Count properly ("1 pick", "2 picks"), and leave a count out when there isn't one yet.
+- Join items with commas. Don't use middle dots or typed arrows.
+- Don't put a small label above a heading.
+- Say what went wrong in particular terms ("This page didn't load"), not "Something went wrong".
+
+## What to avoid
+
+- Rounded corners, shadows, gradients (flags aside), blur, glows and cards.
+- A light theme or theme picker.
+- Red or teal text on the ground.
+- Artwork behind text or controls.
+- A second typeface, an icon set where a word would do, emoji flags, IIHF or tournament logos.
+- Anything loaded from another host.
+- Rows of big-number tiles, coloured bars down the side of boxes and gradient text, which make a site look AI-made.
+- A header so tall that the first row of a pool's standings falls below a 390 by 844 screen with one game in play.
+
+Check layout changes at 360, 390, 900 and 1280px wide.
