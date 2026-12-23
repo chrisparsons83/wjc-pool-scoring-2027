@@ -1,10 +1,14 @@
 import { iihfPlayers, picks, pickConflicts } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { getLastFetch } from "../iihf/last-fetch.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import { type PlayerSuggestion, suggestPlayers } from "../matching/player-suggestions.ts";
 import type { Pool, Position } from "../pools/pool.ts";
 
-/** A drafted Pick with no IIHF Player found for it. It scores 0 until one is. */
+/**
+ * A drafted Pick with no IIHF Player found for it, or whose override names a Player who isn't on the
+ * Country's IIHF roster.
+ */
 export interface UnmatchedView {
   pool: Pool;
   draftPick: number;
@@ -13,6 +17,8 @@ export interface UnmatchedView {
   player: string;
   pos: Position;
   country: string;
+  /** The id the override file gives the Pick, when it isn't on the roster. Null for an unmatched Pick. */
+  offRosterPlayerId: string | null;
   /** Close, same-Country Players. The organiser confirms one into the override file; none is applied. */
   suggestions: PlayerSuggestion[];
 }
@@ -36,6 +42,8 @@ export interface ConflictView {
 export interface CheckPage {
   unmatched: UnmatchedView[];
   conflicts: ConflictView[];
+  /** The last successful IIHF fetch. Null before the first. */
+  updatedAt: Date | null;
 }
 
 /** Everything the check page lists, read from what the last syncs stored. */
@@ -43,14 +51,22 @@ export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerO
   const matchPick = getPickMatcher({ db, playerOverrides });
   const candidates = db.select().from(iihfPlayers).all();
 
+  const rostered = new Set(candidates.map(({ id, country }) => `${country}|${id}`));
+
   const unmatched = db
     .select()
     .from(picks)
     .all()
     .flatMap((pick): UnmatchedView[] => {
-      if (matchPick(pick).kind !== "unmatched") return [];
+      const match = matchPick(pick);
+      if (match.kind === "goaltending") return [];
       const { pool, draftPick, handle, player, pos, country } = pick;
-      return [{ pool, draftPick, handle, player, pos, country, suggestions: suggestPlayers(candidates, pick) }];
+      // Only an override can name a Player the roster doesn't list.
+      const offRosterPlayerId =
+        match.kind === "player" && !rostered.has(`${country}|${match.playerId}`) ? match.playerId : null;
+      if (match.kind === "player" && offRosterPlayerId === null) return [];
+      const suggestions = suggestPlayers(candidates, pick);
+      return [{ pool, draftPick, handle, player, pos, country, offRosterPlayerId, suggestions }];
     });
 
   const rows = db.select().from(pickConflicts).all();
@@ -63,6 +79,7 @@ export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerO
   return {
     unmatched: unmatched.sort(byPick),
     conflicts: conflicts.sort(byPick),
+    updatedAt: getLastFetch({ db }),
   };
 }
 

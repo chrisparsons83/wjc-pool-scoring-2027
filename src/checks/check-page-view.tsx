@@ -54,6 +54,11 @@ function UnmatchedRow({ pick }: { pick: UnmatchedView }) {
       <td>{pick.pos}</td>
       <td>{pick.country}</td>
       <td>
+        {pick.offRosterPlayerId !== null && (
+          <p>
+            Its override names IIHF Player {pick.offRosterPlayerId}, who isn't on the {pick.country} roster.
+          </p>
+        )}
         {pick.suggestions.length === 0 ? (
           "None close enough"
         ) : (

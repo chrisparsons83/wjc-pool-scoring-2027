@@ -106,3 +106,22 @@ test("once an override settles a Pick, it no longer appears on the check page", 
     total: 3,
   });
 });
+
+test("an override naming a Player who isn't on the Country's IIHF roster stays listed", async () => {
+  const edge = await syncTypoPick();
+  edge.playerOverrides = [{ country: "Finland", sheetName: "Fredik Test", iihfPlayerId: "3141O74" }];
+
+  const listed = getCheckPage(edge).unmatched.find((pick) => pick.draftPick === 101);
+
+  expect(listed).toMatchObject({ pool: "a", country: "Finland", offRosterPlayerId: "3141O74" });
+  expect(listed!.suggestions.map((suggestion) => suggestion.playerId)).toEqual(["3141074"]);
+});
+
+test("the check page says when IIHF was last fetched", async () => {
+  const edge = createHarness();
+  expect(getCheckPage(edge).updatedAt).toBeNull();
+
+  await syncGame(edge, 10);
+
+  expect(getCheckPage(edge).updatedAt).toEqual(new Date("2026-12-22T18:00:00Z"));
+});
