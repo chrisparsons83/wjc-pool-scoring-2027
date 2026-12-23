@@ -303,8 +303,11 @@ test("the sync-sheets command replaces the Picks and prints what changed", async
   expect(drafted).not.toContain(4);
 
   lines.length = 0;
+  edge.setNow("2027-01-02T12:05:00Z");
   await print();
   expect(lines).toEqual(["No Picks changed."]);
+  // The command notes when it read, as the poller does. IIHF has no schedule here, so it's before the first Game.
+  expect(getDraftBoard(edge, "e").updatedAt).toEqual(new Date("2027-01-02T12:05:00Z"));
 });
 
 test("the change log says what each changed Pick was and is, and names every conflict", async () => {

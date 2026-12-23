@@ -14,6 +14,15 @@ export const poolHandles = sqliteTable(
   (table) => [primaryKey({ columns: [table.pool, table.handle] })],
 );
 
+/**
+ * When each Pool's sheets were last read successfully, whether or not anything had changed. A table of
+ * its own, as every sync rewrites a Pool's other rows.
+ */
+export const sheetReads = sqliteTable("sheet_reads", {
+  pool: text({ enum: POOLS }).primaryKey(),
+  readAt: integer("read_at", { mode: "timestamp" }).notNull(),
+});
+
 /** What a drafted sheet row says. A function, as each table needs column builders of its own. */
 const pickColumns = () => ({
   pool: text({ enum: POOLS }).notNull(),

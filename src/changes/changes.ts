@@ -7,13 +7,15 @@ import type { PoolGame } from "../pools/pool-game.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
 import type { PoolSchedule } from "../pools/pool-schedule.ts";
 import { type Pool, pickKey, rosterKey } from "../pools/pool.ts";
-import { scoringToasts, STATS, type ToastBatch } from "./scoring-toasts.ts";
+import { pickToasts } from "./pick-toasts.ts";
+import { scoringToasts, STATS } from "./scoring-toasts.ts";
+import type { ToastBatch } from "./toast-batch.ts";
 
 /** What a new read of a page's data changed, against what the page was showing. */
 export interface Changes {
   /** The figures to highlight, by the names the functions below give them. */
   highlights: Set<string>;
-  /** Null when nobody scored, and always on a page that doesn't announce it. */
+  /** Null when there's nothing to announce, and always on a page that announces nothing. */
   toasts: ToastBatch | null;
 }
 
@@ -99,7 +101,7 @@ export function draftChanges(before: DraftBoard, after: DraftBoard): Changes {
     if (was.kind !== "pick" || !isSamePlayer(was.pick, cell.pick)) highlights.add(filledPick(cell.pick));
     else if (was.pick.total !== cell.pick.total) highlights.add(pickFigure(cell.pick, "total"));
   }
-  return { highlights, toasts: null };
+  return { highlights, toasts: pickToasts(before, after) };
 }
 
 function rowFigures(row: OverviewRow & { pool: Pool } & Partial<Pick<LeaderboardRow, StatFigure>>): Figure[] {

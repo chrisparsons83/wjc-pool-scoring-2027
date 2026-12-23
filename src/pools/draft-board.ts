@@ -1,6 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
-import { pickConflicts, poolHandles } from "../db/schema.ts";
+import { pickConflicts, poolHandles, sheetReads } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { isBeforeFirstGame } from "../games/stored-games.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { snakeRounds } from "./draft-order.ts";
@@ -35,14 +36,20 @@ export interface DraftBoard extends LiveData {
   rounds: DraftCell[][];
   /** Whether Picks are still being made. The page refreshes itself while they are. */
   draftLive: boolean;
+  /** Until the first Game, the last successful read of this Pool's sheets, then IIHF's as elsewhere. Null before that. */
+  updatedAt: Date | null;
 }
 
 export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">, pool: Pool): DraftBoard {
   const { db } = edge;
+  const live = getLiveData(edge);
   const page = {
     pool,
     draftLive: isDraftLive(edge, pool),
-    ...getLiveData(edge),
+    ...live,
+    // The Picks change until the first Game, and from then on only their points. Not the later of the two
+    // times, as IIHF's would hide a sheet that can no longer be read.
+    updatedAt: isBeforeFirstGame(edge) ? getSheetReadAt(edge, pool) : live.updatedAt,
   };
   const ordered = db
     .select()
@@ -74,4 +81,9 @@ export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">
     };
   };
   return { ...page, managers, rounds: rounds.map((draftPicks) => draftPicks.map(toCell)) };
+}
+
+/** When this Pool's sheets were last read successfully. Null if they haven't been. */
+function getSheetReadAt({ db }: Pick<Edge, "db">, pool: Pool): Date | null {
+  return db.select().from(sheetReads).where(eq(sheetReads.pool, pool)).get()?.readAt ?? null;
 }

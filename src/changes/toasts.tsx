@@ -1,6 +1,6 @@
 import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 import { allowsMotion } from "../ui/motion.ts";
-import type { ToastBatch } from "./scoring-toasts.ts";
+import type { ToastBatch } from "./toast-batch.ts";
 import { afterVisibleFor } from "./visible-time.ts";
 
 const STAY_MS = 8_000;
@@ -20,6 +20,7 @@ export function Toasts({
   const isTouched = useRef(false);
   const [closed, setClosed] = useState<{ id: number; indexes: number[] }>();
   const closedHere = closed && closed.id === batch?.id ? closed.indexes : [];
+  const isSharedName = (name: string) => batch!.toasts.shown.filter((toast) => toast.name === name).length > 1;
 
   useLayoutEffect(() => {
     if (!batch) return;
@@ -55,8 +56,9 @@ export function Toasts({
       <div className="visually-hidden" aria-live="polite">
         {batch && (
           <div key={batch.id}>
-            {batch.toasts.shown.map(({ name, text }) => (
-              <p key={name}>{`${name} ${text}`}</p>
+            {batch.toasts.shown.map(({ name, text }, index) => (
+              // By place, as a sheet can list one name on two Picks.
+              <p key={index}>{`${name} ${text}`}</p>
             ))}
             {batch.toasts.more > 0 && <p>and {batch.toasts.more} more</p>}
           </div>
@@ -66,7 +68,7 @@ export function Toasts({
         <ul
           ref={list}
           className="toasts"
-          aria-label="Points scored"
+          aria-label={batch.toasts.label}
           onPointerOver={({ pointerType }) => void (isTouched.current = pointerType === "touch")}
         >
           {batch.toasts.shown.map(
@@ -78,7 +80,8 @@ export function Toasts({
                     <strong>{name}</strong> {text}
                   </p>
                   <button type="button" onClick={(event) => close(index, event)}>
-                    Close<span className="visually-hidden"> {name}</span>
+                    {/* Two can share a name, and then only the rest says which one this closes. */}
+                    Close<span className="visually-hidden"> {isSharedName(name) ? `${name}, ${text}` : name}</span>
                   </button>
                 </li>
               ),
