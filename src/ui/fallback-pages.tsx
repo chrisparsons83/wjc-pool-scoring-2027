@@ -15,8 +15,7 @@ export function NotFoundPage() {
 export function ErrorPage() {
   return (
     <main>
-      <h1>Something went wrong</h1>
-      <p>This page couldn't be loaded.</p>
+      <h1>This page didn't load</h1>
       <p>
         {/* The address already open. A plain link works even if no script has. */}
         <a href="">Try again</a>

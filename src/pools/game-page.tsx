@@ -15,13 +15,13 @@ export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: 
       <main>
         <div className="game">
           <section className="game-summary">
-            <p className="stage">{game.stage}</p>
             <h2>
               <Matchup game={game} />
             </h2>
             <p>
               <GameState game={game} />
             </p>
+            <p className="stage">{game.stage}</p>
           </section>
           {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
         </div>
@@ -32,7 +32,7 @@ export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: 
 
 function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
   const poolName = `Pool ${pool.toUpperCase()}`;
-  if (picks.length === 0) return <p>No Players from {poolName} in this Game.</p>;
+  if (picks.length === 0) return <p>No players from {poolName} in this game.</p>;
   return (
     <table className="picks">
       <thead>
@@ -40,7 +40,7 @@ function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
       </thead>
       <tbody>
         {picks.map((pick) => (
-          <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle} · ${poolName}`} />
+          <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle}, ${poolName}`} />
         ))}
       </tbody>
     </table>

@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { FormatRankingPage } from "../src/pools/format-ranking-page.tsx";
 import { getFormatRanking } from "../src/pools/all-pools.ts";
+import { Leaderboard } from "../src/pools/leaderboard.tsx";
 import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
@@ -46,7 +47,7 @@ test("once a Country is Eliminated, the panel says how many Picks are Left", asy
 
   const shown = readable(panel(renderToString(<PoolPage leaderboard={leaderboard} />)));
 
-  expect(shown).toContain(`${first!.left} of ${first!.roster.length} Picks left`);
+  expect(shown).toContain(`${first!.left} of ${first!.roster.length} picks left`);
 });
 
 test("the panel links to the Manager's page when they're in another Pool too", async () => {
@@ -65,6 +66,17 @@ test("an empty Pool has no panel", () => {
 
   const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
 
-  expect(readable(html)).toContain("No Managers yet.");
+  expect(readable(html)).toContain("No managers yet.");
   expect(panel(html)).toBe("");
+});
+
+test("a Roster of one is counted in the singular", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  await serveResults(edge, 21);
+  const row = getPoolLeaderboard(edge, "e").rows.find(({ roster }) => roster.length === 1)!;
+
+  const shown = readable(panel(renderToString(<Leaderboard rows={[row]} />)));
+
+  expect(shown).toContain("of 1 pick left");
 });

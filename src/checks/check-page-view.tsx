@@ -6,9 +6,9 @@ export function CheckPageView({ page }: { page: CheckPage }) {
     <main className="check-page">
       <h1>Check</h1>
 
-      <h2>Unmatched Picks</h2>
+      <h2>Unmatched picks</h2>
       {page.unmatched.length === 0 ? (
-        <p>Every drafted Pick is matched.</p>
+        <p>Every drafted pick is matched.</p>
       ) : (
         <>
           <p>
@@ -16,12 +16,12 @@ export function CheckPageView({ page }: { page: CheckPage }) {
             comma between entries. It applies from the next deploy.
           </p>
           {/* Takes focus, so a keyboard can scroll the table where it is wider than the screen. */}
-          <div className="scroller" role="region" aria-label="Unmatched Picks" tabIndex={0}>
+          <div className="scroller" role="region" aria-label="Unmatched picks" tabIndex={0}>
             <table className="check">
               <thead>
                 <tr>
                   <th scope="col">Pool</th>
-                  <th scope="col">Draft Pick</th>
+                  <th scope="col">Draft pick</th>
                   <th scope="col">Manager</th>
                   <th scope="col">Player</th>
                   <th scope="col">Pos</th>
@@ -41,7 +41,7 @@ export function CheckPageView({ page }: { page: CheckPage }) {
 
       <h2>Conflicts</h2>
       {page.conflicts.length === 0 ? (
-        <p>No Draft Pick is claimed twice.</p>
+        <p>No draft pick is claimed twice.</p>
       ) : (
         <>
           <p>Nothing is scored for these until the sheet is fixed.</p>
@@ -66,7 +66,7 @@ function UnmatchedRow({ pick }: { pick: UnmatchedView }) {
       <td>
         {pick.offRosterPlayerId !== null && (
           <p>
-            Its override names IIHF Player {pick.offRosterPlayerId}, who isn't on the {pick.country} roster.
+            Its override names IIHF player {pick.offRosterPlayerId}, who isn't on the {pick.country} roster.
           </p>
         )}
         {pick.suggestions.length === 0 ? (
@@ -89,7 +89,7 @@ function ConflictBlock({ conflict }: { conflict: PickConflict }) {
   return (
     <section>
       <h3>
-        Pool {conflict.pool.toUpperCase()}, Draft Pick {conflict.draftPick}
+        Pool {conflict.pool.toUpperCase()}, draft pick {conflict.draftPick}
       </h3>
       <ul>
         {conflict.claims.map((claim, index) => (

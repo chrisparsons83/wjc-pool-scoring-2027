@@ -13,7 +13,7 @@ export function FormatRankingPage({ ranking }: { ranking: FormatRanking }) {
     <>
       <AllHeader page={format} title={`${formatName(format)} combined ranking`} freshness={ranking} />
       <main>
-        {rows.length === 0 ? <p>No Managers yet.</p> : <Leaderboard rows={rows} showPool />}
+        {rows.length === 0 ? <p>No managers yet.</p> : <Leaderboard rows={rows} showPool />}
       </main>
     </>
   );

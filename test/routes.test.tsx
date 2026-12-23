@@ -35,10 +35,10 @@ test("/check renders its unmatched Picks", async () => {
 
   const html = renderToString(<CheckPageView page={getCheckPage(edge)} />);
 
-  expect(html).toContain("Unmatched Picks");
+  expect(html).toContain("Unmatched picks");
   // No IIHF Players are synced, so every drafted skater is unmatched.
   expect(html).toContain("Lasse Boelius");
-  expect(html).toContain("No Draft Pick is claimed twice.");
+  expect(html).toContain("No draft pick is claimed twice.");
 });
 
 test("/pool/{p} renders a Game in play, with times that don't depend on the viewer", async () => {
@@ -66,8 +66,8 @@ test("/pool/{p}/schedule renders each Game's state, with its row linking to the 
   const rows = readable(html).split("\n");
   const row = (matchup: string) => rows.find((text) => text.includes(matchup) && !text.includes("World Juniors"))!;
 
-  expect(row("Finland 5–0 Latvia")).toMatch(/Group B .*Live 2nd period .*8 picks · \+0 pts/);
-  expect(row("Sweden 4–3 Finland")).toMatch(/SF .*Final \(SO\) .*17 picks · \+1 pt\b/);
+  expect(row("Finland 5–0 Latvia")).toMatch(/Group B .*Live 2nd period .*8 picks, \+0 pts/);
+  expect(row("Sweden 4–3 Finland")).toMatch(/SF .*Final \(SO\) .*17 picks, \+1 pt\b/);
   expect(row("Latvia 1–2 Canada")).toContain("Final (OT)");
   expect(links(html)).toContain("/pool/a/game/10");
 });
@@ -95,7 +95,9 @@ test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", asyn
 
   const text = readable(renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />));
 
-  expect(text).toMatch(/Relegation game A5 vs B5 .*– picks/);
+  // Nothing to count until both sides are known.
+  expect(text).toMatch(/Relegation game A5 vs B5/);
+  expect(text.split("\n").find((row) => row.includes("A5 vs B5"))).not.toContain("picks");
   expect(text).toContain("Saturday, December 26");
   // Before the Game, its start: the time alone when the date is the one the Game is listed under.
   expect(text).toMatch(/Czechia vs Norway 6:00 PM UTC/);
@@ -112,7 +114,9 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
   expect(text).toContain("Group B");
   expect(text).toContain("Finland 5–0 Latvia");
   expect(text).toContain("Live 2nd period");
-  expect(text).toContain("Finland Goaltending barrill · Pool A");
+  // The Stage follows the matchup, so it isn't a label over the heading.
+  expect(text.indexOf("Group B")).toBeGreaterThan(text.indexOf("Finland 5–0 Latvia"));
+  expect(text).toContain("Finland Goaltending barrill, Pool A");
   // Managers with nothing in the Game aren't listed.
   expect(text).not.toContain("tgmills");
   // The switcher keeps the Game, and the tabs lead back to the schedule.
@@ -143,7 +147,7 @@ test("/pool/{p}/game/{n} says so when the Pool has no Players in the Game", asyn
 
   const text = readable(renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />));
 
-  expect(text).toContain("No Players from Pool A in this Game.");
+  expect(text).toContain("No players from Pool A in this game.");
 });
 
 test("/pool/{p}/game/{n} renders an undecided Game", async () => {
@@ -260,7 +264,7 @@ test("standings pages add the Left column and mark Eliminated Picks once a Count
   expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "G", "A", "W", "SO", "Left", "Today", "Total"]);
   expect(headings(overview)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
   for (const html of [pool, ranking, overview]) {
-    expect(readable(html)).toContain("Left = Picks whose Country is still playing");
+    expect(readable(html)).toContain("Left: picks whose country is still playing");
   }
   for (const html of [pool, ranking]) {
     expect(drillIn(html, "duck")).toContain(">Out</span>");
@@ -284,8 +288,9 @@ test("a drill-in points to the Manager's page when they're in another Pool, and 
   const ranking = renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />);
 
   for (const html of [pool, ranking]) {
-    expect(readable(drillInPanel(html, "duck"))).toContain("Also in Pool D →");
+    expect(readable(drillInPanel(html, "duck"))).toContain("Also in Pool D");
     expect(links(drillInPanel(html, "duck"))).toEqual(["/manager/duck"]);
+    expect(drillInPanel(html, "duck")).not.toContain("→");
     // No partner, so nothing is said.
     expect(drillInPanel(html, "nickfrompitt")).not.toContain("Also in");
   }

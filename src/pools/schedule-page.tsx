@@ -75,10 +75,13 @@ function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleG
         <span className="state">
           <GameState game={game} listedUnder={day} />
         </span>
-        <span className="figures">
-          {pickCount ?? "–"} {pickCount === 1 ? "pick" : "picks"}
-          {points !== null && ` · +${points} ${points === 1 ? "pt" : "pts"}`}
-        </span>
+        {/* Nothing to count until both sides are known. */}
+        {pickCount !== null && (
+          <span className="figures">
+            {pickCount} {pickCount === 1 ? "pick" : "picks"}
+            {points !== null && `, +${points} ${points === 1 ? "pt" : "pts"}`}
+          </span>
+        )}
       </a>
     </li>
   );

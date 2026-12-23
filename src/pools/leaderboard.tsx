@@ -6,7 +6,7 @@ import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
 type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
 
-export const LEFT_LEGEND = "Left = Picks whose Country is still playing";
+export const LEFT_LEGEND = "Left: picks whose country is still playing";
 
 /** Whether rows have a Left column: they do once any Country is Eliminated. */
 export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
@@ -56,7 +56,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
         />
         <p className="legend">
-          G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
+          G goals, A assists, W wins, SO shutouts{showLeft && `. ${LEFT_LEGEND}`}
         </p>
       </div>
       {selected && <RosterPanel key={rosterKey(selected)} id={panelId} row={selected} showPool={showPool} />}
@@ -74,9 +74,9 @@ function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; s
       <header>
         <h2 id={headingId}>{handle}</h2>
         <p>
-          {showPool && `${poolName(pool)} · `}
+          {showPool && `${poolName(pool)}, `}
           <strong>{total}</strong> {total === 1 ? "point" : "points"}
-          {left !== null && ` · ${left} of ${roster.length} Picks left`}
+          {left !== null && `, ${left} of ${roster.length} ${roster.length === 1 ? "pick" : "picks"} left`}
         </p>
       </header>
       <Roster picks={roster} />
@@ -242,13 +242,13 @@ function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn, selection
 function AlsoIn({ pools, slug }: NonNullable<LeaderboardRow["alsoIn"]>) {
   return (
     <p className="also-in">
-      <a href={managerPath(slug)}>Also in {pools.map(poolName).join(" and ")} →</a>
+      <a href={managerPath(slug)}>Also in {pools.map(poolName).join(" and ")}</a>
     </p>
   );
 }
 
 function Roster({ picks }: { picks: RosterPick[] }) {
-  if (picks.length === 0) return <p>No Picks yet.</p>;
+  if (picks.length === 0) return <p>No picks yet.</p>;
   return (
     <table className="picks">
       <thead>

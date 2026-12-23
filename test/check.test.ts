@@ -135,5 +135,5 @@ test("/check's wide table can be scrolled from the keyboard", async () => {
 
   const html = renderToString(createElement(CheckPageView, { page: getCheckPage(edge) }));
 
-  expect(html).toContain('<div class="scroller" role="region" aria-label="Unmatched Picks" tabindex="0">');
+  expect(html).toContain('<div class="scroller" role="region" aria-label="Unmatched picks" tabindex="0">');
 });

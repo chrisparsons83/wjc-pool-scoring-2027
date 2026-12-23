@@ -33,7 +33,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
                   <h3>
                     <a href={standingsPath(pool)}>{poolName(pool)}</a>
                   </h3>
-                  {rows.length === 0 ? <p>No Managers yet.</p> : <CompactTable rows={rows} />}
+                  {rows.length === 0 ? <p>No managers yet.</p> : <CompactTable rows={rows} />}
                 </section>
               ))}
             </div>

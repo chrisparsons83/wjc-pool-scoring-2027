@@ -15,7 +15,7 @@ export function StandingsStatus({ pool, liveGames, firstGameStart }: Props) {
       <LiveGames pool={pool} games={liveGames} />
       {firstGameStart && (
         <p className="first-game">
-          No Games yet. The first one starts <LocalTime at={firstGameStart} />.
+          No games yet. The first one starts <LocalTime at={firstGameStart} />.
         </p>
       )}
     </>

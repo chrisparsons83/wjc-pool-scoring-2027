@@ -9,7 +9,7 @@ import linkPreview from "../ui/icon/link-preview.png?url&no-inline";
 const SITE_ORIGIN = "https://wjc.fantasyoth.com";
 
 const TITLE = "WJC 2027 Pools";
-const DESCRIPTION = "Standings, schedule and Rosters for five fantasy Pools on the 2027 World Juniors.";
+const DESCRIPTION = "Standings, schedule and rosters for five fantasy pools on the 2027 World Juniors.";
 
 export const Route = createRootRoute({
   head: () => ({

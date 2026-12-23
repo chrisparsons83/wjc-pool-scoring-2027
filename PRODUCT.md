@@ -1,53 +1,34 @@
 # Product
 
-Terms are as [GLOSSARY.md](GLOSSARY.md) defines them. How the site looks is in [DESIGN.md](DESIGN.md).
+This site shows how five fantasy pools on the 2027 World Junior Championship stand. Terms are as [GLOSSARY.md](GLOSSARY.md) defines them, and the look is described in [DESIGN.md](DESIGN.md).
 
 ## Platform
 
 web
 
-## Users
+## Who it's for
 
-The Managers in five fantasy Pools on the 2027 World Junior Championship.
+The managers in the five pools. They mostly open it on a phone during a game, to see where they stand, who scored for whom, and who is still playing.
 
-They mostly open the site on a phone during a Game, to see:
+## What it has to do
 
-- where they stand,
-- who scored for whom,
-- and who is still playing.
+Answer those three questions quickly. The tables are dense and easy to scan, and that matters more than decoration. The site should have some character of its own and not look AI-made.
 
-## Product Purpose
+It is read-only and has no accounts.
 
-A read-only site that shows how each Pool stands. It succeeds when a Manager can answer those three questions at a glance, without waiting or working anything out.
+## How it works
 
-## Operating Context
+- Rosters come from the organiser's sheets, and game results from IIHF. A page with a game in play refreshes itself.
+- The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. A tournament day is a day in Mountain Time. Times are shown in the viewer's own timezone.
+- The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
+- People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.
+- There are standings, schedule and game pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each manager, and an unlisted `/check` page for the organiser.
+- Handles appear as the sheets spell them. Player names have accents, so the font has to cover Latin Extended.
+- IIHF and tournament logos aren't used.
 
-- The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. Its days are Mountain Time days, and times are shown in the viewer's own timezone.
-- Pages are reached from a shared link or a saved one. The home address goes to the standings viewed last.
-- Rosters come from the organiser's sheets, and Game results from IIHF. A page with a Game in play refreshes itself.
+## Accessibility
 
-## Capabilities and Constraints
-
-- Read-only, with no accounts. Nothing a viewer does changes what anyone else sees.
-- The server's HTML is the same for every viewer and is cached. Anything that depends on the viewer (their clock, their screen) is settled in the browser.
-- Pages: each Pool's standings, schedule and Game pages; All Pools; a combined ranking for each Pool format; a Manager's page; and `/check`, the organiser's unlisted page.
-- A sheet's Handle is shown as the sheet spells it. Player names carry accents, so the type has to cover Latin Extended.
-
-## Brand Commitments
-
-- The look has character and doesn't read as AI-made.
-- No IIHF or tournament logos.
-
-## Product Principles
-
-1. **The table is the product.** Dense, quick-to-scan tables matter more than decoration.
-2. **Phone first, mid-Game.** A change has to work one-handed on a small screen before it works anywhere else.
-3. **Character, not template.** The site should look like it was made for this tournament.
-4. **Say what's happening now.** Games in play and today are told apart from everything already settled.
-
-## Accessibility & Inclusion
-
-- Text meets WCAG AA contrast, eliminated Picks included.
-- Every control can be reached and used by keyboard, with a visible focus outline.
-- A screen reader gets a Country's full name wherever the page shows only its flag and code.
-- Flags are drawn, never emoji, which Windows doesn't show.
+- Text meets WCAG AA contrast, including eliminated picks.
+- Every control works from the keyboard and shows a focus outline.
+- Where a page shows only a country's flag and code, screen readers get the full name.
+- Flags are drawn images. Windows doesn't show emoji flags.

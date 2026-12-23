@@ -22,7 +22,7 @@ const load = (pool: string, game: string) => loadGame({ data: { pool, game }, fe
 
 export const Route = createFileRoute("/pool/$pool_/game/$game")({
   loader: ({ params }) => load(params.pool, params.game),
-  head: ({ params }) => ({ meta: pageMeta(`Game ${params.game} · Pool ${params.pool.toUpperCase()}`) }),
+  head: ({ params }) => ({ meta: pageMeta(`Game ${params.game}, Pool ${params.pool.toUpperCase()}`) }),
   component: GameRoute,
 });
 
