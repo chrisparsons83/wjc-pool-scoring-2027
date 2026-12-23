@@ -2,11 +2,25 @@ import { readFileSync } from "node:fs";
 import { openDatabase } from "../src/db/database.ts";
 import type { Edge } from "../src/edge.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
+import { gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 
 /** Reads a recorded payload from test/fixtures. */
 export function fixture(path: string): string {
   return readFileSync(new URL(`./fixtures/${path}`, import.meta.url), "utf8");
+}
+
+/** One Game's two IIHF payloads, parsed, for a test to edit before serving. */
+export interface GamePayloads {
+  game: any;
+  events: any;
+}
+
+export function recordedGame(name: string): GamePayloads {
+  return {
+    game: JSON.parse(fixture(`iihf/${name}.json`)),
+    events: JSON.parse(fixture(`iihf/${name}-events.json`)),
+  };
 }
 
 export interface Harness extends Edge {
@@ -16,6 +30,10 @@ export interface Harness extends Edge {
   serveSheet(pool: Pool, csv: string): void;
   /** Sets one Pool's Draftboard tab, given as CSV text. */
   serveDraftboard(pool: Pool, csv: string): void;
+  /** Sets the IIHF schedule to a recorded payload in test/fixtures/iihf. */
+  serveSchedule(name: string): void;
+  /** Sets both of one Game's IIHF payloads, from a recorded Game in test/fixtures/iihf or given as JSON. */
+  serveGame(number: number, game: string | GamePayloads): void;
   /** Every URL fetched so far, in order. */
   requests: string[];
   setNow(iso: string): void;
@@ -23,7 +41,8 @@ export interface Harness extends Edge {
 
 /**
  * The system edge, faked: an in-memory database, a clock that only moves when told to, and a fetch
- * that serves recorded payloads. All five Pools start on their recorded sheets. A test runs the
+ * that serves recorded payloads, answering 304 when the caller already has the ETag. All five Pools
+ * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament. A test runs the
  * real sync functions against it, then asserts on page view models.
  */
 export function createHarness(): Harness {
@@ -34,17 +53,25 @@ export function createHarness(): Harness {
   const harness: Harness = {
     db: openDatabase(":memory:"),
     now: () => new Date(now),
-    fetch: async (input) => {
+    fetch: async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       requests.push(url);
       const response = responses.get(url);
       if (!response) throw new Error(`No recorded payload for ${url}`);
+      const etag = new Headers(response.init?.headers).get("etag");
+      if (etag && new Headers(init?.headers).get("if-none-match") === etag) return new Response(null, { status: 304 });
       return new Response(response.body, response.init);
     },
     requests,
     serve: (url, body, init) => void responses.set(url, { body, init }),
     serveSheet: (pool, csv) => harness.serve(SHEET_URLS[pool].playerList, csv),
     serveDraftboard: (pool, csv) => harness.serve(SHEET_URLS[pool].draftboard, csv),
+    serveSchedule: (name) => harness.serve(SCHEDULE_URL, fixture(`iihf/${name}.json`)),
+    serveGame: (number, given) => {
+      const { game, events } = typeof given === "string" ? recordedGame(given) : given;
+      harness.serve(gameUrls(number).game, JSON.stringify(game));
+      harness.serve(gameUrls(number).events, JSON.stringify(events));
+    },
     setNow: (iso) => void (now = new Date(iso)),
   };
 
@@ -52,6 +79,11 @@ export function createHarness(): Harness {
     harness.serveSheet(pool, fixture(`sheets/${pool}.csv`));
     harness.serveDraftboard(pool, fixture(`sheets/${pool}-draftboard.csv`));
   }
+  harness.serveSchedule("37-schedule");
+  harness.serveGame(6, "overtime");
+  harness.serveGame(10, "regulation");
+  harness.serveGame(15, "regulation-15");
+  harness.serveGame(26, "shootout");
   return harness;
 }
 

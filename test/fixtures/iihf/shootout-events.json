@@ -1,0 +1,421 @@
+{
+  "tournamentId": 37,
+  "number": 26,
+  "status": "completed",
+  "homeTeamCode": "SWE",
+  "guestTeamCode": "FIN",
+  "sequence": 1812481,
+  "events": [
+    {
+      "id": 1812211,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_IN",
+      "playerId": "3137619",
+      "assistIds": [],
+      "detail": "GOL_KPRI"
+    },
+    {
+      "id": 1812212,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_IN",
+      "playerId": "3134762",
+      "assistIds": [],
+      "detail": "GOL_KPRI"
+    },
+    {
+      "id": 1812219,
+      "period": "1",
+      "teamCode": "SWE",
+      "type": "shot",
+      "code": "SHOT",
+      "playerId": "3137601",
+      "assistIds": [],
+      "shot": {
+        "x": 0.674,
+        "y": 0.827
+      },
+      "detail": "SSP"
+    },
+    {
+      "id": 1812224,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "SWE",
+      "type": "faceoff",
+      "code": "FaceOff",
+      "playerId": "3137608",
+      "assistIds": []
+    },
+    {
+      "id": 1812215,
+      "period": "1",
+      "time": "00:36",
+      "teamCode": "SWE",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3137608",
+      "assistIds": [
+        "3138791",
+        "3137607"
+      ],
+      "homeScore": 1,
+      "guestScore": 0,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.714,
+        "y": 0.154
+      }
+    },
+    {
+      "id": 1812216,
+      "period": "1",
+      "time": "00:52",
+      "teamCode": "FIN",
+      "type": "penalty",
+      "code": "PTY",
+      "playerId": "3137823",
+      "assistIds": [],
+      "penaltyMinutes": 2,
+      "penaltyReason": "Tripping"
+    },
+    {
+      "id": 1812270,
+      "period": "1",
+      "time": "16:26",
+      "teamCode": "FIN",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3140072",
+      "assistIds": [
+        "3131461"
+      ],
+      "homeScore": 1,
+      "guestScore": 1,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.259,
+        "y": 0.308
+      }
+    },
+    {
+      "id": 1812287,
+      "period": "2",
+      "time": "21:20",
+      "teamCode": "SWE",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3140452",
+      "assistIds": [
+        "3140446",
+        "3137605"
+      ],
+      "homeScore": 2,
+      "guestScore": 1,
+      "situation": "EQ,EA",
+      "shot": {
+        "x": 0.276,
+        "y": 0.644
+      }
+    },
+    {
+      "id": 1812296,
+      "period": "2",
+      "time": "22:10",
+      "teamCode": "FIN",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3141074",
+      "assistIds": [
+        "3137820",
+        "3134725"
+      ],
+      "homeScore": 2,
+      "guestScore": 2,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.892,
+        "y": 0.54
+      }
+    },
+    {
+      "id": 1812329,
+      "period": "2",
+      "time": "34:07",
+      "teamCode": "SWE",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3140446",
+      "assistIds": [
+        "3140452",
+        "3140443"
+      ],
+      "homeScore": 3,
+      "guestScore": 2,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.022,
+        "y": 0.63
+      }
+    },
+    {
+      "id": 1812399,
+      "period": "3",
+      "time": "51:59",
+      "teamCode": "SWE",
+      "type": "timeout",
+      "code": "Timeout",
+      "assistIds": []
+    },
+    {
+      "id": 1812409,
+      "period": "3",
+      "time": "54:01",
+      "teamCode": "FIN",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3134763",
+      "assistIds": [
+        "3137823",
+        "3134769"
+      ],
+      "homeScore": 3,
+      "guestScore": 3,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.109,
+        "y": 0.473
+      }
+    },
+    {
+      "id": 1812457,
+      "period": "OT",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_OUT",
+      "playerId": "3137619",
+      "assistIds": [],
+      "detail": "GOL_KPRO"
+    },
+    {
+      "id": 1812458,
+      "period": "OT",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_OUT",
+      "playerId": "3134762",
+      "assistIds": [],
+      "detail": "GOL_KPRO"
+    },
+    {
+      "id": 1812461,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3140443",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812462,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3141076",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812463,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3138791",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812464,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3140097",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812465,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3140452",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812466,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3135998",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812467,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3137607",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812468,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3141074",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812469,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3137605",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812470,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3134736",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812472,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3140097",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812471,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3138791",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812474,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3135998",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812473,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3137605",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812476,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "FIN",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3140097",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812475,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "goalkeeperChange",
+      "code": "GWS",
+      "playerId": "3138791",
+      "assistIds": [],
+      "situation": "GWS",
+      "detail": "ON_GOL"
+    },
+    {
+      "id": 1812481,
+      "period": "GWS",
+      "time": "70:00",
+      "teamCode": "SWE",
+      "type": "other",
+      "code": "GWG",
+      "playerId": "3138791",
+      "assistIds": [],
+      "situation": "GWS"
+    }
+  ]
+}

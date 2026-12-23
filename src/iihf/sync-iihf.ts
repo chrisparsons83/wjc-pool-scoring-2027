@@ -1,0 +1,74 @@
+import { eq } from "drizzle-orm";
+import type { Database } from "../db/database.ts";
+import { games, goaltendingStatLines, iihfFetches, playerStatLines } from "../db/schema.ts";
+import type { Edge } from "../edge.ts";
+import type { GameDetails } from "../games/game.ts";
+import { toGoaltendingLines } from "../scoring/scoring.ts";
+import { type Answer, readGame, readPlayerStatLines, readSchedule, type ScoreSource } from "./score-source.ts";
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/**
+ * Stores every Game on the IIHF schedule. A Game that `syncGame` has stored is left alone: IIHF's
+ * cache can serve a schedule hours old, which would undo what the Game's own payload said.
+ */
+export async function syncSchedule(edge: Edge): Promise<void> {
+  const answer = await readSchedule(scoreSource(edge));
+
+  edge.db.transaction((tx) => {
+    for (const game of answer.changed ?? []) {
+      const row = { ...game, synced: false };
+      tx.insert(games)
+        .values(row)
+        .onConflictDoUpdate({ target: games.number, set: row, setWhere: eq(games.synced, false) })
+        .run();
+    }
+    recordFetch(tx, answer, edge.now());
+  });
+}
+
+/** Stores one Game's status, score and stat lines, replacing what it had. */
+export async function syncGame(edge: Edge, number: number): Promise<void> {
+  const source = scoreSource(edge);
+  // Both are read before anything is written, so a failed read changes nothing stored.
+  const [game, playerLines] = await Promise.all([readGame(source, number), readPlayerStatLines(source, number)]);
+
+  edge.db.transaction((tx) => {
+    if (game.changed) {
+      const row = { ...game.changed, synced: true };
+      tx.insert(games).values(row).onConflictDoUpdate({ target: games.number, set: row }).run();
+      tx.delete(goaltendingStatLines).where(eq(goaltendingStatLines.gameNumber, number)).run();
+      for (const line of goaltendingLines(game.changed)) tx.insert(goaltendingStatLines).values(line).run();
+    }
+    if (playerLines.changed) {
+      tx.delete(playerStatLines).where(eq(playerStatLines.gameNumber, number)).run();
+      for (const line of playerLines.changed) tx.insert(playerStatLines).values(line).run();
+    }
+    recordFetch(tx, game, edge.now());
+    recordFetch(tx, playerLines, edge.now());
+  });
+}
+
+function goaltendingLines(game: GameDetails) {
+  // A win or shutout is only known from the final result.
+  if (game.status !== "completed") return [];
+  return toGoaltendingLines({
+    gameNumber: game.number,
+    home: { country: game.home, goals: game.homeScore },
+    guest: { country: game.guest, goals: game.guestScore },
+    shootout: game.extraTime === "SO",
+  });
+}
+
+function scoreSource({ db, fetch }: Edge): ScoreSource {
+  return {
+    fetch,
+    etagOf: (url) => db.select().from(iihfFetches).where(eq(iihfFetches.url, url)).get()?.etag ?? null,
+  };
+}
+
+/** Kept in step with the stored data, so an ETag never vouches for a payload that wasn't stored. */
+function recordFetch(tx: Transaction, { url, etag }: Answer<unknown>, fetchedAt: Date): void {
+  const row = { url, etag, fetchedAt };
+  tx.insert(iihfFetches).values(row).onConflictDoUpdate({ target: iihfFetches.url, set: row }).run();
+}

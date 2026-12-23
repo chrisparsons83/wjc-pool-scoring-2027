@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { type PickMatch, rankRosters, type ScoringFacts } from "../scoring/scoring.ts";
+import { type PickMatch, rankRosters, type Tally } from "../scoring/scoring.ts";
+import { getLastFetch, getScoringFacts } from "../scoring/stored-facts.ts";
 import { POSITIONS, type Pool, type Position } from "./pool.ts";
 
 export interface RosterPick {
@@ -10,6 +11,11 @@ export interface RosterPick {
   name: string;
   pos: Position;
   country: string;
+  /** Null for a skater, who can't have one. */
+  wins: number | null;
+  shutouts: number | null;
+  /** Null for a skater, who isn't matched to an IIHF Player yet. */
+  points: number | null;
 }
 
 export interface LeaderboardRow {
@@ -17,6 +23,10 @@ export interface LeaderboardRow {
   rank: string;
   /** As this Pool's sheet spells it. */
   handle: string;
+  wins: number;
+  shutouts: number;
+  /** The part of `total` from Games on the current tournament day. */
+  today: number;
   total: number;
   roster: RosterPick[];
 }
@@ -24,6 +34,8 @@ export interface LeaderboardRow {
 export interface PoolLeaderboard {
   pool: Pool;
   rows: LeaderboardRow[];
+  /** The last successful IIHF fetch. Null before the first. */
+  updatedAt: Date | null;
 }
 
 export function getPoolLeaderboard({ db, now }: Pick<Edge, "db" | "now">, pool: Pool): PoolLeaderboard {
@@ -37,31 +49,35 @@ export function getPoolLeaderboard({ db, now }: Pick<Edge, "db" | "now">, pool: 
   const rosters = [...handles].map((handle) => ({
     handle,
     picks: (picksByHandle.get(handle) ?? [])
-      .map(toRosterPick)
       .sort(byPosThenDraftPick)
       .map((pick) => ({ pick, match: toMatch(pick) })),
   }));
-  // No Games or stat lines are stored yet, so every Manager is level on 0.
-  const facts: ScoringFacts = { games: [], playerLines: [], goaltendingLines: [], now: now() };
 
-  const rows = rankRosters(rosters, facts).map(({ rank, handle, total, picks: scoredPicks }) => ({
+  const ranked = rankRosters(rosters, getScoringFacts({ db, now }));
+  const rows = ranked.map(({ rank, handle, wins, shutouts, today, total, picks: scoredPicks }) => ({
     rank,
     handle,
+    wins,
+    shutouts,
+    today,
     total,
-    roster: scoredPicks.map(({ pick }) => pick),
+    roster: scoredPicks.map(({ pick, ...tally }) => toRosterPick(pick, tally)),
   }));
-  return { pool, rows };
+  return { pool, rows, updatedAt: getLastFetch({ db }) };
 }
 
+type StoredPick = typeof picks.$inferSelect;
+
 /** Skaters aren't matched to IIHF Players yet. */
-function toMatch({ pos, country }: RosterPick): PickMatch {
+function toMatch({ pos, country }: StoredPick): PickMatch {
   return pos === "G" ? { kind: "goaltending", country } : { kind: "unmatched" };
 }
 
-function toRosterPick({ draftPick, player, pos, country }: typeof picks.$inferSelect): RosterPick {
-  return { draftPick, name: pos === "G" ? `${country} Goaltending` : player, pos, country };
+function toRosterPick({ draftPick, player, pos, country }: StoredPick, { wins, shutouts, total }: Tally): RosterPick {
+  if (pos !== "G") return { draftPick, name: player, pos, country, wins: null, shutouts: null, points: null };
+  return { draftPick, name: `${country} Goaltending`, pos, country, wins, shutouts, points: total };
 }
 
-function byPosThenDraftPick(a: RosterPick, b: RosterPick): number {
+function byPosThenDraftPick(a: StoredPick, b: StoredPick): number {
   return POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || a.draftPick - b.draftPick;
 }

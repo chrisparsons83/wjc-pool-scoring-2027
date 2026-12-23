@@ -29,7 +29,7 @@ test("a Roster is listed F, D, G, with Goaltending on one line under its Country
 
   // The sheet spells this Goaltending Pick "Team G Switz"; its Team column says Switzerland.
   const hannibal = getPoolLeaderboard(edge, "c").rows.find((row) => row.handle === "hannibal");
-  expect(hannibal?.roster).toEqual([
+  expect(hannibal?.roster.map(({ draftPick, name, pos, country }) => ({ draftPick, name, pos, country }))).toEqual([
     { draftPick: 16, name: "Brady Martin", pos: "F", country: "Canada" },
     { draftPick: 17, name: "Eddie Genborg", pos: "F", country: "Sweden" },
     { draftPick: 32, name: "Theo Stockselius", pos: "F", country: "Sweden" },

@@ -1,0 +1,150 @@
+{
+  "tournamentId": 37,
+  "number": 6,
+  "status": "completed",
+  "homeTeamCode": "LAT",
+  "guestTeamCode": "CAN",
+  "sequence": 1882227,
+  "events": [
+    {
+      "id": 1806990,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "LAT",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_IN",
+      "playerId": "3134808",
+      "assistIds": [],
+      "detail": "GOL_KPRI"
+    },
+    {
+      "id": 1807031,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "CAN",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_IN",
+      "playerId": "3137782",
+      "assistIds": [],
+      "detail": "GOL_KPRI"
+    },
+    {
+      "id": 1807092,
+      "period": "1",
+      "teamCode": "LAT",
+      "type": "shot",
+      "code": "SHOT",
+      "playerId": "3137449",
+      "assistIds": [],
+      "shot": {
+        "x": 0.858,
+        "y": 0.638
+      },
+      "detail": "SSG"
+    },
+    {
+      "id": 1807090,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "CAN",
+      "type": "faceoff",
+      "code": "FaceOff",
+      "playerId": "3137763",
+      "assistIds": []
+    },
+    {
+      "id": 1807096,
+      "period": "1",
+      "time": "04:10",
+      "teamCode": "CAN",
+      "type": "penalty",
+      "code": "PTY",
+      "playerId": "3137759",
+      "assistIds": [],
+      "penaltyMinutes": 2,
+      "penaltyReason": "Holding"
+    },
+    {
+      "id": 1807169,
+      "period": "2",
+      "time": "22:22",
+      "teamCode": "CAN",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3137889",
+      "assistIds": [
+        "3137762",
+        "3137771"
+      ],
+      "homeScore": 0,
+      "guestScore": 1,
+      "situation": "PP1",
+      "shot": {
+        "x": 0.797,
+        "y": 0.566
+      }
+    },
+    {
+      "id": 1807341,
+      "period": "3",
+      "time": "58:02",
+      "teamCode": "LAT",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3138750",
+      "assistIds": [
+        "3137444",
+        "3137449"
+      ],
+      "homeScore": 1,
+      "guestScore": 1,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.909,
+        "y": 0.526
+      }
+    },
+    {
+      "id": 1807378,
+      "period": "OT",
+      "time": "60:44",
+      "teamCode": "CAN",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3141247",
+      "assistIds": [
+        "3137762",
+        "3138785"
+      ],
+      "homeScore": 1,
+      "guestScore": 2,
+      "situation": "PP1",
+      "shot": {
+        "x": 0.182,
+        "y": 0.769
+      }
+    },
+    {
+      "id": 1807383,
+      "period": "OT",
+      "time": "60:44",
+      "teamCode": "LAT",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_OUT",
+      "playerId": "3134808",
+      "assistIds": [],
+      "detail": "GOL_KPRO"
+    },
+    {
+      "id": 1807384,
+      "period": "OT",
+      "time": "60:44",
+      "teamCode": "CAN",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_OUT",
+      "playerId": "3137782",
+      "assistIds": [],
+      "detail": "GOL_KPRO"
+    }
+  ]
+}

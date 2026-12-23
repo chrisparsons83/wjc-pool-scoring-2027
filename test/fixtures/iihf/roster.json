@@ -1,0 +1,80 @@
+{
+  "tournamentId": 37,
+  "teamCode": "SWE",
+  "players": [
+    {
+      "id": "3137621",
+      "familyName": "LIV",
+      "givenName": "Herman",
+      "teamCode": "SWE",
+      "position": "GK",
+      "number": "1",
+      "heightM": 1.84,
+      "weightKg": 77,
+      "shoots": "L",
+      "nationality": "SWE",
+      "club": "Orebro HK",
+      "stats": {
+        "gamesPlayed": 7,
+        "goals": 0,
+        "assists": 0,
+        "points": 0,
+        "penaltyMinutes": 0,
+        "plusMinus": 0,
+        "shots": 0,
+        "goalkeeping": {
+          "saves": 16,
+          "goalsAgainst": 1,
+          "goalsAgainstAverage": 1.0,
+          "savePct": 94.12,
+          "shutouts": 0,
+          "minutesPlayed": "60:00"
+        }
+      }
+    },
+    {
+      "id": "3137604",
+      "familyName": "OHRQVIST",
+      "givenName": "Felix",
+      "teamCode": "SWE",
+      "position": "D",
+      "number": "3",
+      "heightM": 1.72,
+      "weightKg": 80,
+      "shoots": "L",
+      "nationality": "SWE",
+      "club": "Linkoping HC",
+      "stats": {
+        "gamesPlayed": 7,
+        "goals": 1,
+        "assists": 1,
+        "points": 2,
+        "penaltyMinutes": 4,
+        "plusMinus": 3,
+        "shots": 11
+      }
+    },
+    {
+      "id": "3137615",
+      "familyName": "PETTERSSON",
+      "givenName": "Lucas",
+      "teamCode": "SWE",
+      "position": "F",
+      "number": "11",
+      "heightM": 1.81,
+      "weightKg": 81,
+      "shoots": "L",
+      "nationality": "SWE",
+      "club": "Brynas IF",
+      "stats": {
+        "gamesPlayed": 6,
+        "goals": 4,
+        "assists": 2,
+        "points": 6,
+        "penaltyMinutes": 6,
+        "plusMinus": 7,
+        "shots": 12
+      }
+    }
+  ]
+}
