@@ -47,6 +47,11 @@ export function standingsPath(page: StandingsPage): string {
   return page === "all" ? "/all" : `/all/${page}`;
 }
 
+/** The page that brings one Manager's Rosters together. */
+export function managerPath(slug: string): string {
+  return `/manager/${encodeURIComponent(slug)}`;
+}
+
 /** The page one Pool has for one Game. */
 export function gamePath(pool: Pool, gameNumber: number): string {
   return `/pool/${pool}/game/${gameNumber}`;

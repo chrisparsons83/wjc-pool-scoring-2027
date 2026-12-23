@@ -2,6 +2,8 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { CheckPageView } from "../src/checks/check-page-view.tsx";
 import { getCheckPage } from "../src/checks/check-page.ts";
+import { getManagerPage } from "../src/managers/manager-page.ts";
+import { ManagerPageView } from "../src/managers/manager-page-view.tsx";
 import { FormatRankingPage } from "../src/pools/format-ranking-page.tsx";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { OverviewPage } from "../src/pools/overview-page.tsx";
@@ -247,4 +249,48 @@ test("standings pages add the Left column and mark Eliminated Picks once a Count
   }
   // The Roster still spans the whole table.
   expect(pool).toContain(`colSpan="${headings(pool).length}"`);
+});
+
+/** Everything a Manager's row expands to. */
+function drillInPanel(html: string, handle: string): string {
+  const row = html.slice(html.indexOf(`>${handle}</button>`));
+  return row.slice(row.indexOf('class="drill-in-panel"'), row.indexOf('class="manager"'));
+}
+
+test("a drill-in points to the Manager's page when they're in another Pool, and no other name is a link", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  const pool = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
+  const ranking = renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />);
+
+  for (const html of [pool, ranking]) {
+    expect(readable(drillInPanel(html, "duck"))).toContain("Also in Pool D →");
+    expect(links(drillInPanel(html, "duck"))).toEqual(["/manager/duck"]);
+    // No partner, so nothing is said.
+    expect(drillInPanel(html, "nickfrompitt")).not.toContain("Also in");
+  }
+});
+
+test("/manager/{slug} renders a section per Roster, each expanding to its Picks", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  const html = renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />);
+
+  expect(html).toContain("<h1>duck</h1>");
+  expect(headings(html)).toEqual(["Rank", "Manager", "Today", "Total"]);
+  expect(readable(html)).toMatch(/Pool A .*Pool D /s);
+  expect(html.match(/aria-expanded="false"/g)).toHaveLength(2);
+  expect(html).toContain("Vladimír Dravecký");
+  expect(html).not.toContain("Also in");
+  // The switcher leads away, and marks no Pool as this page.
+  expect(links(html)).toEqual([...switcher(""), "/pool/a", "/pool/d"]);
+  expect(html).not.toContain("aria-current");
+
+  // The first finished Relegation game leaves a Country Eliminated.
+  await serveResults(edge, 21);
+  const later = renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />);
+  expect(headings(later)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
+  expect(later).toContain(">Out</span>");
 });
