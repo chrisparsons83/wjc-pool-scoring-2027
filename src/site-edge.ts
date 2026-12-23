@@ -1,9 +1,10 @@
 import "@tanstack/react-start/server-only";
 import { siteDatabase } from "./db/site-database.ts";
-import type { Edge } from "./edge.ts";
+import managerLinks from "./managers/manager-links.json";
 import playerOverrides from "./matching/player-overrides.json";
+import type { StandingsEdge } from "./pools/pool-leaderboard.ts";
 
 /** What a page query reads from on the site. */
-export function siteEdge(): Pick<Edge, "db" | "now" | "playerOverrides"> {
-  return { db: siteDatabase(), now: () => new Date(), playerOverrides };
+export function siteEdge(): StandingsEdge {
+  return { db: siteDatabase(), now: () => new Date(), playerOverrides, managerLinks };
 }

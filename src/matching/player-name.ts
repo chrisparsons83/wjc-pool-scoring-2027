@@ -6,13 +6,18 @@ export function withoutNotes(player: string): string {
 /** Characters with a plainer spelling that Unicode decomposition doesn't reach. */
 const PLAIN: Record<string, string> = { ø: "o", æ: "ae", đ: "d", ł: "l", ß: "ss", "’": "'" };
 
-/** What two spellings of one name have in common: no notes, case, accents or hyphens. */
-export function normaliseName(name: string): string {
-  return withoutNotes(name)
+/** A name in lower case, with no accents. */
+export function foldLetters(name: string): string {
+  return name
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
-    .replace(/[øæđłß’]/g, (character) => PLAIN[character]!)
+    .replace(/[øæđłß’]/g, (character) => PLAIN[character]!);
+}
+
+/** What two spellings of one name have in common: no notes, case, accents or hyphens. */
+export function normaliseName(name: string): string {
+  return foldLetters(withoutNotes(name))
     .replace(/[\s\p{Pd}]+/gu, " ")
     .trim();
 }

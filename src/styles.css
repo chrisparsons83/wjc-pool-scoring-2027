@@ -320,6 +320,29 @@ h2 {
   padding: 0 0.5rem;
 }
 
+/* Set widths, so the figures line up from one of a Manager's Rosters to the next. */
+.roster-section .leaderboard > * > tr > .number {
+  width: 3.5rem;
+}
+
+.roster-section .leaderboard > * > tr > .name {
+  width: 100%;
+}
+
+.roster-section h2 a {
+  color: inherit;
+}
+
+.also-in {
+  margin: 0;
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.also-in a {
+  color: inherit;
+}
+
 .picks {
   font-size: 0.9rem;
 }

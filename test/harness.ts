@@ -67,6 +67,7 @@ export function createHarness(): Harness {
     db: openDatabase(":memory:"),
     now: () => new Date(now),
     playerOverrides: [],
+    managerLinks: [],
     fetch: async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       requests.push(url);

@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from "react";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
-import { poolName, poolPath } from "./pool.ts";
+import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
 type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
 
@@ -12,6 +12,9 @@ export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
   return rows.some((row) => row.left !== null);
 }
 
+const TODAY: Figure = { key: "today", heading: "Today" };
+const LEFT: Figure = { key: "left", heading: "Left" };
+
 /** The figures that scroll sideways between Manager and Total. */
 function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
   const stats: Figure[] = [
@@ -20,10 +23,9 @@ function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
     { key: "wins", heading: "W" },
     { key: "shutouts", heading: "SO" },
   ];
-  const today: Figure = { key: "today", heading: "Today" };
-  const left: Figure[] = showLeft ? [{ key: "left", heading: "Left" }] : [];
+  const left: Figure[] = showLeft ? [LEFT] : [];
   // A ranking across Pools has Left ahead of Today, as the overview does.
-  return showPool ? [...stats, ...left, today] : [...stats, today, ...left];
+  return showPool ? [...stats, ...left, TODAY] : [...stats, TODAY, ...left];
 }
 
 /**
@@ -32,37 +34,9 @@ function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
  */
 export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]; showPool?: boolean }) {
   const showLeft = showsLeft(rows);
-  const figures = figuresShown(showPool, showLeft);
   return (
     <>
-      <div className="scroller">
-        <table className="leaderboard">
-          <thead>
-            <tr>
-              <th scope="col" className="rank">
-                Rank
-              </th>
-              <th scope="col" className="name">
-                Manager
-              </th>
-              {showPool && <th scope="col">Pool</th>}
-              {figures.map(({ key, heading }) => (
-                <th key={key} scope="col" className="number">
-                  {heading}
-                </th>
-              ))}
-              <th scope="col" className="number total">
-                Total
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <ManagerRow key={`${row.pool} ${row.handle}`} row={row} showPool={showPool} figures={figures} />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <RankedTable rows={rows} showPool={showPool} figures={figuresShown(showPool, showLeft)} showAlsoIn />
       <p className="legend">
         G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
       </p>
@@ -70,7 +44,66 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
   );
 }
 
-function ManagerRow({ row, showPool, figures }: { row: LeaderboardRow; showPool: boolean; figures: Figure[] }) {
+/**
+ * One Roster's standing in its Pool without the breakdown by stat, expanding to its Picks. It's for
+ * the Manager's own page.
+ */
+export function RosterStanding({ row }: { row: LeaderboardRow }) {
+  const figures: Figure[] = [...(showsLeft([row]) ? [LEFT] : []), TODAY];
+  return <RankedTable rows={[row]} figures={figures} />;
+}
+
+interface TableProps {
+  rows: LeaderboardRow[];
+  figures: Figure[];
+  showPool?: boolean;
+  /** Has each drill-in point to the Manager's page, if they're in another Pool too. */
+  showAlsoIn?: boolean;
+}
+
+function RankedTable({ rows, figures, showPool = false, showAlsoIn = false }: TableProps) {
+  return (
+    <div className="scroller">
+      <table className="leaderboard">
+        <thead>
+          <tr>
+            <th scope="col" className="rank">
+              Rank
+            </th>
+            <th scope="col" className="name">
+              Manager
+            </th>
+            {showPool && <th scope="col">Pool</th>}
+            {figures.map(({ key, heading }) => (
+              <th key={key} scope="col" className="number">
+                {heading}
+              </th>
+            ))}
+            <th scope="col" className="number total">
+              Total
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <ManagerRow
+              key={rosterKey(row)}
+              row={row}
+              showPool={showPool}
+              figures={figures}
+              showAlsoIn={showAlsoIn}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type RowProps = { row: LeaderboardRow; showPool: boolean; figures: Figure[]; showAlsoIn: boolean };
+
+function ManagerRow({ row, showPool, figures, showAlsoIn }: RowProps) {
+  const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
 
@@ -110,6 +143,11 @@ function ManagerRow({ row, showPool, figures }: { row: LeaderboardRow; showPool:
           {/* Stays in view while the columns around it scroll sideways. */}
           <div className="drill-in-panel">
             <Roster picks={row.roster} />
+            {alsoIn && (
+              <p className="also-in">
+                <a href={managerPath(alsoIn.slug)}>Also in {alsoIn.pools.map(poolName).join(" and ")} →</a>
+              </p>
+            )}
           </div>
         </td>
       </tr>
