@@ -9,3 +9,6 @@ export interface Edge {
   /** The entries of the checked-in override file, player-overrides.json. */
   playerOverrides: PlayerOverride[];
 }
+
+/** What a sync needs. Players are matched when a page is read, so no sync needs the overrides. */
+export type SyncEdge = Pick<Edge, "db" | "fetch" | "now">;

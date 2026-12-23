@@ -44,5 +44,7 @@ export async function syncSheets({ db, fetch }: Pick<Edge, "db" | "fetch">): Pro
       return pickChanges(pool, stored.filter((pick) => pick.pool === pool), sheet);
     });
     return { changes, conflicts };
-  });
+    // The poller and the sync-sheets command can both be writing. Taking the write lock before
+    // reading what's stored makes the second one wait, where it would otherwise fail.
+  }, { behavior: "immediate" });
 }

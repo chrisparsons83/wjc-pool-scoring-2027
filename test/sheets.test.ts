@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
+import type { Log } from "../src/log.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
+import { runSheetSync } from "../src/sheets/run-sheet-sync.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { createHarness, editSheetRow, fixture } from "./harness.ts";
@@ -245,4 +247,56 @@ test.each([
   await expect(syncSheets(edge)).rejects.toThrow(/Pool B/);
   expect(getPoolLeaderboard(edge, "a")).toEqual(before);
   expect(getPoolLeaderboard(edge, "b").rows).toHaveLength(8);
+});
+
+/** A log that keeps what it's told. */
+function logTo(lines: string[]): Log {
+  return { log: (line) => void lines.push(String(line)), error: () => {} };
+}
+
+test("the sync-sheets command replaces the Picks and prints what changed", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  const lines: string[] = [];
+  const print = () => runSheetSync(edge, logTo(lines));
+
+  let sheet = fixture("sheets/e.csv");
+  sheet = editSheetRow(sheet, "Ethan Wyttenbach", { handle: "", draftPick: "", drafted: "No" });
+  sheet = editSheetRow(sheet, "Ryan Lin", { handle: "tooslow", draftPick: "5", drafted: "Yes" });
+  edge.serveSheet("e", sheet);
+  // Long after the first puck drop, when the poller no longer reads the sheets.
+  edge.setNow("2027-01-02T12:00:00Z");
+  await print();
+
+  expect(lines).toEqual([
+    "Pool E pick 4 removed: cyperone, Ethan Wyttenbach (F, USA)",
+    "Pool E pick 5 added: tooslow, Ryan Lin (D, Canada)",
+  ]);
+  const drafted = getPoolLeaderboard(edge, "e").rows.flatMap((row) => row.roster.map((pick) => pick.draftPick));
+  expect(drafted).toContain(5);
+  expect(drafted).not.toContain(4);
+
+  lines.length = 0;
+  await print();
+  expect(lines).toEqual(["No Picks changed."]);
+});
+
+test("the change log says what each changed Pick was and is, and names every conflict", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  const lines: string[] = [];
+
+  let sheet = fixture("sheets/a.csv");
+  sheet = editSheetRow(sheet, "Carson Carels", { handle: "", draftPick: "", drafted: "No" });
+  sheet = editSheetRow(sheet, "Brek Liske", { handle: "duck", draftPick: "34", drafted: "Yes" });
+  edge.serveSheet("a", sheet);
+  await runSheetSync(edge, logTo(lines));
+  edge.serveSheet("a", editSheetRow(sheet, "Carson Carels", { handle: "sprx", draftPick: "34", drafted: "Yes" }));
+  await runSheetSync(edge, logTo(lines));
+
+  expect(lines).toEqual([
+    "Pool A pick 34 replaced: duck, Carson Carels (D, Canada) -> duck, Brek Liske (D, Canada)",
+    "Pool A pick 34 removed: duck, Brek Liske (D, Canada)",
+    "Conflict on Pool A pick 34, scored for nobody until the sheet is fixed: sprx, Carson Carels (D, Canada); duck, Brek Liske (D, Canada)",
+  ]);
 });
