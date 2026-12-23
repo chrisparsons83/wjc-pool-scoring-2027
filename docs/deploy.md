@@ -49,7 +49,7 @@ Once, before the first deploy.
   `fantasyoth.com`, so if it isn't on Full (strict) already, check the others have valid
   certificates before changing it. If the site redirects to itself, SSL/TLS is still on Flexible.
 
-- [ ] **4. Add the CI secrets** under Settings → Secrets and variables → Actions.
+- [x] **4. Add the CI secrets** under Settings → Secrets and variables → Actions.
 
   | Secret | Value |
   |---|---|
@@ -63,7 +63,7 @@ Once, before the first deploy.
   The app itself has no secrets. The hostname defaults to `wjc.fantasyoth.com`; an `APP_HOST`
   Actions variable overrides it.
 
-- [ ] **5. Let Cloudflare cache the pages.** It doesn't cache HTML by default, so without this every
+- [x] **5. Let Cloudflare cache the pages.** It doesn't cache HTML by default, so without this every
   view reaches the box. Under Caching → Cache Rules, create a rule:
 
   - When: hostname equals `wjc.fantasyoth.com` **and** URI path does not start with `/assets/`
