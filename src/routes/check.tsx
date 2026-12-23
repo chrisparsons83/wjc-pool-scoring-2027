@@ -1,0 +1,19 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { getCheckPage } from "../checks/check-page.ts";
+import { CheckPageView } from "../checks/check-page-view.tsx";
+import { siteDatabase } from "../db/site-database.ts";
+import playerOverrides from "../matching/player-overrides.json";
+
+/** Unlisted: no page links here. It's for the organiser, and is kept out of search engines. */
+const loadCheckPage = createServerFn({ method: "GET" }).handler(() =>
+  getCheckPage({ db: siteDatabase(), playerOverrides }),
+);
+
+export const Route = createFileRoute("/check")({
+  loader: () => loadCheckPage(),
+  head: () => ({
+    meta: [{ title: "Check · WJC 2027" }, { name: "robots", content: "noindex" }],
+  }),
+  component: () => <CheckPageView page={Route.useLoaderData()} />,
+});

@@ -9,8 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as CheckRouteImport } from './routes/check'
 import { Route as PoolPoolRouteImport } from './routes/pool.$pool'
 
+const CheckRoute = CheckRouteImport.update({
+  id: '/check',
+  path: '/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PoolPoolRoute = PoolPoolRouteImport.update({
   id: '/pool/$pool',
   path: '/pool/$pool',
@@ -18,29 +24,40 @@ const PoolPoolRoute = PoolPoolRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
 }
 export interface FileRoutesByTo {
+  '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/pool/$pool'
+  fullPaths: '/check' | '/pool/$pool'
   fileRoutesByTo: FileRoutesByTo
-  to: '/pool/$pool'
-  id: '__root__' | '/pool/$pool'
+  to: '/check' | '/pool/$pool'
+  id: '__root__' | '/check' | '/pool/$pool'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  CheckRoute: typeof CheckRoute
   PoolPoolRoute: typeof PoolPoolRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/check': {
+      id: '/check'
+      path: '/check'
+      fullPath: '/check'
+      preLoaderRoute: typeof CheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pool/$pool': {
       id: '/pool/$pool'
       path: '/pool/$pool'
@@ -52,6 +69,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  CheckRoute: CheckRoute,
   PoolPoolRoute: PoolPoolRoute,
 }
 export const routeTree = rootRouteImport

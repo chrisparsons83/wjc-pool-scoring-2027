@@ -27,6 +27,17 @@ export const picks = sqliteTable(
   (table) => [primaryKey({ columns: [table.pool, table.draftPick] })],
 );
 
+/** Each drafted row that claims a Draft Pick another drafted row also claims. Every sync replaces them all. */
+export const pickConflicts = sqliteTable("pick_conflicts", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  pool: text({ enum: POOLS }).notNull(),
+  draftPick: integer("draft_pick").notNull(),
+  handle: text().notNull(),
+  player: text().notNull(),
+  pos: text({ enum: POSITIONS }).notNull(),
+  country: text().notNull(),
+});
+
 /** The tournament's Games, as IIHF last had them. */
 export const games = sqliteTable("games", {
   number: integer().primaryKey(),

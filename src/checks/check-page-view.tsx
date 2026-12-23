@@ -1,0 +1,88 @@
+import type { CheckPage, ConflictView, UnmatchedView } from "./check-page.ts";
+
+export function CheckPageView({ page }: { page: CheckPage }) {
+  return (
+    <main>
+      <h1>Check</h1>
+
+      <h2>Unmatched Picks</h2>
+      {page.unmatched.length === 0 ? (
+        <p>Every drafted Pick is matched.</p>
+      ) : (
+        <table className="check">
+          <thead>
+            <tr>
+              <th scope="col">Pool</th>
+              <th scope="col">Draft Pick</th>
+              <th scope="col">Manager</th>
+              <th scope="col">Player</th>
+              <th scope="col">Pos</th>
+              <th scope="col">Country</th>
+              <th scope="col">Suggestions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {page.unmatched.map((pick) => (
+              <UnmatchedRow key={`${pick.pool}-${pick.draftPick}`} pick={pick} />
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>Conflicts</h2>
+      {page.conflicts.length === 0 ? (
+        <p>No Draft Pick is claimed twice.</p>
+      ) : (
+        <>
+          <p>Nothing is scored for these until the sheet is fixed.</p>
+          {page.conflicts.map((conflict) => (
+            <ConflictBlock key={`${conflict.pool}-${conflict.draftPick}`} conflict={conflict} />
+          ))}
+        </>
+      )}
+    </main>
+  );
+}
+
+function UnmatchedRow({ pick }: { pick: UnmatchedView }) {
+  return (
+    <tr>
+      <td>{pick.pool.toUpperCase()}</td>
+      <td>{pick.draftPick}</td>
+      <td>{pick.handle}</td>
+      <td>{pick.player}</td>
+      <td>{pick.pos}</td>
+      <td>{pick.country}</td>
+      <td>
+        {pick.suggestions.length === 0 ? (
+          "None close enough"
+        ) : (
+          <ul>
+            {pick.suggestions.map((suggestion) => (
+              <li key={suggestion.playerId}>
+                <code>{JSON.stringify(suggestion.override)}</code> ({suggestion.name})
+              </li>
+            ))}
+          </ul>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function ConflictBlock({ conflict }: { conflict: ConflictView }) {
+  return (
+    <section>
+      <h3>
+        Pool {conflict.pool.toUpperCase()}, Draft Pick {conflict.draftPick}
+      </h3>
+      <ul>
+        {conflict.claims.map((claim, index) => (
+          <li key={index}>
+            {claim.handle}: {claim.player} ({claim.pos}, {claim.country})
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

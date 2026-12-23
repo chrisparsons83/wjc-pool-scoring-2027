@@ -1,4 +1,4 @@
-import { picks, poolHandles } from "../db/schema.ts";
+import { pickConflicts, picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { POOLS, type Pool } from "../pools/pool.ts";
 import { details, type PickChange, type PickDetails, pickChanges } from "./pick-changes.ts";
@@ -31,9 +31,13 @@ export async function syncSheets({ db, fetch }: Pick<Edge, "db" | "fetch">): Pro
     const stored = tx.select().from(picks).all();
     tx.delete(picks).run();
     tx.delete(poolHandles).run();
+    tx.delete(pickConflicts).run();
     const changes = sheets.flatMap(({ pool, sheet }) => {
       for (const handle of sheet.handles) tx.insert(poolHandles).values({ pool, handle }).run();
       for (const pick of sheet.picks) tx.insert(picks).values({ pool, ...pick }).run();
+      for (const { claims } of sheet.conflicts) {
+        for (const claim of claims) tx.insert(pickConflicts).values({ pool, ...claim }).run();
+      }
       return pickChanges(pool, stored.filter((pick) => pick.pool === pool), sheet);
     });
     return { changes, conflicts };
