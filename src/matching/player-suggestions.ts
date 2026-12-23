@@ -27,7 +27,7 @@ export function suggestPlayers(candidates: MatchCandidate[], pick: MatchablePick
         editDistance(sheetName, normaliseName(fullName)),
         editDistance(sheetName, normaliseName(candidate.familyName)),
       );
-      return distance <= closeness(sheetName) ? [{ distance, candidate, fullName }] : [];
+      return distance <= maxEdits(sheetName) ? [{ distance, candidate, fullName }] : [];
     })
     .sort((a, b) => a.distance - b.distance || a.fullName.localeCompare(b.fullName))
     .slice(0, MAX_SUGGESTIONS)
@@ -38,8 +38,8 @@ export function suggestPlayers(candidates: MatchCandidate[], pick: MatchablePick
     }));
 }
 
-/** A name of about four letters per edit allowed, and always at least one. */
-function closeness(name: string): number {
+/** About one edit for every four letters of the name, and always at least one. */
+function maxEdits(name: string): number {
   return Math.max(1, Math.floor(name.length / 4));
 }
 

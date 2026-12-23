@@ -32,6 +32,9 @@ _Avoid_: Team, lineup
 One of a manager's draft selections in a pool, identified by its overall draft number. A roster is the manager's picks.
 _Avoid_: Slot, selection
 
+**Conflict**:
+Two or more drafted rows in a sheet claiming one pick. None of them is scored until the sheet is fixed.
+
 **Replacement**:
 A pick changed to a different player before the first game. It keeps its draft number.
 _Avoid_: Swap, substitution

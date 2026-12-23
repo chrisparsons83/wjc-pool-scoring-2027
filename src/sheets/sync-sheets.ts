@@ -4,7 +4,10 @@ import { POOLS, type Pool } from "../pools/pool.ts";
 import { details, type PickChange, type PickDetails, pickChanges } from "./pick-changes.ts";
 import { readSheet } from "./sheet-reader.ts";
 
-/** Several drafted rows claiming one Draft Pick. None is stored: a person has to fix the sheet. */
+/**
+ * Several drafted rows claiming one Draft Pick. None is stored as the Pick: a person has to fix the
+ * sheet. The claims are kept for the check page.
+ */
 export interface PickConflict {
   pool: Pool;
   draftPick: number;
@@ -16,7 +19,7 @@ export interface SyncSheetsResult {
   conflicts: PickConflict[];
 }
 
-/** Reads all five sheets and replaces every stored Handle and Pick with what they say now. */
+/** Reads all five sheets and replaces every stored Handle, Pick and conflict with what they say now. */
 export async function syncSheets({ db, fetch }: Pick<Edge, "db" | "fetch">): Promise<SyncSheetsResult> {
   // Every sheet is read before anything is written, so a failed read changes nothing stored.
   const sheets = await Promise.all(

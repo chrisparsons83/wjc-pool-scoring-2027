@@ -1,4 +1,5 @@
-import type { CheckPage, ConflictView, UnmatchedView } from "./check-page.ts";
+import type { PickConflict } from "../sheets/sync-sheets.ts";
+import type { CheckPage, UnmatchedView } from "./check-page.ts";
 
 export function CheckPageView({ page }: { page: CheckPage }) {
   return (
@@ -9,24 +10,30 @@ export function CheckPageView({ page }: { page: CheckPage }) {
       {page.unmatched.length === 0 ? (
         <p>Every drafted Pick is matched.</p>
       ) : (
-        <table className="check">
-          <thead>
-            <tr>
-              <th scope="col">Pool</th>
-              <th scope="col">Draft Pick</th>
-              <th scope="col">Manager</th>
-              <th scope="col">Player</th>
-              <th scope="col">Pos</th>
-              <th scope="col">Country</th>
-              <th scope="col">Suggestions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.unmatched.map((pick) => (
-              <UnmatchedRow key={`${pick.pool}-${pick.draftPick}`} pick={pick} />
-            ))}
-          </tbody>
-        </table>
+        <>
+          <p>
+            Paste each entry you've confirmed into the array in <code>src/matching/player-overrides.json</code>, with a
+            comma between entries. It applies from the next deploy.
+          </p>
+          <table className="check">
+            <thead>
+              <tr>
+                <th scope="col">Pool</th>
+                <th scope="col">Draft Pick</th>
+                <th scope="col">Manager</th>
+                <th scope="col">Player</th>
+                <th scope="col">Pos</th>
+                <th scope="col">Country</th>
+                <th scope="col">Suggestions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.unmatched.map((pick) => (
+                <UnmatchedRow key={`${pick.pool}-${pick.draftPick}`} pick={pick} />
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
 
       <h2>Conflicts</h2>
@@ -75,7 +82,7 @@ function UnmatchedRow({ pick }: { pick: UnmatchedView }) {
   );
 }
 
-function ConflictBlock({ conflict }: { conflict: ConflictView }) {
+function ConflictBlock({ conflict }: { conflict: PickConflict }) {
   return (
     <section>
       <h3>
