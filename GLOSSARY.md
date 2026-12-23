@@ -56,6 +56,21 @@ _Avoid_: Match
 The part of the tournament a game belongs to: Group A, Group B, Relegation game, Quarterfinal, Semifinal, Bronze medal game, Gold medal game.
 _Avoid_: Round, phase
 
+**Shutout**:
+A country allowing no goals in a game's regulation and overtime, even if its goalies split the game. A shootout goal doesn't break it.
+_Avoid_: Clean sheet
+
+**Total**:
+The points a pick or a roster has scored: one for each goal, assist, win and shutout.
+_Avoid_: Score (a game has a score)
+
+**Today**:
+The part of a total from games on the current tournament day, which is a day in Mountain Time.
+
+**Unmatched**:
+A pick with no IIHF player found for it. It scores 0 until one is.
+_Avoid_: Missing
+
 **Eliminated**:
 A country with no more games to play. A pick is eliminated when its country is.
 _Avoid_: Out, dead, knocked out

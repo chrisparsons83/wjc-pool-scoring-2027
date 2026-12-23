@@ -10,7 +10,7 @@ export type PickMatch =
 
 /** One Player's points in one Game. Shootout goals are never in here. */
 export interface PlayerStatLine {
-  game: number;
+  gameNumber: number;
   playerId: string;
   goals: number;
   assists: number;
@@ -18,7 +18,7 @@ export interface PlayerStatLine {
 
 /** One Country's Goaltending result in one Game. */
 export interface GoaltendingStatLine {
-  game: number;
+  gameNumber: number;
   country: string;
   win: boolean;
   shutout: boolean;
@@ -31,7 +31,7 @@ export interface FinalSide {
 }
 
 export interface FinalResult {
-  game: number;
+  gameNumber: number;
   home: FinalSide;
   guest: FinalSide;
   shootout: boolean;
@@ -42,11 +42,11 @@ export interface FinalResult {
  * in net: no goals allowed in regulation or overtime, so a 0–0 Game decided by a shootout is a
  * shutout for both.
  */
-export function goaltendingLines({ game, home, guest, shootout }: FinalResult): GoaltendingStatLine[] {
+export function toGoaltendingLines({ gameNumber, home, guest, shootout }: FinalResult): GoaltendingStatLine[] {
   const line = (side: FinalSide, opponent: FinalSide): GoaltendingStatLine => {
     const shootoutGoal = shootout && opponent.goals > side.goals ? 1 : 0;
     return {
-      game,
+      gameNumber,
       country: side.country,
       win: side.goals > opponent.goals,
       shutout: opponent.goals - shootoutGoal === 0,
@@ -121,7 +121,7 @@ function gameNumbers(games: Game[], wanted: (game: Game) => boolean): Set<number
 }
 
 /** What one stat line is worth to a Pick. */
-type LinePoints = { game: number } & Partial<Pick<Tally, "goals" | "assists" | "wins" | "shutouts">>;
+type LinePoints = { gameNumber: number } & Partial<Pick<Tally, "goals" | "assists" | "wins" | "shutouts">>;
 
 function linePoints(
   match: PickMatch,
@@ -132,12 +132,12 @@ function linePoints(
     case "player":
       return playerLines
         .filter((line) => line.playerId === match.playerId)
-        .map(({ game, goals, assists }) => ({ game, goals, assists }));
+        .map(({ gameNumber, goals, assists }) => ({ gameNumber, goals, assists }));
     case "goaltending":
       // A win or shutout is only known from a Game's final result.
       return goaltendingLines
-        .filter((line) => line.country === match.country && completed.has(line.game))
-        .map(({ game, win, shutout }) => ({ game, wins: Number(win), shutouts: Number(shutout) }));
+        .filter((line) => line.country === match.country && completed.has(line.gameNumber))
+        .map(({ gameNumber, win, shutout }) => ({ gameNumber, wins: Number(win), shutouts: Number(shutout) }));
     case "unmatched":
       return [];
   }
@@ -145,9 +145,9 @@ function linePoints(
 
 function tally(lines: LinePoints[], todays: Set<number>): Tally {
   return sum(
-    lines.map(({ game, goals = 0, assists = 0, wins = 0, shutouts = 0 }) => {
+    lines.map(({ gameNumber, goals = 0, assists = 0, wins = 0, shutouts = 0 }) => {
       const total = goals + assists + wins + shutouts;
-      return { goals, assists, wins, shutouts, today: todays.has(game) ? total : 0, total };
+      return { goals, assists, wins, shutouts, today: todays.has(gameNumber) ? total : 0, total };
     }),
   );
 }

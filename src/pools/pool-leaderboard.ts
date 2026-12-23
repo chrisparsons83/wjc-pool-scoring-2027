@@ -44,11 +44,11 @@ export function getPoolLeaderboard({ db, now }: Pick<Edge, "db" | "now">, pool: 
   // No Games or stat lines are stored yet, so every Manager is level on 0.
   const facts: ScoringFacts = { games: [], playerLines: [], goaltendingLines: [], now: now() };
 
-  const rows = rankRosters(rosters, facts).map(({ rank, handle, total, picks }) => ({
+  const rows = rankRosters(rosters, facts).map(({ rank, handle, total, picks: scoredPicks }) => ({
     rank,
     handle,
     total,
-    roster: picks.map(({ pick }) => pick),
+    roster: scoredPicks.map(({ pick }) => pick),
   }));
   return { pool, rows };
 }
