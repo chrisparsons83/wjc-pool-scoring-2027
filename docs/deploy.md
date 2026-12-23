@@ -44,7 +44,7 @@ Once, before the first deploy.
   Then run `docker compose up -d` in `~/traefik`. This recreates Traefik, so every site on the box
   is down for a few seconds.
 
-- [ ] **3. Create the DNS record.** An `A` record for `wjc` pointing at the box, **Proxied** from the
+- [x] **3. Create the DNS record.** An `A` record for `wjc` pointing at the box, **Proxied** from the
   start, with the zone on **Full (strict)**. The zone setting covers every proxied host on
   `fantasyoth.com`, so if it isn't on Full (strict) already, check the others have valid
   certificates before changing it. If the site redirects to itself, SSL/TLS is still on Flexible.
