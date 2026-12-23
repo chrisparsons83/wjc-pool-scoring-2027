@@ -101,6 +101,29 @@ test("one Pool's sheet that can't be read is logged and doesn't hold up another'
   expect(getPoolLeaderboard(edge, "e").rows).toHaveLength(10);
 });
 
+test("a conflict is logged when it's first read and when it changes, not on every read", async () => {
+  const lines: string[] = [];
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  const poller = createPoller(edge, { log: (line) => void lines.push(String(line)), error: () => {} });
+  const conflictsAt = async (time: string) => {
+    lines.length = 0;
+    await fetchesAt({ edge, poller }, `2026-12-24T${time}Z`);
+    return lines.filter((line) => line.startsWith("Conflict"));
+  };
+  const claimed = editSheetRow(fixture("sheets/a.csv"), "Brek Liske", { handle: "duck", draftPick: "34", drafted: "Yes" });
+  edge.serveSheet("a", claimed);
+
+  expect(await conflictsAt("00:00:00")).toEqual([expect.stringContaining("Pool A pick 34")]);
+  expect(await conflictsAt("00:01:00")).toEqual([]);
+  edge.serveSheet("a", editSheetRow(claimed, "Brek Liske", { handle: "sprx" }));
+  expect(await conflictsAt("00:02:00")).toEqual([expect.stringContaining("sprx, Brek Liske")]);
+  edge.serveSheet("a", fixture("sheets/a.csv"));
+  expect(await conflictsAt("00:03:00")).toEqual([]);
+  edge.serveSheet("a", claimed);
+  expect(await conflictsAt("00:18:00")).toHaveLength(1);
+});
+
 const isSheet = (url: string) => SHEETS.includes(url);
 
 test("the sheets are read right up to the first puck drop and never after", async () => {

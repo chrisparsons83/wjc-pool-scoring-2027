@@ -8,7 +8,7 @@ import type { Log } from "../log.ts";
 import { isDraftLive } from "../pools/live-draft.ts";
 import { type Pool, POOLS } from "../pools/pool.ts";
 import { logSheetSync } from "../sheets/run-sheet-sync.ts";
-import { syncSheets } from "../sheets/sync-sheets.ts";
+import { syncSheets, type SyncSheetsResult } from "../sheets/sync-sheets.ts";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -33,6 +33,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   const scheduleDue = every(HOUR_MS);
   const playersDue = every(HOUR_MS);
   const sheetReads = new Map<Pool, number>();
+  /** Each Pool's conflicts as last logged. */
+  const loggedConflicts = new Map<Pool, string>();
   const refetchTries = new Map<number, (now: number) => boolean>();
 
   /**
@@ -50,6 +52,14 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
     if (!hasPassed(interval, sheetReads.get(pool), now)) return false;
     sheetReads.set(pool, now);
     return true;
+  }
+
+  /** A conflict keeps its draft live, so logging it on every read would repeat it every minute. */
+  function logChanges(pool: Pool, { changes, conflicts }: SyncSheetsResult): void {
+    const found = JSON.stringify(conflicts);
+    const isLogged = found === loggedConflicts.get(pool);
+    loggedConflicts.set(pool, found);
+    logSheetSync({ changes, conflicts: isLogged ? [] : conflicts }, log);
   }
 
   /** A failed read changes nothing stored, so it's only logged, and tried again when next due. */
@@ -94,7 +104,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
         // A Pool at a time, so one that can't be read doesn't hold back the others.
         const due = POOLS.filter((pool) => sheetDue(pool, now));
         await Promise.all(
-          due.map((pool) => attempt(async () => logSheetSync(await syncSheets(edge, [pool]), log))),
+          due.map((pool) => attempt(async () => logChanges(pool, await syncSheets(edge, [pool])))),
         );
       }
       if (!askIihf) return;

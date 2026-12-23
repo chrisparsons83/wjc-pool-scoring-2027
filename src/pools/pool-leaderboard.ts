@@ -35,6 +35,10 @@ export interface RosterPick extends ListedPick {
   eliminated: boolean;
 }
 
+export function toRosterPick(pick: ScoredPick & { eliminated: boolean }): RosterPick {
+  return { ...toListedPick(pick), eliminated: pick.eliminated };
+}
+
 /** What every standings page says about how current it is. */
 export interface Freshness {
   /** The last successful IIHF fetch. Null before the first. */
@@ -100,7 +104,7 @@ export function readStandings({ db, now, playerOverrides, managerLinks }: Standi
         alsoIn: alsoIn(pool, handle),
         roster: scoredPicks
           .sort(byPosThenPoints)
-          .map((pick) => ({ ...toListedPick(pick), eliminated: pick.eliminated })),
+          .map(toRosterPick),
       }),
     );
   };

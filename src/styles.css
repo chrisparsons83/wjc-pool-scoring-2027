@@ -699,7 +699,7 @@ td {
   background: var(--goaltending);
 }
 
-.draft-board .unfilled {
+.draft-board .outlined {
   border-color: var(--line);
 }
 

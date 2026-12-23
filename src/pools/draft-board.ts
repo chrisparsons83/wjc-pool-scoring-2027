@@ -6,9 +6,8 @@ import { getLastFetch } from "../iihf/last-fetch.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { snakeRounds } from "./draft-order.ts";
-import { toListedPick } from "./listed-pick.ts";
 import { isDraftLive } from "./live-draft.ts";
-import type { RosterPick } from "./pool-leaderboard.ts";
+import { type RosterPick, toRosterPick } from "./pool-leaderboard.ts";
 import type { Pool } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
@@ -75,7 +74,7 @@ export function getDraftBoard(edge: Pick<Edge, "db" | "now" | "playerOverrides">
     return {
       kind: "pick",
       draftPick,
-      pick: { ...toListedPick(pick), eliminated: pick.eliminated },
+      pick: toRosterPick(pick),
       pickedBy: handle === managers[column] ? null : handle,
     };
   };

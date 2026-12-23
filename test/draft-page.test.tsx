@@ -69,11 +69,11 @@ test("undrafted, conflicting, Eliminated and out-of-turn Picks each say so", asy
 
   const html = render(edge, "a");
 
-  expect(cell(html, "1.03")).toEqual({ tag: '<td class="unfilled">', text: "1.03" });
-  expect(cell(html, "5.02")).toEqual({ tag: '<td class="unfilled">', text: "5.02 claimed twice" });
+  expect(cell(html, "1.03")).toEqual({ tag: '<td class="outlined">', text: "1.03" });
+  expect(cell(html, "5.02")).toEqual({ tag: '<td class="outlined">', text: "5.02 claimed twice" });
   expect(cell(html, "1.02").text).toMatch(/^1\.02 Landon DuPont picked by sprx CAN /);
   expect(cell(html, "8.07")).toEqual({
-    tag: '<td class="unfilled eliminated">',
+    tag: '<td class="outlined eliminated">',
     text: "8.07 Out Team G Germany GER Germany G 0 points",
   });
 });

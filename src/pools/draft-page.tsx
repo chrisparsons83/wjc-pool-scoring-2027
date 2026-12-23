@@ -57,8 +57,8 @@ function Cell({ pool, cell }: { pool: Pool; cell: DraftCell }) {
   const number = <span className="pick-number">{pickNumber(pool, cell.draftPick)}</span>;
   if (cell.kind !== "pick") {
     return (
-      <td className="unfilled">
-        {number}
+      <td className="outlined">
+        <span className="cell-head">{number}</span>
         {cell.kind === "conflict" && <span className="claimed">claimed twice</span>}
       </td>
     );
@@ -66,7 +66,7 @@ function Cell({ pool, cell }: { pool: Pool; cell: DraftCell }) {
 
   const { pick, pickedBy } = cell;
   return (
-    <td className={pick.eliminated ? "unfilled eliminated" : `pos-${pick.pos}`}>
+    <td className={pick.eliminated ? "outlined eliminated" : `pos-${pick.pos}`}>
       <span className="cell-head">
         {number}
         {pick.eliminated && <span className="eliminated-tag">Out</span>}

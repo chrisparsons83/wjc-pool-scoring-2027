@@ -1,8 +1,8 @@
-import { FORMAT_POOLS, type Pool } from "./pool.ts";
+import { FORMAT_POOLS, FORMAT_SIZES, type Pool, POOL_FORMATS } from "./pool.ts";
 
 /** How many Managers a Pool's format has, which is also how many Draft rounds. */
 export function draftSize(pool: Pool): number {
-  return FORMAT_POOLS["8x8"].includes(pool) ? 8 : 10;
+  return FORMAT_SIZES[POOL_FORMATS.find((format) => FORMAT_POOLS[format].includes(pool))!];
 }
 
 /**
