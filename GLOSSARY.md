@@ -95,9 +95,17 @@ The standings of every roster in one pool format, ranked together.
 **Left**:
 How many of a roster's picks aren't eliminated. It has no bearing on standings.
 
+**Squad**:
+The players IIHF lists for a country in the tournament. IIHF publishes each country's separately, shortly before the first game.
+_Avoid_: Roster (a manager's picks), team, lineup
+
 **Unmatched**:
-A pick with no IIHF player found for it. It scores 0 until one is.
+A skater pick with no IIHF player found for it, though its country's squad is published. It scores 0 until one is.
 _Avoid_: Missing
+
+**Awaiting squad**:
+A skater pick with no IIHF player found for it because its country's squad isn't published yet. Nothing is wrong with it.
+_Avoid_: Unmatched, pending
 
 **Override**:
 A match the maintainer settles by hand, from a sheet name and country to one IIHF player. It applies whatever the names say.

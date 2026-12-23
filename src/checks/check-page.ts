@@ -1,28 +1,50 @@
 import { iihfPlayers, picks, pickConflicts } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { COUNTRIES } from "../games/country.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
-import { createPickMatcher } from "../matching/player-matcher.ts";
+import { createPickMatcher, publishedSquads } from "../matching/player-matcher.ts";
+import { normaliseName, withoutNotes } from "../matching/player-name.ts";
 import { type PlayerSuggestion, suggestPlayers } from "../matching/player-suggestions.ts";
-import type { Pool } from "../pools/pool.ts";
-import { details, type PickDetails } from "../sheets/pick-changes.ts";
+import type { Pool, Position } from "../pools/pool.ts";
+import { details } from "../sheets/pick-changes.ts";
 import type { PickConflict } from "../sheets/sync-sheets.ts";
 
-/**
- * A drafted Pick with no IIHF Player found for it, or whose override names a Player who isn't on the
- * Country's IIHF roster.
- */
-export interface UnmatchedView extends PickDetails {
+/** One drafted Pick of a listed Player. */
+export interface CheckPick {
   pool: Pool;
   draftPick: number;
-  /** The id the override file gives the Pick, when it isn't on the roster. Null for an unmatched Pick. */
-  offRosterPlayerId: string | null;
+  /** As this Pool's sheet spells it. */
+  handle: string;
+}
+
+/**
+ * A drafted skater for whom something needs doing: no IIHF Player is found in their Country's published
+ * squad, or their override names a Player outside it. One per Country and name, however many Pools
+ * drafted them, as one override settles them all.
+ */
+export interface CheckPlayer {
+  country: string;
+  /** As a sheet spells it, without its notes. */
+  name: string;
+  /** Every position the sheets give them. */
+  positions: Position[];
+  picks: CheckPick[];
+  /** The id the override file gives, when it isn't in the squad. Null for an unmatched Player. */
+  offSquadPlayerId: string | null;
   /** Close, same-Country Players. The maintainer confirms one into the override file; none is applied. */
   suggestions: PlayerSuggestion[];
 }
 
 /** What the maintainer's unlisted check page shows. */
 export interface CheckPage {
-  unmatched: UnmatchedView[];
+  /** The Countries whose squads IIHF hasn't published. */
+  unpublished: string[];
+  /** Whether any Pick is awaiting its squad, and so is neither matched nor listed. */
+  anyAwaiting: boolean;
+  /** Players with a suggestion, or whose override names a Player outside the squad. */
+  checkName: CheckPlayer[];
+  /** Players nobody in the squad has a name like. */
+  probablyCut: CheckPlayer[];
   conflicts: PickConflict[];
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
@@ -32,24 +54,41 @@ export interface CheckPage {
 export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerOverrides">): CheckPage {
   const candidates = db.select().from(iihfPlayers).all();
   const matchPick = createPickMatcher(candidates, playerOverrides);
+  const published = publishedSquads(candidates);
+  const inSquad = new Set(candidates.map(({ id, country }) => `${country}|${id}`));
 
-  const rostered = new Set(candidates.map(({ id, country }) => `${country}|${id}`));
-
-  const unmatched = db
+  const matched = db
     .select()
     .from(picks)
     .all()
-    .flatMap((pick): UnmatchedView[] => {
-      const match = matchPick(pick);
-      if (match.kind === "goaltending") return [];
-      const { pool, draftPick, handle, player, pos, country } = pick;
-      // Only an override can name a Player the roster doesn't list.
-      const offRosterPlayerId =
-        match.kind === "player" && !rostered.has(`${country}|${match.playerId}`) ? match.playerId : null;
-      if (match.kind === "player" && offRosterPlayerId === null) return [];
-      const suggestions = suggestPlayers(candidates, pick);
-      return [{ pool, draftPick, handle, player, pos, country, offRosterPlayerId, suggestions }];
-    });
+    .sort(byPick)
+    .map((pick) => ({ pick, match: matchPick(pick) }));
+
+  const needingAttention = matched.flatMap(({ pick, match }): { pick: typeof pick; offSquadPlayerId: string | null }[] => {
+    if (match.kind === "goaltending" || match.kind === "awaiting") return [];
+    if (match.kind === "unmatched") return [{ pick, offSquadPlayerId: null }];
+    // Only an override can name a Player the squad doesn't list, and until it's published that says nothing.
+    const offSquad = published.has(pick.country) && !inSquad.has(`${pick.country}|${match.playerId}`);
+    return offSquad ? [{ pick, offSquadPlayerId: match.playerId }] : [];
+  });
+
+  const players = [
+    // Grouped as the matcher reads names, so every Pick in a group has the same match.
+    ...Map.groupBy(needingAttention, ({ pick }) => `${pick.country}|${normaliseName(pick.player)}`).values(),
+  ].map((group): CheckPlayer => {
+    const { pick, offSquadPlayerId } = group[0]!;
+    const name = withoutNotes(pick.player);
+    return {
+      country: pick.country,
+      name,
+      positions: [...new Set(group.map(({ pick }) => pick.pos))],
+      picks: group.map(({ pick: { pool, draftPick, handle } }) => ({ pool, draftPick, handle })),
+      offSquadPlayerId,
+      suggestions: suggestPlayers(candidates, { player: name, pos: pick.pos, country: pick.country }),
+    };
+  });
+  players.sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
+  const nameToCheck = (player: CheckPlayer) => player.suggestions.length > 0 || player.offSquadPlayerId !== null;
 
   const rows = db.select().from(pickConflicts).all();
   const conflicts = [...Map.groupBy(rows, (row) => `${row.pool}:${row.draftPick}`).values()].map((claims) => ({
@@ -59,7 +98,10 @@ export function getCheckPage({ db, playerOverrides }: Pick<Edge, "db" | "playerO
   }));
 
   return {
-    unmatched: unmatched.sort(byPick),
+    unpublished: Object.values(COUNTRIES).filter((country) => !published.has(country)),
+    anyAwaiting: matched.some(({ match }) => match.kind === "awaiting"),
+    checkName: players.filter(nameToCheck),
+    probablyCut: players.filter((player) => !nameToCheck(player)),
     conflicts: conflicts.sort(byPick),
     updatedAt: getLastFetch({ db }),
   };

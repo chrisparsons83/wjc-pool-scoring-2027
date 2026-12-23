@@ -282,15 +282,22 @@ test("a schedule older than a Game's own payload doesn't take back its result", 
   expect(goaltending(edge, "Finland")).toEqual({ wins: 1, shutouts: 1, total: 2 });
 });
 
-test("a Country's IIHF Players each have an id, name and position", async () => {
+test("a Country's IIHF Players each have an id, name, position, birth date and club", async () => {
   const edge = createHarness();
   edge.serve(countryPlayersUrl("SWE"), fixture("iihf/country-players.json"));
 
   const { changed } = await readCountryPlayers({ fetch: edge.fetch, etagOf: () => null }, "SWE");
 
   expect(changed?.slice(0, 2)).toEqual([
-    { id: "3137621", familyName: "LIV", givenName: "Herman", pos: "G" },
-    { id: "3137604", familyName: "OHRQVIST", givenName: "Felix", pos: "D" },
+    { id: "3137621", familyName: "LIV", givenName: "Herman", pos: "G", birthDate: "2006-09-02", club: "Orebro HK" },
+    {
+      id: "3137604",
+      familyName: "OHRQVIST",
+      givenName: "Felix",
+      pos: "D",
+      birthDate: "2006-07-24",
+      club: "Linkoping HC",
+    },
   ]);
   expect(changed?.[2]?.pos).toBe("F");
 });

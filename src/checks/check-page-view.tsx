@@ -1,51 +1,50 @@
 import type { PickConflict } from "../sheets/sync-sheets.ts";
-import type { CheckPage, UnmatchedView } from "./check-page.ts";
+import { poolName } from "../pools/pool.ts";
+import type { CheckPage, CheckPlayer } from "./check-page.ts";
 
 export function CheckPageView({ page }: { page: CheckPage }) {
+  const { unpublished, anyAwaiting, checkName, probablyCut, conflicts } = page;
   return (
     <main className="check-page">
       <h1>Check</h1>
 
-      <h2>Unmatched picks</h2>
-      {page.unmatched.length === 0 ? (
-        <p>Every drafted pick is matched.</p>
-      ) : (
+      {unpublished.length > 0 && (
+        <p>
+          IIHF hasn't published the squads of {unpublished.join(", ")}. Their picks are awaiting squad, and aren't
+          listed here until then.
+        </p>
+      )}
+      {!anyAwaiting && checkName.length === 0 && probablyCut.length === 0 && <p>Every drafted pick is matched.</p>}
+
+      {checkName.length > 0 && (
         <>
+          <h2>Check the name</h2>
           <p>
             Paste each entry you've confirmed into the array in <code>src/matching/player-overrides.json</code>, with a
             comma between entries. It applies from the next deploy.
           </p>
-          {/* Takes focus, so a keyboard can scroll the table where it is wider than the screen. */}
-          <div className="scroller" role="region" aria-label="Unmatched picks" tabIndex={0}>
-            <table className="check">
-              <thead>
-                <tr>
-                  <th scope="col">Pool</th>
-                  <th scope="col">Draft pick</th>
-                  <th scope="col">Manager</th>
-                  <th scope="col">Player</th>
-                  <th scope="col">Pos</th>
-                  <th scope="col">Country</th>
-                  <th scope="col">Suggestions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.unmatched.map((pick) => (
-                  <UnmatchedRow key={`${pick.pool}-${pick.draftPick}`} pick={pick} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Players label="Check the name" players={checkName} suggests />
+        </>
+      )}
+
+      {probablyCut.length > 0 && (
+        <>
+          <h2>Probably cut</h2>
+          <p>
+            Nobody in that country's squad has a similar name. The managers may need a replacement before the first
+            game.
+          </p>
+          <Players label="Probably cut" players={probablyCut} />
         </>
       )}
 
       <h2>Conflicts</h2>
-      {page.conflicts.length === 0 ? (
+      {conflicts.length === 0 ? (
         <p>No draft pick is claimed twice.</p>
       ) : (
         <>
           <p>Nothing is scored for these until the sheet is fixed.</p>
-          {page.conflicts.map((conflict) => (
+          {conflicts.map((conflict) => (
             <ConflictBlock key={`${conflict.pool}-${conflict.draftPick}`} conflict={conflict} />
           ))}
         </>
@@ -54,34 +53,66 @@ export function CheckPageView({ page }: { page: CheckPage }) {
   );
 }
 
-function UnmatchedRow({ pick }: { pick: UnmatchedView }) {
+/** One list's table. `suggests` adds the column of suggestions, for the list that has any. */
+function Players({ label, players, suggests = false }: { label: string; players: CheckPlayer[]; suggests?: boolean }) {
   return (
-    <tr>
-      <td>{pick.pool.toUpperCase()}</td>
-      <td>{pick.draftPick}</td>
-      <td>{pick.handle}</td>
-      <td>{pick.player}</td>
-      <td>{pick.pos}</td>
-      <td>{pick.country}</td>
-      <td>
-        {pick.offRosterPlayerId !== null && (
-          <p>
-            Its override names IIHF player {pick.offRosterPlayerId}, who isn't on the {pick.country} roster.
-          </p>
-        )}
-        {pick.suggestions.length === 0 ? (
-          "None close enough"
-        ) : (
-          <ul>
-            {pick.suggestions.map((suggestion) => (
-              <li key={suggestion.playerId}>
-                <code>{JSON.stringify(suggestion.override)}</code> ({suggestion.name})
-              </li>
-            ))}
-          </ul>
-        )}
-      </td>
-    </tr>
+    // Takes focus, so a keyboard can scroll the table where it is wider than the screen.
+    <div className="scroller" role="region" aria-label={label} tabIndex={0}>
+      <table className="check">
+        <thead>
+          <tr>
+            <th scope="col">Player</th>
+            <th scope="col">Pos</th>
+            <th scope="col">Country</th>
+            <th scope="col">Picks</th>
+            {suggests && <th scope="col">Suggestions</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {players.map((player) => (
+            <tr key={`${player.country}|${player.name}`}>
+              <td>{player.name}</td>
+              <td>{player.positions.join(", ")}</td>
+              <td>{player.country}</td>
+              <td>
+                <ul className="check-picks">
+                  {player.picks.map(({ pool, draftPick, handle }) => (
+                    <li key={`${pool}-${draftPick}`}>
+                      {poolName(pool)}, pick {draftPick}, {handle}
+                    </li>
+                  ))}
+                </ul>
+              </td>
+              {suggests && (
+                <td>
+                  <Suggestions player={player} />
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Suggestions({ player: { country, offSquadPlayerId, suggestions } }: { player: CheckPlayer }) {
+  return (
+    <>
+      {offSquadPlayerId !== null && (
+        <p>
+          Its override names IIHF player {offSquadPlayerId}, who isn't in the {country} squad.
+        </p>
+      )}
+      <ul className="suggestions">
+        {suggestions.map(({ playerId, name, birthDate, club, override }) => (
+          <li key={playerId}>
+            <code>{JSON.stringify(override)}</code> (
+            {[name, birthDate && `born ${birthDate}`, club].filter(Boolean).join(", ")})
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

@@ -13,6 +13,7 @@
       "weightKg": 77,
       "shoots": "L",
       "nationality": "SWE",
+      "dateOfBirth": "2006-09-02",
       "club": "Orebro HK",
       "stats": {
         "gamesPlayed": 7,
@@ -43,6 +44,7 @@
       "weightKg": 80,
       "shoots": "L",
       "nationality": "SWE",
+      "dateOfBirth": "2006-07-24",
       "club": "Linkoping HC",
       "stats": {
         "gamesPlayed": 7,
@@ -65,6 +67,7 @@
       "weightKg": 81,
       "shoots": "L",
       "nationality": "SWE",
+      "dateOfBirth": "2006-04-17",
       "club": "Brynas IF",
       "stats": {
         "gamesPlayed": 6,

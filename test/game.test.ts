@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { getPoolGame } from "../src/pools/pool-game.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { createHarness, type Harness, syncWithGame10InPlay } from "./harness.ts";
@@ -94,6 +94,8 @@ test("points outrank position, and Goaltending is one line", async () => {
 
 test("an unmatched Pick is listed under its sheet Country, marked as such", async () => {
   const edge = await game10InPlay();
+  edge.servePlayers("LAT", [{ id: "900", givenName: "Somebody", familyName: "ELSE", position: "F" }]);
+  await syncPlayers(edge);
 
   expect(picksOf(edge).find(({ name }) => name === "Rudolfs Berzkalns")).toMatchObject({
     handle: "barrill",

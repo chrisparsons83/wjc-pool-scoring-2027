@@ -754,6 +754,16 @@ section[id^="day-"] h2[aria-current="date"] {
   list-style: none;
 }
 
+/* A pick to a line, so that a player's picks don't run together. The table scrolls instead. */
+.check .check-picks li {
+  white-space: nowrap;
+}
+
+/* Room for an override entry to wrap in a few places, not in every word. */
+.check .suggestions {
+  min-width: 17rem;
+}
+
 code {
   overflow-wrap: anywhere;
 }

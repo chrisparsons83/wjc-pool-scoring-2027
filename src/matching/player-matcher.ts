@@ -39,6 +39,7 @@ export function createPickMatcher(
   const key = (name: string, country: string) => `${country}|${normaliseName(name)}`;
   const byName = Map.groupBy(players, (player) => key(`${player.givenName} ${player.familyName}`, player.country));
   const overridden = new Map(overrides.map((entry) => [key(entry.sheetName, entry.country), entry.iihfPlayerId]));
+  const published = publishedSquads(players);
 
   return ({ player, pos, country }) => {
     // Goaltending is the Country's, so its Pick's name ("Team G Switz") never matters.
@@ -48,6 +49,12 @@ export function createPickMatcher(
     if (playerId) return { kind: "player", playerId };
     const fits = byName.get(sheetKey) ?? [];
     // Two who fit can't be told apart by name, so neither is guessed.
-    return fits.length === 1 ? { kind: "player", playerId: fits[0]!.id } : { kind: "unmatched" };
+    if (fits.length === 1) return { kind: "player", playerId: fits[0]!.id };
+    return { kind: published.has(country) ? "unmatched" : "awaiting" };
   };
+}
+
+/** The Countries whose squads IIHF has published: those with any Players stored. */
+export function publishedSquads(players: Pick<MatchCandidate, "country">[]): Set<string> {
+  return new Set(players.map((player) => player.country));
 }

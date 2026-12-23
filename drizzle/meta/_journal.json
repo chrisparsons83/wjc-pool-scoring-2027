@@ -43,6 +43,13 @@
       "when": 1797997199490,
       "tag": "0005_game_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798053090744,
+      "tag": "0006_iihf_birth_date_club",
+      "breakpoints": true
     }
   ]
 }

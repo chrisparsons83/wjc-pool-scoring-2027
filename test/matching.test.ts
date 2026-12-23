@@ -182,10 +182,25 @@ test("a name corrected in the sheet re-matches on the next syncSheets", async ()
   expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 2, total: 2 });
 });
 
+test("a Pick whose Country's squad isn't published is awaiting it, not unmatched", async () => {
+  const edge = createHarness();
+  draft(edge, "a", "Michal Čapoš", "duck", 101);
+  await syncSheets(edge);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 0, assists: 0, total: 0 });
+
+  serveIihfPlayers(edge, "SVK", ["900", "Somebody", "ELSE"]);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: true, total: 0 });
+});
+
 test("an unmatched Pick scores 0 without blocking the leaderboard, and is marked unmatched", async () => {
   const edge = createHarness();
+  serveIihfPlayers(edge, "FIN", ["900", "Somebody", "ELSE"]);
   await syncSheets(edge);
-  await syncPlayers(edge); // No Country has Players listed, so no skater can be matched.
+  await syncPlayers(edge);
   await syncGame(edge, 10);
 
   const { rows } = getPoolLeaderboard(edge, "a");

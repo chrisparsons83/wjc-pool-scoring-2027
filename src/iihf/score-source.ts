@@ -47,6 +47,10 @@ export interface IihfPlayer {
   familyName: string;
   givenName: string;
   pos: Position;
+  /** As "2006-09-02". Null when IIHF doesn't say. */
+  birthDate: string | null;
+  /** Null when IIHF doesn't say. */
+  club: string | null;
 }
 
 export function readSchedule(source: ScoreSource): Promise<Answer<GameDetails[]>> {
@@ -69,14 +73,16 @@ export function readPlayerStatLines(source: ScoreSource, number: number): Promis
   );
 }
 
-/** One Country's Players. IIHF answers 404 until it has published them. */
+/** One Country's squad. IIHF answers 404 until it has published it. */
 export function readCountryPlayers(source: ScoreSource, country: CountryCode): Promise<Answer<IihfPlayer[]>> {
   return read(source, countryPlayersUrl(country), (payload: { players: PlayerEntry[] }) =>
-    payload.players.map(({ id, familyName, givenName, position }) => ({
+    payload.players.map(({ id, familyName, givenName, position, dateOfBirth, club }) => ({
       id,
       familyName,
       givenName,
       pos: position === "GK" ? "G" : position,
+      birthDate: dateOfBirth || null,
+      club: club || null,
     })),
   );
 }
@@ -131,6 +137,8 @@ interface PlayerEntry {
   familyName: string;
   givenName: string;
   position: "GK" | "D" | "F";
+  dateOfBirth?: string;
+  club?: string;
 }
 
 function toGameDetails(entry: GameEntry, state: GameState): GameDetails {
