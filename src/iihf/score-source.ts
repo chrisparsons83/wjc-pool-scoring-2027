@@ -16,7 +16,7 @@ export function gameUrls(number: number) {
   return { game: `${TOURNAMENT_URL}/games/${number}`, events: `${TOURNAMENT_URL}/games/${number}/events` };
 }
 
-export function rosterUrl(country: CountryCode): string {
+export function countryPlayersUrl(country: CountryCode): string {
   return `${TOURNAMENT_URL}/teams/${country}/roster`;
 }
 
@@ -70,8 +70,8 @@ export function readPlayerStatLines(source: ScoreSource, number: number): Promis
 }
 
 /** One Country's Players. IIHF answers 404 until it has published them. */
-export function readRoster(source: ScoreSource, country: CountryCode): Promise<Answer<IihfPlayer[]>> {
-  return read(source, rosterUrl(country), (payload: { players: RosterEntry[] }) =>
+export function readCountryPlayers(source: ScoreSource, country: CountryCode): Promise<Answer<IihfPlayer[]>> {
+  return read(source, countryPlayersUrl(country), (payload: { players: PlayerEntry[] }) =>
     payload.players.map(({ id, familyName, givenName, position }) => ({
       id,
       familyName,
@@ -126,7 +126,7 @@ interface GameEvent {
   assistIds?: string[];
 }
 
-interface RosterEntry {
+interface PlayerEntry {
   id: string;
   familyName: string;
   givenName: string;

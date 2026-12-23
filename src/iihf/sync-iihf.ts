@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
 import { games, goaltendingStatLines, iihfFetches, playerStatLines } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { isCountryName } from "../games/country.ts";
 import type { GameDetails } from "../games/game.ts";
 import { toGoaltendingLines } from "../scoring/scoring.ts";
 import { type Answer, readGame, readPlayerStatLines, readSchedule, type ScoreSource } from "./score-source.ts";
@@ -52,12 +53,14 @@ export async function syncGame(edge: Edge, number: number): Promise<void> {
 function goaltendingLines(game: GameDetails) {
   // A win or shutout is only known from the final result.
   if (game.status !== "completed") return [];
-  return toGoaltendingLines({
+  const lines = toGoaltendingLines({
     gameNumber: game.number,
     home: { country: game.home, goals: game.homeScore },
     guest: { country: game.guest, goals: game.guestScore },
     shootout: game.extraTime === "SO",
   });
+  // IIHF can leave placeholders up, and both sides' can be the same text (like "SF").
+  return lines.filter((line) => isCountryName(line.country));
 }
 
 function scoreSource({ db, fetch }: Edge): ScoreSource {

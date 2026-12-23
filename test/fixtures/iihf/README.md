@@ -13,7 +13,7 @@ files: `{name}.json` (`/games/{n}`) and `{name}-events.json` (`/games/{n}/events
 | `regulation-15` | 37, Game 15: Switzerland 4–0 Germany |
 | `overtime` | 37, Game 6: Latvia 1–2 Canada |
 | `shootout` | 37, Game 26: Sweden 4–3 Finland |
-| `roster` | 37, Sweden, cut to one goalie, one defender and one forward |
+| `country-players` | 37, Sweden (`/teams/SWE/roster`), cut to one goalie, one defender and one forward |
 
 These had nothing to record, so they're **edited by hand** from a recording:
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { gameUrls, readRoster, rosterUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
+import { countryPlayersUrl, gameUrls, readCountryPlayers, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { rankRosters } from "../src/scoring/scoring.ts";
@@ -132,6 +132,21 @@ test("a Game that hasn't started scores nothing", async () => {
   expect(rows.map(({ rank, total }) => [rank, total])).toEqual(rows.map(() => ["T-1", 0]));
 });
 
+test("a completed Game whose Countries are still placeholders keeps its skaters' points", async () => {
+  const edge = await poolA();
+  const undecided = recordedGame("shootout");
+  Object.assign(undecided.game, { homeTeamCode: "SF", guestTeamCode: "SF" });
+  edge.serveGame(26, undecided);
+
+  await syncGame(edge, 26);
+  expect(skater(edge, "3138791")).toEqual({ goals: 0, assists: 1 });
+  expect(goaltending(edge, "Sweden")).toEqual({ wins: 0, shutouts: 0, total: 0 });
+
+  edge.serveGame(26, "shootout");
+  await syncGame(edge, 26);
+  expect(goaltending(edge, "Sweden")).toEqual({ wins: 1, shutouts: 0, total: 1 });
+});
+
 test("a completed Game fetched again with corrected stats replaces its old stat lines", async () => {
   const edge = await poolA();
   await syncGame(edge, 10);
@@ -217,11 +232,11 @@ test("a schedule older than a Game's own payload doesn't take back its result", 
   expect(goaltending(edge, "Finland")).toEqual({ wins: 1, shutouts: 1, total: 2 });
 });
 
-test("a Country's IIHF roster gives each Player's id, name and position", async () => {
+test("a Country's IIHF Players each have an id, name and position", async () => {
   const edge = createHarness();
-  edge.serve(rosterUrl("SWE"), fixture("iihf/roster.json"));
+  edge.serve(countryPlayersUrl("SWE"), fixture("iihf/country-players.json"));
 
-  const { changed } = await readRoster({ fetch: edge.fetch, etagOf: () => null }, "SWE");
+  const { changed } = await readCountryPlayers({ fetch: edge.fetch, etagOf: () => null }, "SWE");
 
   expect(changed?.slice(0, 2)).toEqual([
     { id: "3137621", familyName: "LIV", givenName: "Herman", pos: "G" },

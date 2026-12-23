@@ -17,3 +17,10 @@ export type CountryCode = keyof typeof COUNTRIES;
 export function isCountryCode(code: string): code is CountryCode {
   return Object.hasOwn(COUNTRIES, code);
 }
+
+const names = new Set<string>(Object.values(COUNTRIES));
+
+/** Whether one side of a Game is a Country yet, and not IIHF's placeholder text. */
+export function isCountryName(side: string): boolean {
+  return names.has(side);
+}
