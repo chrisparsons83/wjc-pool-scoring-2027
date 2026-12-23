@@ -22,7 +22,7 @@ export function AllHeader({
 }) {
   return (
     <>
-      <PoolSwitcher current="all" view="standings" />
+      <PoolSwitcher current="all" pathIn={standingsPath} />
       <nav className="tabs" aria-label="View">
         {TABS.map((tab) => (
           <a key={tab.page} href={standingsPath(tab.page)} aria-current={tab.page === page ? "page" : undefined}>

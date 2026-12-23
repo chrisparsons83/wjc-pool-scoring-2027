@@ -34,6 +34,12 @@ export interface GameDetails extends Game {
   extraTime: ExtraTime | null;
 }
 
+/** A Game as a page shows it. */
+export interface ShownGame extends GameDetails {
+  /** As IIHF names it: "1", "2", "3", "OT" or "GWS" (the shootout). Null if it hasn't said. */
+  period: string | null;
+}
+
 /** Writes the day an instant falls on as "2026-12-26", in the runtime's own timezone if none is given. */
 export function dayFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" });

@@ -1,0 +1,40 @@
+import { GameState, Matchup } from "../ui/game-summary.tsx";
+import { PickColumns, PickRow } from "./pick-table.tsx";
+import type { GamePick, PoolGame } from "./pool-game.ts";
+import { PoolHeader } from "./pool-header.tsx";
+import { gamePath, type Pool } from "./pool.ts";
+
+export function GamePage({ page: { pool, game, picks, updatedAt } }: { page: PoolGame }) {
+  return (
+    <main>
+      <PoolHeader pool={pool} view="schedule" subpagePathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt} />
+      <section className="game-summary">
+        <p className="quiet">{game.stage}</p>
+        <h2>
+          <Matchup game={game} />
+        </h2>
+        <p>
+          <GameState game={game} />
+        </p>
+      </section>
+      {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
+    </main>
+  );
+}
+
+function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
+  const poolName = `Pool ${pool.toUpperCase()}`;
+  if (picks.length === 0) return <p>No Players from {poolName} in this Game.</p>;
+  return (
+    <table className="picks">
+      <thead>
+        <PickColumns />
+      </thead>
+      <tbody>
+        {picks.map((pick) => (
+          <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle} · ${poolName}`} />
+        ))}
+      </tbody>
+    </table>
+  );
+}

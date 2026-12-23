@@ -1,5 +1,7 @@
 import { Fragment, useId, useState } from "react";
-import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
+import type { ListedPick } from "./listed-pick.ts";
+import { PickColumns, PickRow } from "./pick-table.tsx";
+import type { LeaderboardRow } from "./pool-leaderboard.ts";
 import { poolName, poolPath } from "./pool.ts";
 
 /** The figures that scroll sideways between Manager and Total. */
@@ -98,57 +100,18 @@ function ManagerRow({ row, showPool }: { row: LeaderboardRow; showPool: boolean 
   );
 }
 
-function Roster({ picks }: { picks: RosterPick[] }) {
+function Roster({ picks }: { picks: ListedPick[] }) {
   if (picks.length === 0) return <p>No Picks yet.</p>;
   return (
-    <table className="roster">
+    <table className="picks">
       <thead>
-        <tr>
-          <th scope="col">Player</th>
-          <th scope="col">Pos</th>
-          <th scope="col">Country</th>
-          <th scope="col" className="number">
-            G
-          </th>
-          <th scope="col" className="number">
-            A
-          </th>
-          <th scope="col" className="number">
-            W
-          </th>
-          <th scope="col" className="number">
-            SO
-          </th>
-          <th scope="col" className="number">
-            Pts
-          </th>
-        </tr>
+        <PickColumns />
       </thead>
       <tbody>
         {picks.map((pick) => (
-          <RosterRow key={pick.draftPick} pick={pick} />
+          <PickRow key={pick.draftPick} pick={pick} />
         ))}
       </tbody>
     </table>
-  );
-}
-
-function RosterRow({ pick }: { pick: RosterPick }) {
-  // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
-  const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
-  return (
-    <tr>
-      <td>
-        {pick.name}
-        {pick.unmatched && <span className="not-matched">not matched</span>}
-      </td>
-      <td>{pick.pos}</td>
-      <td>{pick.country}</td>
-      <td className="number">{formatStat(pick.goals)}</td>
-      <td className="number">{formatStat(pick.assists)}</td>
-      <td className="number">{formatStat(pick.wins)}</td>
-      <td className="number">{formatStat(pick.shutouts)}</td>
-      <td className="number">{formatStat(pick.total)}</td>
-    </tr>
   );
 }

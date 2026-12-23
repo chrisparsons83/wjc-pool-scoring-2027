@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import type { ShownGame } from "./game.ts";
 
 /** A Game in play, as a page shows it. */
 export interface LiveGame {
@@ -9,8 +10,7 @@ export interface LiveGame {
   guest: string;
   homeScore: number;
   guestScore: number;
-  /** As IIHF names it: "1", "2", "3", "OT" or "GWS" (the shootout). Null if it hasn't said. */
-  period: string | null;
+  period: ShownGame["period"];
 }
 
 /** The Games in play, the earliest started first. */
