@@ -3,6 +3,7 @@
   --line: light-dark(#d8dde3, #333b44);
   --quiet: light-dark(#5a6572, #9aa6b2);
   --drill-in: light-dark(#f4f6f8, #1b2026);
+  --live: light-dark(#c4161c, #ff6b6f);
 }
 
 body {
@@ -38,6 +39,104 @@ td {
   font-variant-numeric: tabular-nums;
 }
 
+.switcher {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.switcher a {
+  flex: 1;
+  padding: 0.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  color: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.switcher a[aria-current="page"] {
+  background: CanvasText;
+  color: Canvas;
+}
+
+h1 {
+  margin-bottom: 0.25rem;
+}
+
+.quiet,
+.legend {
+  color: var(--quiet);
+  font-size: 0.8rem;
+}
+
+.quiet {
+  margin-top: 0;
+}
+
+.live-games {
+  padding: 0;
+  list-style: none;
+}
+
+.live-chip {
+  margin-right: 0.25rem;
+  color: var(--live);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Rank and Manager are pinned to the left and Total to the right; the columns between scroll. */
+.scroller {
+  overflow-x: auto;
+  container-type: inline-size;
+}
+
+.leaderboard {
+  /* Collapsed borders don't move with a pinned cell. */
+  border-collapse: separate;
+  border-spacing: 0;
+  --rank-width: 3rem;
+}
+
+/* Child selectors keep the leaderboard's own cell styles off the Roster nested inside it. */
+.leaderboard > thead th {
+  white-space: nowrap;
+}
+
+.leaderboard :is(.rank, .name, .total) {
+  position: sticky;
+  z-index: 1;
+  background: Canvas;
+}
+
+.leaderboard .rank {
+  left: 0;
+  box-sizing: border-box;
+  width: var(--rank-width);
+  min-width: var(--rank-width);
+  max-width: var(--rank-width);
+  white-space: nowrap;
+}
+
+.leaderboard .name {
+  left: var(--rank-width);
+  border-right: 1px solid var(--line);
+}
+
+/* A Handle stays on one line until it would crowd out the columns that scroll. */
+.leaderboard .name button {
+  width: max-content;
+  max-width: min(12rem, 40vw);
+  overflow-wrap: anywhere;
+}
+
+.leaderboard .total {
+  right: 0;
+  border-left: 1px solid var(--line);
+  font-weight: 700;
+}
+
 .manager {
   cursor: pointer;
 }
@@ -63,8 +162,17 @@ td {
 }
 
 .drill-in {
-  padding: 0 0.5rem;
+  padding: 0;
   background: var(--drill-in);
+}
+
+/* As wide as the scroller, however wide the table is, and held at its left edge. */
+.drill-in-panel {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqw;
+  padding: 0 0.5rem;
 }
 
 .roster {
@@ -93,9 +201,10 @@ td {
 
   .leaderboard {
     font-size: 0.875rem;
+    --rank-width: 2.5rem;
   }
 
-  .drill-in {
+  .drill-in-panel {
     padding: 0;
   }
 
