@@ -24,12 +24,12 @@ export interface Overview extends Freshness {
 }
 
 export function getOverview(edge: Pick<Edge, "db" | "now" | "playerOverrides">): Overview {
-  const rank = rosterRanker(edge);
+  const rankPools = rosterRanker(edge);
   const formats = POOL_FORMATS.map((format) => ({
     format,
     pools: FORMAT_POOLS[format].map((pool) => ({
       pool,
-      rows: rank([pool]).map(({ rank, handle, today, total }) => ({ rank, handle, today, total })),
+      rows: rankPools([pool]).map(({ rank, handle, today, total }) => ({ rank, handle, today, total })),
     })),
   }));
   return { formats, ...getFreshness(edge) };

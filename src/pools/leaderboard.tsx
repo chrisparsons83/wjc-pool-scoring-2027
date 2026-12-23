@@ -1,6 +1,15 @@
 import { Fragment, useId, useState } from "react";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
-import { poolPath } from "./pool.ts";
+import { poolName, poolPath } from "./pool.ts";
+
+/** The figures that scroll sideways between Manager and Total. */
+const FIGURES = [
+  { key: "goals", heading: "G" },
+  { key: "assists", heading: "A" },
+  { key: "wins", heading: "W" },
+  { key: "shutouts", heading: "SO" },
+  { key: "today", heading: "Today" },
+] as const;
 
 /**
  * Ranked Rosters, each row expanding to its Picks. `showPool` adds each Roster's Pool, for a ranking
@@ -20,21 +29,11 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
                 Manager
               </th>
               {showPool && <th scope="col">Pool</th>}
-              <th scope="col" className="number">
-                G
-              </th>
-              <th scope="col" className="number">
-                A
-              </th>
-              <th scope="col" className="number">
-                W
-              </th>
-              <th scope="col" className="number">
-                SO
-              </th>
-              <th scope="col" className="number">
-                Today
-              </th>
+              {FIGURES.map(({ key, heading }) => (
+                <th key={key} scope="col" className="number">
+                  {heading}
+                </th>
+              ))}
               <th scope="col" className="number total">
                 Total
               </th>
@@ -72,22 +71,23 @@ function ManagerRow({ row, showPool }: { row: LeaderboardRow; showPool: boolean 
             <a
               className="pool-chip"
               href={poolPath(row.pool, "standings")}
-              aria-label={`Pool ${row.pool.toUpperCase()}`}
+              aria-label={poolName(row.pool)}
               onClick={(event) => event.stopPropagation()}
             >
               {row.pool.toUpperCase()}
             </a>
           </td>
         )}
-        <td className="number">{row.goals}</td>
-        <td className="number">{row.assists}</td>
-        <td className="number">{row.wins}</td>
-        <td className="number">{row.shutouts}</td>
-        <td className="number">{row.today}</td>
+        {FIGURES.map(({ key }) => (
+          <td key={key} className="number">
+            {row[key]}
+          </td>
+        ))}
         <td className="number total">{row.total}</td>
       </tr>
       <tr id={rosterId} hidden={!expanded}>
-        <td colSpan={showPool ? 9 : 8} className="drill-in">
+        {/* Rank, Manager and Total, the figures, and Pool when shown. */}
+        <td colSpan={3 + FIGURES.length + (showPool ? 1 : 0)} className="drill-in">
           {/* Stays in view while the columns around it scroll sideways. */}
           <div className="drill-in-panel">
             <Roster picks={row.roster} />

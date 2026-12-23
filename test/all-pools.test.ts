@@ -69,7 +69,7 @@ test("the overview stacks each Pool's own standings, grouped by Pool format", as
   ]);
 });
 
-test("a combined ranking's drill-in is the Pool page's", async () => {
+test("a combined ranking's figures and drill-in are the Pool page's", async () => {
   const edge = await afterFourGames();
 
   const { rows } = getFormatRanking(edge, "10x10");
@@ -78,7 +78,8 @@ test("a combined ranking's drill-in is the Pool page's", async () => {
   expect(rows).toHaveLength(onPoolPages.length);
   for (const row of rows) {
     const onPoolPage = onPoolPages.find(({ pool, handle }) => pool === row.pool && handle === row.handle)!;
-    expect(row.roster).toEqual(onPoolPage.roster);
+    // Only the rank differs, being among the whole Pool format.
+    expect({ ...row, rank: onPoolPage.rank }).toEqual(onPoolPage);
   }
 });
 

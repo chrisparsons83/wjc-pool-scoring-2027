@@ -15,8 +15,13 @@ export function isPoolFormat(value: string): value is PoolFormat {
   return (POOL_FORMATS as readonly string[]).includes(value);
 }
 
+/** "Pool A", as a viewer reads it. */
+export function poolName(pool: Pool): string {
+  return `Pool ${pool.toUpperCase()}`;
+}
+
 /** "8×8", as a viewer reads it. */
-export function formatName(format: string): string {
+export function formatName(format: PoolFormat): string {
   return format.replace("x", "×");
 }
 
@@ -27,8 +32,15 @@ export function poolPath(pool: Pool, view: PoolView): string {
   return view === "standings" ? `/pool/${pool}` : `/pool/${pool}/${view}`;
 }
 
-/** A page of standings: one Pool's, the overview of them all, or one Pool format's combined ranking. */
-export type StandingsPage = Pool | "all" | PoolFormat;
+/** A page across Pools: the overview of them all, or one Pool format's combined ranking. */
+export type AllPage = "all" | PoolFormat;
+
+/** A page of standings: one Pool's, or one across Pools. */
+export type StandingsPage = Pool | AllPage;
+
+export function isStandingsPage(value: string): value is StandingsPage {
+  return value === "all" || isPool(value) || isPoolFormat(value);
+}
 
 export function standingsPath(page: StandingsPage): string {
   if (isPool(page)) return poolPath(page, "standings");

@@ -140,9 +140,10 @@ test("/all/{format} renders each Roster with its Pool, and the Pool page's drill
 
   const html = renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "10x10")} />);
 
-  expect(links(html).slice(0, 9)).toEqual([...switcher(""), ...subTabs]);
+  const navigation = [...switcher(""), ...subTabs];
+  expect(links(html).slice(0, navigation.length)).toEqual(navigation);
   // One chip for each of the 20 Rosters of Pools D and E.
-  const chips = links(html).slice(9);
+  const chips = links(html).slice(navigation.length);
   expect(chips.filter((href) => href === "/pool/d")).toHaveLength(10);
   expect(chips.filter((href) => href === "/pool/e")).toHaveLength(10);
   const onPoolPage = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "e")} />);

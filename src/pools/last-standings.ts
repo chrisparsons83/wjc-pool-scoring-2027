@@ -1,4 +1,4 @@
-import { isPool, isPoolFormat, type StandingsPage } from "./pool.ts";
+import { isStandingsPage, type StandingsPage } from "./pool.ts";
 
 /** Where the browser keeps the standings viewed last. Named from when only Pools had any. */
 const KEY = "lastPool";
@@ -17,7 +17,7 @@ export function rememberStandings(page: StandingsPage): void {
 export function lastStandings(): StandingsPage {
   try {
     const stored = localStorage.getItem(KEY);
-    if (stored && (isPool(stored) || isPoolFormat(stored) || stored === "all")) return stored;
+    if (stored && isStandingsPage(stored)) return stored;
   } catch {}
   return DEFAULT_STANDINGS;
 }

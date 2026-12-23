@@ -70,6 +70,12 @@ _Avoid_: Score (a game has a score)
 **Today**:
 The part of a total from games on the current tournament day, which is a day in Mountain Time.
 
+**Standings**:
+Rosters ranked by total, equal totals sharing a rank. Each pool has its own.
+
+**Combined ranking**:
+The standings of every roster in one pool format, ranked together.
+
 **Unmatched**:
 A pick with no IIHF player found for it. It scores 0 until one is.
 _Avoid_: Missing

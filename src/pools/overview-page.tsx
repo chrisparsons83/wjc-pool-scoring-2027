@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { Overview, OverviewRow } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
-import { formatName, standingsPath } from "./pool.ts";
+import { formatName, poolName, standingsPath } from "./pool.ts";
 import { StandingsStatus } from "./standings-status.tsx";
 
 export function OverviewPage({ overview }: { overview: Overview }) {
@@ -21,7 +21,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
           {pools.map(({ pool, rows }) => (
             <section key={pool}>
               <h3>
-                <a href={standingsPath(pool)}>Pool {pool.toUpperCase()}</a>
+                <a href={standingsPath(pool)}>{poolName(pool)}</a>
               </h3>
               {rows.length === 0 ? <p>No Managers yet.</p> : <CompactTable rows={rows} />}
             </section>

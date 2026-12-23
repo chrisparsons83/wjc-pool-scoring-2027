@@ -1,6 +1,6 @@
 import { PageTitle } from "../ui/page-title.tsx";
 import { PoolSwitcher } from "./pool-switcher.tsx";
-import { type Pool, poolPath, type PoolView } from "./pool.ts";
+import { type Pool, poolName, poolPath, type PoolView } from "./pool.ts";
 
 const TABS: { view: PoolView; name: string }[] = [
   { view: "standings", name: "Standings" },
@@ -22,7 +22,7 @@ export function PoolHeader({ pool, view, updatedAt }: { pool: Pool; view: PoolVi
           </a>
         ))}
       </nav>
-      <PageTitle title={`Pool ${pool.toUpperCase()}`} updatedAt={updatedAt} />
+      <PageTitle title={poolName(pool)} updatedAt={updatedAt} />
     </>
   );
 }

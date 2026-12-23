@@ -19,7 +19,10 @@ const load = (format: string) => loadRanking({ data: format, fetch: fetchPastBro
 
 export const Route = createFileRoute("/all_/$format")({
   loader: ({ params }) => load(params.format),
-  head: ({ params }) => ({ meta: [{ title: `${formatName(params.format)} ranking · WJC 2027` }] }),
+  head: ({ params: { format } }) => ({
+    // An unknown format gets a 404, which keeps the site's own title.
+    meta: isPoolFormat(format) ? [{ title: `${formatName(format)} ranking · WJC 2027` }] : [],
+  }),
   component: FormatRankingRoute,
 });
 

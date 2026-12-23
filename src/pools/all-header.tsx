@@ -1,8 +1,8 @@
 import { PageTitle } from "../ui/page-title.tsx";
 import { PoolSwitcher } from "./pool-switcher.tsx";
-import { formatName, POOL_FORMATS, type PoolFormat, standingsPath } from "./pool.ts";
+import { type AllPage, formatName, POOL_FORMATS, standingsPath } from "./pool.ts";
 
-const TABS: { page: "all" | PoolFormat; name: string }[] = [
+const TABS: { page: AllPage; name: string }[] = [
   { page: "all", name: "Pools" },
   ...POOL_FORMATS.map((format) => ({ page: format, name: formatName(format) })),
 ];
@@ -16,7 +16,7 @@ export function AllHeader({
   title,
   updatedAt,
 }: {
-  page: "all" | PoolFormat;
+  page: AllPage;
   title: string;
   updatedAt: Date | null;
 }) {

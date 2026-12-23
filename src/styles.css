@@ -15,6 +15,8 @@ main {
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
+  /* The Rank column of every table of standings. */
+  --rank-width: 3rem;
 }
 
 table {
@@ -168,7 +170,7 @@ h2 {
 
 /* The number columns are one width, so they line up from Pool to Pool. */
 .compact .rank {
-  width: 3rem;
+  width: var(--rank-width);
   white-space: nowrap;
 }
 
@@ -214,7 +216,6 @@ h2 {
   /* Collapsed borders don't move with a pinned cell. */
   border-collapse: separate;
   border-spacing: 0;
-  --rank-width: 3rem;
 }
 
 /* Child selectors keep the leaderboard's own cell styles off the Roster nested inside it. */
@@ -310,6 +311,7 @@ h2 {
 @media (max-width: 30rem) {
   main {
     padding: 1rem 0.5rem;
+    --rank-width: 2.5rem;
   }
 
   th,
@@ -319,7 +321,6 @@ h2 {
 
   .leaderboard {
     font-size: 0.875rem;
-    --rank-width: 2.5rem;
   }
 
   .drill-in-panel {
