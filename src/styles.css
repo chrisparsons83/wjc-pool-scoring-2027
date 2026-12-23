@@ -598,8 +598,9 @@ td {
   line-height: 1.1;
 }
 
-/* A heading that leads somewhere. */
-.format h3 a {
+/* A Pool's name over its table, here and on a Manager's page, leading to its standings. */
+.format h3 a,
+.roster-section h2 a {
   display: block;
   padding: 0.5rem;
   background: var(--teal);
