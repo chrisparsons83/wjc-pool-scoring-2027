@@ -1,0 +1,49 @@
+import type { ListedPick } from "./listed-pick.ts";
+
+/** The column headings over a list of Picks. */
+export function PickColumns() {
+  return (
+    <tr>
+      <th scope="col">Player</th>
+      <th scope="col">Pos</th>
+      <th scope="col">Country</th>
+      <th scope="col" className="number">
+        G
+      </th>
+      <th scope="col" className="number">
+        A
+      </th>
+      <th scope="col" className="number">
+        W
+      </th>
+      <th scope="col" className="number">
+        SO
+      </th>
+      <th scope="col" className="number">
+        Pts
+      </th>
+    </tr>
+  );
+}
+
+/** `draftedBy` names the Manager under the Player, where the list isn't one Manager's Roster. */
+export function PickRow({ pick, draftedBy }: { pick: ListedPick; draftedBy?: string }) {
+  // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
+  const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
+  return (
+    <tr>
+      <td>
+        {pick.name}
+        {draftedBy && <span className="drafted-by">{draftedBy}</span>}
+        {pick.unmatched && <span className="not-matched">not matched</span>}
+      </td>
+      <td>{pick.pos}</td>
+      <td>{pick.country}</td>
+      <td className="number">{formatStat(pick.goals)}</td>
+      <td className="number">{formatStat(pick.assists)}</td>
+      <td className="number">{formatStat(pick.wins)}</td>
+      <td className="number">{formatStat(pick.shutouts)}</td>
+      <td className="number">{formatStat(pick.total)}</td>
+    </tr>
+  );
+}

@@ -73,7 +73,7 @@ td {
   text-decoration: none;
 }
 
-.tabs a[aria-current="page"] {
+.tabs a[aria-current] {
   border-bottom-color: CanvasText;
   color: inherit;
   font-weight: 600;
@@ -96,6 +96,32 @@ h1 {
 .live-games {
   padding: 0;
   list-style: none;
+}
+
+.live-games a {
+  display: block;
+  padding: 0.25rem 0;
+  color: inherit;
+}
+
+.game-summary h2 {
+  font-size: 1.25rem;
+}
+
+.game-summary p {
+  margin: 0.25rem 0;
+}
+
+.drafted-by {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* Told apart from the Handle above it. */
+.drafted-by + .not-matched {
+  font-style: italic;
 }
 
 h2 {
@@ -243,7 +269,7 @@ h2 {
   padding: 0 0.5rem;
 }
 
-.roster {
+.picks {
   font-size: 0.9rem;
 }
 
@@ -253,7 +279,7 @@ h2 {
   font-size: 0.75rem;
 }
 
-.roster tr:last-child td {
+.picks tr:last-child td {
   border-bottom: 0;
 }
 
@@ -276,7 +302,7 @@ h2 {
     padding: 0;
   }
 
-  .roster {
+  .picks {
     font-size: 0.8rem;
   }
 }
