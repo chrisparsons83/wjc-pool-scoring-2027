@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
 import { games, goaltendingStatLines, iihfFetches, iihfPlayers, playerStatLines } from "../db/schema.ts";
-import type { Edge } from "../edge.ts";
+import type { SyncEdge } from "../edge.ts";
 import { COUNTRIES, type CountryCode, isCountryName } from "../games/country.ts";
 import type { GameDetails } from "../games/game.ts";
 import { toGoaltendingLines } from "../scoring/scoring.ts";
@@ -20,7 +20,7 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
  * Stores every Game on the IIHF schedule. A Game that `syncGame` has stored is left alone: IIHF's
  * cache can serve a schedule hours old, which would undo what the Game's own payload said.
  */
-export async function syncSchedule(edge: Edge): Promise<void> {
+export async function syncSchedule(edge: SyncEdge): Promise<void> {
   const answer = await readSchedule(scoreSource(edge));
 
   edge.db.transaction((tx) => {
@@ -36,7 +36,7 @@ export async function syncSchedule(edge: Edge): Promise<void> {
 }
 
 /** Stores one Game's status, score and stat lines, replacing what it had. */
-export async function syncGame(edge: Edge, number: number): Promise<void> {
+export async function syncGame(edge: SyncEdge, number: number): Promise<void> {
   const source = scoreSource(edge);
   // Both are read before anything is written, so a failed read changes nothing stored.
   const [game, playerLines] = await Promise.all([readGame(source, number), readPlayerStatLines(source, number)]);
@@ -62,7 +62,7 @@ export async function syncGame(edge: Edge, number: number): Promise<void> {
  * can't be read keeps what it had, without holding back the others; the failures are thrown once
  * those are stored.
  */
-export async function syncPlayers(edge: Edge): Promise<void> {
+export async function syncPlayers(edge: SyncEdge): Promise<void> {
   const source = scoreSource(edge);
   const countries = Object.keys(COUNTRIES) as CountryCode[];
   const reads = await Promise.allSettled(
@@ -100,7 +100,7 @@ function goaltendingLines(game: GameDetails) {
   return lines.filter((line) => isCountryName(line.country));
 }
 
-function scoreSource({ db, fetch }: Edge): ScoreSource {
+function scoreSource({ db, fetch }: SyncEdge): ScoreSource {
   return {
     fetch,
     etagOf: (url) => db.select().from(iihfFetches).where(eq(iihfFetches.url, url)).get()?.etag ?? null,

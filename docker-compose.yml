@@ -1,0 +1,18 @@
+# The site and the poller are two processes from one image, sharing the SQLite file on the data bind
+# mount, so redeploying the site doesn't interrupt polling. The image's working directory has to hold
+# src/, drizzle/ and node_modules: the poller runs from source.
+x-app: &app
+  image: sjc.vultrcr.com/chrisparsons/wjc-pool-scoring:latest
+  restart: unless-stopped
+  environment:
+    DATABASE_PATH: /data/wjc.sqlite
+  volumes:
+    - ./data:/data
+
+services:
+  site:
+    <<: *app
+
+  poller:
+    <<: *app
+    command: ["node", "src/poller/main.ts"]

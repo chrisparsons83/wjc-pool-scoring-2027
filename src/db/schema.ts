@@ -52,6 +52,18 @@ export const games = sqliteTable("games", {
   synced: integer({ mode: "boolean" }).notNull(),
 });
 
+/**
+ * The poller's one re-fetch of each completed Game, to pick up stat corrections. A table of its own,
+ * as every sync rewrites a Game's row.
+ */
+export const gameCorrections = sqliteTable("game_corrections", {
+  gameNumber: integer("game_number").primaryKey(),
+  /** When the poller first saw the Game completed. */
+  completedAt: integer("completed_at", { mode: "timestamp" }).notNull(),
+  /** Null until the re-fetch has succeeded. */
+  correctedAt: integer("corrected_at", { mode: "timestamp" }),
+});
+
 /** Each Country's IIHF Players, as IIHF last listed them. */
 export const iihfPlayers = sqliteTable("iihf_players", {
   /** IIHF's own id, as the stat lines use it. */

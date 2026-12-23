@@ -15,4 +15,9 @@ export function openDatabase(path: string) {
   return db;
 }
 
+/** Opens the file the site, the poller and the commands all share. */
+export function openSharedDatabase() {
+  return openDatabase(process.env.DATABASE_PATH ?? "data/wjc.sqlite");
+}
+
 export type Database = ReturnType<typeof openDatabase>;
