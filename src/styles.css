@@ -282,12 +282,6 @@ main {
   padding-block: 0.6rem;
 }
 
-/* Underlined at rest: touch screens have no hover to show that the line is a link. */
-.live-games a {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
 .live-tag {
   margin-right: 0.25rem;
   padding: 0.1rem 0.4rem;
@@ -301,6 +295,22 @@ main {
 .side {
   position: relative;
   white-space: nowrap;
+}
+
+/*
+ * A link to a Game page, in the bar or on the schedule, underlines its two sides and nothing else, at rest
+ * since touch screens have no hover. A flag is an inline block, which the underline skips.
+ */
+:is(.live-games, .schedule) a {
+  text-decoration: none;
+}
+
+:is(.live-games, .schedule) a .side {
+  text-decoration: underline 1px var(--aqua);
+}
+
+:is(.live-games, .schedule) a:hover .side {
+  text-decoration: underline 2px var(--ink);
 }
 
 /* Sets the second side's flag off from the score. The padding is room for its highlight. */
@@ -845,13 +855,6 @@ section[id^="day-"] h2[aria-current="date"] {
   gap: 0.2rem 0.75rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--line);
-  text-decoration: none;
-}
-
-/* Underlined at rest, as the matchup is what a touch screen user taps. */
-.schedule a .matchup {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 .matchup {

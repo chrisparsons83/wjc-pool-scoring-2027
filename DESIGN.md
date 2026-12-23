@@ -152,7 +152,7 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--ground` | `#10292f` | The page and pinned table cells |
 | `--ink` | `#fff6f6` | Text, heavy rules, the current pool in the switcher, the frames of the panel and the selected row |
 | `--red` | `#db1a1a` | Things happening now, and one set of stripes in the artwork |
-| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, a stripe in the artwork, and the fill behind a figure that has just changed |
+| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, the underlines of the two sides in a link to a game page, a stripe in the artwork, and the fill behind a figure that has just changed |
 | `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts |
 | `--line` | `#3d6974` | Lines between rows |
 | `--drill-in` | teal 22% over ground | An expanded roster |
@@ -290,8 +290,8 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
 - Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, pool chips and toasts, and 1px `--line` between rows and under the headings of pick lists and `/check`.
-- The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text. The link is underlined at rest, since touch screens have no hover.
-- A schedule row links to its Game, and the matchup is underlined at rest for the same reason. The rest of the row stays plain.
+- The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
+- A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink. A live game that isn't a link has none.
 - A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
 - Goaltending is listed as "Team G Canada", with the full country name.
 - A draft board cell has the pick number, then the player's name. Its last line has flag, code and position letter on the left and points on the right, and sits on the cell's bottom edge however tall the row is. Cells are 3px apart. One without a fill has a 1px `--line` outline.
