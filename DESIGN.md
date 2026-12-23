@@ -123,6 +123,13 @@ components:
   leader-row:
     backgroundColor: "{colors.teal}"
     textColor: "{colors.ink}"
+  highlight:
+    backgroundColor: "{colors.aqua}"
+    textColor: "{colors.ground}"
+  toast:
+    backgroundColor: "{colors.teal}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
   switcher-current:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.ground}"
@@ -145,8 +152,8 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--ground` | `#10292f` | The page and pinned table cells |
 | `--ink` | `#fff6f6` | Text, heavy rules, the current pool in the switcher, the frames of the panel and the selected row |
 | `--red` | `#db1a1a` | Things happening now, and one set of stripes in the artwork |
-| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, a stripe in the artwork |
-| `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header |
+| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, a stripe in the artwork, and the fill behind a figure that has just changed |
+| `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts |
 | `--line` | `#3d6974` | Lines between rows |
 | `--drill-in` | teal 22% over ground | An expanded roster |
 | `--dimmed` | ink 68% over ground | An eliminated pick |
@@ -163,7 +170,7 @@ The puck has two dark colours of its own, `#05161b` and `#1f4a56`.
 
 Red means "happening now". Apart from the artwork and flags, it appears only on Live tags and on today's date in the schedule. Don't use it for warnings, errors, headings or highlights.
 
-Red and teal are too dim for text on the ground (3.0:1 and 2.4:1), so use them as backgrounds with ink text (4.7:1 and 5.9:1). Ink on the ground is 14:1, aqua on the ground 8:1, and a dimmed pick at least 6:1.
+Red and teal are too dim for text on the ground (3.0:1 and 2.4:1), so use them as backgrounds with ink text (4.7:1 and 5.9:1). Ink on the ground is 14:1, aqua on the ground 8:1 (and the ground on aqua, for a highlight), and a dimmed pick at least 6:1.
 
 ## Type
 
@@ -181,6 +188,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
 | Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
+| Toasts | 88% | 450, the player's name 720 | As body |
 | Handles over the draft board | 75% | 720 | 0.875rem |
 | Draft round numbers beside the draft board | 75% | 700 | 1rem, in aqua |
 | Player on the draft board | 78% | 700 | 0.9375rem, line height 1.2 |
@@ -250,10 +258,38 @@ A leader's row is filled teal, is a little taller and has a larger total. Everyo
 
 From 900px, the selected row has a 3px ink frame, which stays visible on the leader's teal.
 
+## When figures change
+
+An open page compares each new read of its data with what it was showing. The first load and moving to another page show nothing. What counts as a change is in `src/changes/changes.ts`, and what a toast says is in `src/changes/scoring-toasts.ts`.
+
+### Highlight
+
+A figure that changed, up or down, turns solid aqua with ground-coloured text. It comes on at once, holds for 10 seconds and fades over 0.6. Changing again starts the 10 seconds again. The number itself doesn't animate.
+
+- In a table the figure's whole cell is filled, not its row. Elsewhere the fill sits close around the figure: a game's score, the total at the top of the roster panel and the points on the draft board.
+- On the draft board, a pick newly filled or replaced has its whole cell filled.
+- It covers the leader's teal, pinned cells and the position fills.
+- Today is highlighted only when that roster's total changed too, so its reset at midnight isn't.
+- Rank, Left, a game's period, the age of the data and anything on the page for the first time are never highlighted.
+
+### Row movement
+
+From 900px, rows in pool standings, combined rankings and All Pools slide to their new places in half a second. Below 900px they jump. The selected roster, open rosters and scroll position stay as they were.
+
+### Toasts
+
+Pool standings, combined rankings, manager pages and game pages announce points scored: "**Gavin McKenna** 2 goals and 1 assist, +3 for chrisp". There is one for each player, or country's goaltending, whichever rosters on the page have them. "+3" is what each of those rosters gained. Three show at most, the biggest gain first, then a line that counts the rest ("and 17 more"). A new batch takes the place of the one showing.
+
+They are flat teal boxes with ink text and a 2px ink border, along the bottom of the screen on phones and at the bottom right, 24rem wide, from 900px. They slide up, stay for 8 seconds and have a "Close" button each. Hovering over one, or focusing it, keeps them all open. They never take focus, and a screen reader is told of them politely. Highlights aren't announced.
+
+### Time and motion
+
+The 10 and 8 seconds count only while the page is visible. With `prefers-reduced-motion`, highlights switch off without fading, rows jump and toasts appear in place.
+
 ## Other parts
 
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
-- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons and pool chips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
+- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, pool chips and toasts, and 1px `--line` between rows and under the headings of pick lists and `/check`.
 - The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
 - A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
 - Goaltending is listed as "Team G Canada", with the full country name.

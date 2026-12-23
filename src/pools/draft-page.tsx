@@ -1,3 +1,5 @@
+import { filledPick, pickFigure } from "../changes/changes.ts";
+import { useHighlight } from "../changes/live-changes.tsx";
 import { SideCode } from "../ui/country.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
 import { plural } from "../ui/plural.ts";
@@ -54,6 +56,7 @@ function Board({ board: { pool, managers, rounds } }: { board: DraftBoard }) {
 }
 
 function Cell({ pool, cell }: { pool: Pool; cell: DraftCell }) {
+  const highlight = useHighlight();
   const number = <span className="pick-number">{pickNumber(pool, cell.draftPick)}</span>;
   if (cell.kind !== "pick") {
     return (
@@ -66,7 +69,7 @@ function Cell({ pool, cell }: { pool: Pool; cell: DraftCell }) {
 
   const { pick, pickedBy } = cell;
   return (
-    <td className={pick.eliminated ? "outlined eliminated" : `pos-${pick.pos}`}>
+    <td className={pick.eliminated ? "outlined eliminated" : `pos-${pick.pos}`} {...highlight(filledPick(pick))}>
       <span className="cell-head">
         {number}
         {pick.eliminated && <span className="eliminated-tag">Out</span>}
@@ -83,7 +86,7 @@ function Cell({ pool, cell }: { pool: Pool; cell: DraftCell }) {
             <span className="visually-hidden">not matched</span>
           </span>
         ) : (
-          <span className="points">
+          <span className="points" {...highlight(pickFigure(pick, "total"))}>
             {pick.total}
             <span className="visually-hidden"> {plural(pick.total, "point")}</span>
           </span>

@@ -1,10 +1,13 @@
 import { useEffect } from "react";
+import { rosterFigure } from "../changes/changes.ts";
+import { useHighlight } from "../changes/live-changes.tsx";
+import { SlidingRows } from "../ui/sliding-rows.tsx";
 import type { Overview, OverviewRow } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
 import { isLeader } from "./leader.ts";
 import { showsLeft } from "./leaderboard.tsx";
-import { formatName, poolName, standingsPath } from "./pool.ts";
+import { formatName, type Pool, poolName, standingsPath } from "./pool.ts";
 
 export function OverviewPage({ overview }: { overview: Overview }) {
   const { formats } = overview;
@@ -33,7 +36,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
                   <h3>
                     <a href={standingsPath(pool)}>{poolName(pool)}</a>
                   </h3>
-                  {rows.length === 0 ? <p>No managers yet.</p> : <CompactTable rows={rows} />}
+                  {rows.length === 0 ? <p>No managers yet.</p> : <CompactTable pool={pool} rows={rows} />}
                 </section>
               ))}
             </div>
@@ -44,7 +47,8 @@ export function OverviewPage({ overview }: { overview: Overview }) {
   );
 }
 
-function CompactTable({ rows }: { rows: OverviewRow[] }) {
+function CompactTable({ pool, rows }: { pool: Pool; rows: OverviewRow[] }) {
+  const highlight = useHighlight();
   const showLeft = showsLeft(rows);
   return (
     <div className="scroller">
@@ -68,17 +72,21 @@ function CompactTable({ rows }: { rows: OverviewRow[] }) {
             </th>
           </tr>
         </thead>
-        <tbody>
+        <SlidingRows order={rows.map(({ handle }) => handle)}>
           {rows.map((row) => (
             <tr key={row.handle} className={isLeader(row) ? "leader" : undefined}>
               <td className="rank">{row.rank}</td>
               <td className="name">{row.handle}</td>
               {showLeft && <td className="number">{row.left}</td>}
-              <td className="number">{row.today}</td>
-              <td className="number total">{row.total}</td>
+              <td className="number" {...highlight(rosterFigure({ pool, handle: row.handle }, "today"))}>
+                {row.today}
+              </td>
+              <td className="number total" {...highlight(rosterFigure({ pool, handle: row.handle }, "total"))}>
+                {row.total}
+              </td>
             </tr>
           ))}
-        </tbody>
+        </SlidingRows>
       </table>
     </div>
   );

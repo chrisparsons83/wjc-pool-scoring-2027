@@ -1,5 +1,8 @@
 import { Fragment, useId, useRef, useState } from "react";
+import { rosterFigure } from "../changes/changes.ts";
+import { useHighlight } from "../changes/live-changes.tsx";
 import { plural } from "../ui/plural.ts";
+import { SlidingRows } from "../ui/sliding-rows.tsx";
 import { isLeader } from "./leader.ts";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
@@ -50,7 +53,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
           rows={rows}
           showPool={showPool}
           figures={figuresShown(showPool, showLeft)}
-          highlightLeaders
+          markLeaders
           showAlsoIn
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
         />
@@ -64,6 +67,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
 function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; showPool: boolean }) {
   const { pool, handle, total, left, roster, alsoIn } = row;
   const headingId = useId();
+  const highlight = useHighlight();
   return (
     // Takes focus, so a keyboard can scroll a Roster that's taller than the window.
     <section id={id} className="roster-panel" aria-labelledby={headingId} tabIndex={0}>
@@ -71,7 +75,7 @@ function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; s
         <h2 id={headingId}>{handle}</h2>
         <p>
           {showPool && `${poolName(pool)}, `}
-          <strong>{total}</strong> {plural(total, "point")}
+          <strong {...highlight(rosterFigure(row, "total"))}>{total}</strong> {plural(total, "point")}
           {left !== null && `, ${left} of ${roster.length} ${plural(roster.length, "pick")} left`}
         </p>
       </header>
@@ -102,7 +106,7 @@ interface TableProps {
   figures: Figure[];
   showPool?: boolean;
   /** Left out for a Roster shown away from the rest of its standings. */
-  highlightLeaders?: boolean;
+  markLeaders?: boolean;
   /** Has each drill-in point to the Manager's page, if they're in another Pool too. */
   showAlsoIn?: boolean;
   /** Left out where no panel stands beside the table. */
@@ -113,7 +117,7 @@ function RankedTable({
   rows,
   figures,
   showPool = false,
-  highlightLeaders = false,
+  markLeaders = false,
   showAlsoIn = false,
   selection,
 }: TableProps) {
@@ -139,19 +143,19 @@ function RankedTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <SlidingRows order={rows.map(rosterKey)}>
           {rows.map((row) => (
             <ManagerRow
               key={rosterKey(row)}
               row={row}
               showPool={showPool}
               figures={figures}
-              highlighted={highlightLeaders && isLeader(row)}
+              leads={markLeaders && isLeader(row)}
               showAlsoIn={showAlsoIn}
               selection={selection}
             />
           ))}
-        </tbody>
+        </SlidingRows>
       </table>
     </div>
   );
@@ -161,18 +165,19 @@ interface RowProps {
   row: LeaderboardRow;
   showPool: boolean;
   figures: Figure[];
-  highlighted: boolean;
+  leads: boolean;
   showAlsoIn: boolean;
   selection?: PanelSelection;
 }
 
-function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn, selection }: RowProps) {
+function ManagerRow({ row, showPool, figures, leads, showAlsoIn, selection }: RowProps) {
   const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
+  const highlight = useHighlight();
   const selectButton = useRef<HTMLButtonElement>(null);
   const selected = selection?.selectedRow === row;
-  const className = ["manager", highlighted && "leader", selected && "selected"].filter(Boolean).join(" ");
+  const className = ["manager", leads && "leader", selected && "selected"].filter(Boolean).join(" ");
 
   const onClick = () => {
     // The stylesheet shows the button that selects only where the panel is, so it decides which this is.
@@ -215,11 +220,13 @@ function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn, selection
           </td>
         )}
         {figures.map(({ key }) => (
-          <td key={key} className="number">
+          <td key={key} className="number" {...(key !== "left" && highlight(rosterFigure(row, key)))}>
             {row[key]}
           </td>
         ))}
-        <td className="number total">{row.total}</td>
+        <td className="number total" {...highlight(rosterFigure(row, "total"))}>
+          {row.total}
+        </td>
       </tr>
       <tr id={rosterId} className="expansion" hidden={!expanded}>
         {/* Rank, Manager and Total, the figures, and Pool when shown. */}

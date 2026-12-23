@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { gameChanges } from "../changes/changes.ts";
+import { LiveChanges } from "../changes/live-changes.tsx";
 import { GamePage } from "../pools/game-page.tsx";
 import { getPoolGame } from "../pools/pool-game.ts";
 import { isPool } from "../pools/pool.ts";
@@ -28,6 +30,10 @@ export const Route = createFileRoute("/pool/$pool_/game/$game")({
 
 function GameRoute() {
   const { pool, game } = Route.useParams();
-  const page = useLiveRefresh(Route.useLoaderData(), () => load(pool, game));
-  return <GamePage page={page} />;
+  const live = useLiveRefresh(Route.useLoaderData(), () => load(pool, game));
+  return (
+    <LiveChanges key={`${live.data.pool} ${live.data.game.number}`} live={live} changesIn={gameChanges}>
+      <GamePage page={live.data} />
+    </LiveChanges>
+  );
 }

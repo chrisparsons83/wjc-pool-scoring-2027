@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { draftChanges } from "../changes/changes.ts";
+import { LiveChanges } from "../changes/live-changes.tsx";
 import { isPool } from "../pools/pool.ts";
 import { getDraftBoard } from "../pools/draft-board.ts";
 import { DraftPage } from "../pools/draft-page.tsx";
@@ -26,7 +28,11 @@ export const Route = createFileRoute("/pool/$pool_/draft")({
 
 function DraftRoute() {
   const { pool } = Route.useParams();
-  const board = useLiveRefresh(Route.useLoaderData(), () => load(pool));
+  const live = useLiveRefresh(Route.useLoaderData(), () => load(pool));
   // Keyed, so another Pool's board isn't left scrolled sideways.
-  return <DraftPage key={board.pool} board={board} />;
+  return (
+    <LiveChanges key={live.data.pool} live={live} changesIn={draftChanges}>
+      <DraftPage board={live.data} />
+    </LiveChanges>
+  );
 }

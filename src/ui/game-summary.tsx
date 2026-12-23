@@ -1,14 +1,19 @@
+import { gameScore } from "../changes/changes.ts";
+import { useHighlight } from "../changes/live-changes.tsx";
 import type { ShownGame } from "../games/game.ts";
 import { SideName } from "./country.tsx";
 import { LiveTag, periodName } from "./live-games.tsx";
 import { LocalTime } from "./local-time.tsx";
 
 /** The two sides, with the score between them once the Game has started. */
-export function Matchup({ game: { status, home, guest, homeScore, guestScore } }: { game: ShownGame }) {
+export function Matchup({ game: { number, status, home, guest, homeScore, guestScore } }: { game: ShownGame }) {
+  const highlight = useHighlight();
   return (
     <>
       <SideName side={home} />{" "}
-      <span className="score">{status === "scheduled" ? "vs" : `${homeScore}–${guestScore}`}</span>{" "}
+      <span className="score" {...highlight(gameScore(number))}>
+        {status === "scheduled" ? "vs" : `${homeScore}–${guestScore}`}
+      </span>{" "}
       <SideName side={guest} />
     </>
   );
