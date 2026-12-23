@@ -2,5 +2,7 @@ node_modules/
 dist/
 .output/
 .tanstack/
-/data/
+# Kept, so Docker doesn't create the bind mount's directory as root.
+/data/*
+!/data/.gitkeep
 *.log
