@@ -24,6 +24,7 @@ It is read-only and has no accounts.
 - The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
 - People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.
 - There are standings, schedule, draft board and game pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each manager, and an unlisted `/check` page for the maintainer.
+- A game page lists every goal, newest first, with the managers in that pool who drafted the scorer and assisters. Under them are the pool's picks from each country.
 - Handles appear as the sheets spell them. Player names have accents, so the font has to cover Latin Extended.
 - IIHF and tournament logos aren't used.
 

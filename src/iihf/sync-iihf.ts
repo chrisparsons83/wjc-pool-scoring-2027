@@ -1,15 +1,16 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
-import { games, goaltendingStatLines, iihfFetches, iihfPlayers, playerStatLines } from "../db/schema.ts";
+import { games, goals, goaltendingStatLines, iihfFetches, iihfPlayers, playerStatLines } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
 import { COUNTRIES, type CountryCode, isCountryName } from "../games/country.ts";
 import type { GameDetails } from "../games/game.ts";
-import { toGoaltendingLines } from "../scoring/scoring.ts";
+import { type PlayerStatLine, toGoaltendingLines } from "../scoring/scoring.ts";
 import {
   type Answer,
+  type Goal,
   readCountryPlayers,
   readGame,
-  readPlayerStatLines,
+  readGoals,
   readSchedule,
   type ScoreSource,
 } from "./score-source.ts";
@@ -35,11 +36,11 @@ export async function syncSchedule(edge: SyncEdge): Promise<void> {
   });
 }
 
-/** Stores one Game's status, score and stat lines, replacing what it had. */
+/** Stores one Game's status, score, goals and stat lines, replacing what it had. */
 export async function syncGame(edge: SyncEdge, number: number): Promise<void> {
   const source = scoreSource(edge);
   // Both are read before anything is written, so a failed read changes nothing stored.
-  const [game, playerLines] = await Promise.all([readGame(source, number), readPlayerStatLines(source, number)]);
+  const [game, scored] = await Promise.all([readGame(source, number), readGoals(source, number)]);
 
   edge.db.transaction((tx) => {
     if (game.changed) {
@@ -48,12 +49,14 @@ export async function syncGame(edge: SyncEdge, number: number): Promise<void> {
       tx.delete(goaltendingStatLines).where(eq(goaltendingStatLines.gameNumber, number)).run();
       for (const line of goaltendingLines(game.changed)) tx.insert(goaltendingStatLines).values(line).run();
     }
-    if (playerLines.changed) {
+    if (scored.changed) {
+      tx.delete(goals).where(eq(goals.gameNumber, number)).run();
+      for (const goal of scored.changed) tx.insert(goals).values(goal).run();
       tx.delete(playerStatLines).where(eq(playerStatLines.gameNumber, number)).run();
-      for (const line of playerLines.changed) tx.insert(playerStatLines).values(line).run();
+      for (const line of playerLines(number, scored.changed)) tx.insert(playerStatLines).values(line).run();
     }
     recordFetch(tx, game, edge.now());
-    recordFetch(tx, playerLines, edge.now());
+    recordFetch(tx, scored, edge.now());
   });
 }
 
@@ -85,6 +88,21 @@ export async function syncPlayers(edge: SyncEdge): Promise<void> {
   if (failures.length > 0) {
     throw new AggregateError(failures, failures.map((failure) => failure.message).join("\n"));
   }
+}
+
+/** Everyone with a goal or an assist among one Game's goals. */
+function playerLines(gameNumber: number, scored: Goal[]): PlayerStatLine[] {
+  const lines = new Map<string, PlayerStatLine>();
+  const add = (playerId: string, stat: "goals" | "assists") => {
+    const line = lines.get(playerId) ?? { gameNumber, playerId, goals: 0, assists: 0 };
+    line[stat] += 1;
+    lines.set(playerId, line);
+  };
+  for (const { scorerId, assistIds } of scored) {
+    if (scorerId) add(scorerId, "goals");
+    for (const assistId of assistIds) add(assistId, "assists");
+  }
+  return [...lines.values()];
 }
 
 function goaltendingLines(game: GameDetails) {

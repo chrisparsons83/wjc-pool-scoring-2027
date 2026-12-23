@@ -133,11 +133,39 @@ test("a Game page has toasts for what its Picks score", async () => {
   const page = getPoolGame(edge, "a", 10)!;
   const withPick = (goals: number) => ({
     ...page,
-    picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }],
+    // Of the second Country, whose list a phone starts with hidden.
+    picksByCountry: [
+      { country: "Finland", picks: [] },
+      { country: "Latvia", picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }] },
+    ],
   });
 
   expect(lines(gameChanges(withPick(0), withPick(1)))).toEqual(["Gavin McKenna goal, +1 for chrisp"]);
-  expect(lines(gameChanges({ ...page, picks: null }, withPick(1)))).toBeNull();
+  expect(lines(gameChanges({ ...page, picksByCountry: null }, withPick(1)))).toBeNull();
+});
+
+test("a Game page's toasts put whoever has most points in the Game first, whichever Country they play for", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const page = getPoolGame(edge, "a", 10)!;
+  const pick = (name: string, draftPick: number, goals: number) => ({
+    ...skater(name, { draftPick, goals }),
+    handle: "chrisp",
+  });
+  const withGoals = (finns: number, latvian: number) => ({
+    ...page,
+    picksByCountry: [
+      { country: "Finland", picks: [1, 2, 3].map((number) => pick(`Finn ${number}`, number, finns)) },
+      { country: "Latvia", picks: [pick("Latvian", 4, latvian)] },
+    ],
+  });
+
+  expect(lines(gameChanges(withGoals(0, 2), withGoals(1, 3)))).toEqual([
+    "Latvian goal, +1 for chrisp",
+    "Finn 1 goal, +1 for chrisp",
+    "Finn 2 goal, +1 for chrisp",
+    "and 1 more",
+  ]);
 });
 
 test("All Pools and the schedule have no toasts, and the draft board none for points scored", async () => {

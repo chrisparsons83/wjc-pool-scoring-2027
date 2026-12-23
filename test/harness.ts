@@ -1,5 +1,11 @@
-import { readFileSync } from "node:fs";
-import { openDatabase } from "../src/db/database.ts";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import BetterSqlite3 from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { onTestFinished } from "vitest";
+import { type Database, openDatabase } from "../src/db/database.ts";
 import type { Edge } from "../src/edge.ts";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
@@ -174,4 +180,26 @@ export async function serveResults(edge: Harness, played: number): Promise<void>
   }
   edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
   await syncSchedule(edge);
+}
+
+/**
+ * A database that was filled by `fill` when it had only the migrations before number `migration`, then
+ * brought up to date.
+ */
+export function databaseUpgradedFrom(migration: number, fill: (client: BetterSqlite3.Database) => void): Database {
+  const folder = mkdtempSync(join(tmpdir(), "wjc-"));
+  onTestFinished(() => rmSync(folder, { recursive: true }));
+  const migrations = join(folder, "drizzle");
+  cpSync("drizzle", migrations, { recursive: true });
+  const journalFile = join(migrations, "meta/_journal.json");
+  const journal = JSON.parse(readFileSync(journalFile, "utf8"));
+  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < migration);
+  writeFileSync(journalFile, JSON.stringify(journal));
+
+  const path = join(folder, "wjc.sqlite");
+  const client = new BetterSqlite3(path);
+  migrate(drizzle({ client }), { migrationsFolder: migrations });
+  fill(client);
+  client.close();
+  return openDatabase(path);
 }

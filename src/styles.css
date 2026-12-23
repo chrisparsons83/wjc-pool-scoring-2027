@@ -208,28 +208,36 @@ main {
   font-size: 1.15rem;
 }
 
+/* A row of joined boxes, one of them chosen: the Pools, and a Game's two Countries. */
+.switcher a,
+.country-choice button {
+  min-height: 2.75rem;
+  border: 2px solid var(--ink);
+  background: var(--ground);
+}
+
+.switcher a + a,
+.country-choice button + button {
+  margin-left: -2px;
+}
+
+.switcher a:focus-visible,
+.country-choice button:focus-visible {
+  z-index: 1;
+}
+
+.switcher a[aria-current="page"],
+.country-choice button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
 .switcher a {
   display: grid;
   place-items: center;
   min-width: 3rem;
-  min-height: 2.75rem;
   padding-inline: 0.5rem;
-  border: 2px solid var(--ink);
-  background: var(--ground);
   text-decoration: none;
-}
-
-.switcher a + a {
-  margin-left: -2px;
-}
-
-.switcher a:focus-visible {
-  z-index: 1;
-}
-
-.switcher a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--ground);
 }
 
 .bar {
@@ -901,6 +909,67 @@ section[id^="day-"] h2[aria-current="date"] {
   font-size: 0.875rem;
 }
 
+.goals ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.goals li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.goals p {
+  margin: 0;
+}
+
+.goals .score-after {
+  margin-right: 0.35rem;
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.goals .side {
+  margin-right: 0.35rem;
+}
+
+.goals strong {
+  font-weight: 720;
+}
+
+.goals .goal-details {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+/* One Country's Picks at a time, chosen by a pair of buttons, until there's room for both. */
+.country-choice {
+  display: flex;
+  margin-block: 1.5rem 0.5rem;
+}
+
+.country-choice button {
+  /* The longer name gets more of the width, so that both stay on one line. */
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The chosen button says what the heading would. */
+.country-picks:not(.chosen),
+.country-picks h2 {
+  display: none;
+}
+
 /*
  * A Country's name stays on one line with its score until enlarged text leaves it no room. No screen
  * from 320px wide is this narrow at the usual size, nor is a column of the wide layout.
@@ -1182,15 +1251,25 @@ code {
     text-align: left;
   }
 
-  /* A Game: its summary beside its Picks. */
-  .game {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 2rem;
-    align-items: start;
+  /* A Game: both Countries' Picks side by side, whichever was chosen on a narrower screen. */
+  .country-choice {
+    display: none;
   }
 
-  .game > p {
+  .picks-by-country {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    align-items: start;
+    margin-top: 1.5rem;
+  }
+
+  .picks-by-country .country-picks,
+  .country-picks h2 {
+    display: block;
+  }
+
+  .country-picks h2 {
     margin: 0;
   }
 

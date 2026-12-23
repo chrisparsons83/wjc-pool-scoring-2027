@@ -102,6 +102,29 @@ export const playerStatLines = sqliteTable(
   (table) => [primaryKey({ columns: [table.gameNumber, table.playerId] })],
 );
 
+/** Each Game's goals, as IIHF last had them. Shootout goals are left out. A Game's sync replaces its own. */
+export const goals = sqliteTable(
+  "goals",
+  {
+    gameNumber: integer("game_number").notNull(),
+    /** IIHF's own id for the event. */
+    id: integer().notNull(),
+    /** As IIHF names it: "1", "2", "3" or "OT". */
+    period: text().notNull(),
+    /** How far into the Game it was scored. The clock runs on from one period to the next. */
+    gameSeconds: integer("game_seconds").notNull(),
+    /** The Country that scored it, or IIHF's placeholder text until that's decided. */
+    country: text().notNull(),
+    /** IIHF's own id. Null until IIHF says who scored it. */
+    scorerId: text("scorer_id"),
+    assistIds: text("assist_ids", { mode: "json" }).$type<string[]>().notNull(),
+    /** The score once it was scored. */
+    homeScore: integer("home_score").notNull(),
+    guestScore: integer("guest_score").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameNumber, table.id] })],
+);
+
 /** Both Countries' Goaltending results from each completed Game. */
 export const goaltendingStatLines = sqliteTable(
   "goaltending_stat_lines",

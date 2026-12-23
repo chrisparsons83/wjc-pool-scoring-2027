@@ -4,9 +4,18 @@ import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-sou
 import { createPoller, type Poller } from "../src/poller/poller.ts";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
+import { getPoolGame } from "../src/pools/pool-game.ts";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
-import { createHarness, editSheetRow, fixture, type GamePayloads, type Harness, recordedGame } from "./harness.ts";
+import {
+  createHarness,
+  databaseUpgradedFrom,
+  editSheetRow,
+  fixture,
+  type GamePayloads,
+  type Harness,
+  recordedGame,
+} from "./harness.ts";
 
 const sheetsOf = (...pools: Pool[]) => pools.flatMap((pool) => Object.values(SHEET_URLS[pool]));
 const SHEETS = sheetsOf(...POOLS);
@@ -293,4 +302,36 @@ test("between Games, with nothing due, a tick calls nobody", async () => {
 
   expect(await fetchesAt(run, "2026-12-26T20:05:00Z")).toEqual([]);
   expect(await fetchesAt(run, "2026-12-26T20:25:00Z")).toEqual([]);
+});
+
+test("a Game read and corrected before goals were stored is read once more, and gets its goals", async () => {
+  const edge = createHarness();
+  const { game, events } = gameUrls(1);
+  const headers = { etag: '"as-stored"' };
+  const recorded = asGame1("overtime");
+  // IIHF's answers haven't changed, so asking for either with its ETag gets a 304.
+  edge.serve(game, JSON.stringify(recorded.game), { headers });
+  edge.serve(events, JSON.stringify(recorded.events), { headers });
+  edge.serveSchedule("781-schedule");
+  const [start, fetched] = [Date.parse("2026-12-26T18:00:00Z") / 1000, Date.parse("2026-12-26T21:55:00Z") / 1000];
+  edge.db = databaseUpgradedFrom(9, (client) => {
+    client
+      .prepare(
+        `INSERT INTO games (number, stage, status, start, home, guest, home_score, guest_score, extra_time, period, synced)
+         VALUES (1, 'Group B', 'completed', ?, 'Latvia', 'Canada', 1, 2, 'OT', 'OT', 1)`,
+      )
+      .run(start);
+    const addFetch = client.prepare("INSERT INTO iihf_fetches (url, etag, fetched_at) VALUES (?, ?, ?)");
+    for (const url of [game, events]) addFetch.run(url, headers.etag, fetched);
+    client
+      .prepare("INSERT INTO game_corrections (game_number, completed_at, corrected_at) VALUES (1, ?, ?)")
+      .run(fetched - 3600, fetched);
+  });
+  const run = { edge, poller: createPoller(edge, quiet) };
+  expect(getPoolGame(edge, "a", 1)).toMatchObject({ goals: [], updatedAt: new Date("2026-12-26T21:55:00Z") });
+
+  expect(await game1FetchesAt(run, "2026-12-26T22:00:00Z")).toEqual(only(GAME_1));
+
+  expect(getPoolGame(edge, "a", 1)!.goals!.map(({ time }) => time)).toEqual(["0:44", "18:02", "2:22"]);
+  expect(await game1FetchesAt(run, "2026-12-26T23:00:00Z")).toEqual([]);
 });
