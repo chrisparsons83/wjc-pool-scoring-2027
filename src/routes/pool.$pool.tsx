@@ -5,6 +5,7 @@ import playerOverrides from "../matching/player-overrides.json";
 import { isPool } from "../pools/pool.ts";
 import { getPoolLeaderboard } from "../pools/pool-leaderboard.ts";
 import { PoolPage } from "../pools/pool-page.tsx";
+import { useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadLeaderboard = createServerFn({ method: "GET" })
   .validator((pool: string) => pool)
@@ -13,8 +14,23 @@ const loadLeaderboard = createServerFn({ method: "GET" })
     return getPoolLeaderboard({ db: siteDatabase(), now: () => new Date(), playerOverrides }, pool);
   });
 
+/**
+ * Asks the server rather than the browser's cache, which would otherwise answer with its stale copy
+ * and leave every refresh a minute behind.
+ */
+const fetchPastBrowserCache: typeof fetch = (input, init) => fetch(input, { ...init, cache: "no-cache" });
+
+const load = (pool: string) => loadLeaderboard({ data: pool, fetch: fetchPastBrowserCache });
+
 export const Route = createFileRoute("/pool/$pool")({
-  loader: ({ params }) => loadLeaderboard({ data: params.pool }),
+  loader: ({ params }) => load(params.pool),
   head: ({ params }) => ({ meta: [{ title: `Pool ${params.pool.toUpperCase()} · WJC 2027` }] }),
-  component: () => <PoolPage leaderboard={Route.useLoaderData()} />,
+  component: PoolRoute,
 });
+
+function PoolRoute() {
+  const { pool } = Route.useParams();
+  const leaderboard = useLiveRefresh(Route.useLoaderData(), () => load(pool));
+  // Keyed, so one Pool's expanded Rosters don't carry over to another's.
+  return <PoolPage key={leaderboard.pool} leaderboard={leaderboard} />;
+}

@@ -1,18 +1,47 @@
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
+import { LiveChips } from "../ui/live-chips.tsx";
+import { LocalTime, UpdatedAgo } from "../ui/local-time.tsx";
+import { rememberPool } from "./last-pool.ts";
 import type { LeaderboardRow, PoolLeaderboard, RosterPick } from "./pool-leaderboard.ts";
+import { PoolSwitcher } from "./pool-switcher.tsx";
 
 export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
+  const { pool, rows, updatedAt, liveGames, firstGameStart } = leaderboard;
+  useEffect(() => rememberPool(pool), [pool]);
+
   return (
     <main>
-      <h1>Pool {leaderboard.pool.toUpperCase()}</h1>
-      {leaderboard.rows.length === 0 ? (
-        <p>No Managers yet.</p>
-      ) : (
+      <PoolSwitcher current={pool} />
+      <h1>Pool {pool.toUpperCase()}</h1>
+      {updatedAt && (
+        <p className="quiet">
+          <UpdatedAgo at={updatedAt} />
+        </p>
+      )}
+      <LiveChips games={liveGames} />
+      {firstGameStart && (
+        <p>
+          No Games yet. The first one starts <LocalTime at={firstGameStart} />.
+        </p>
+      )}
+      {rows.length === 0 ? <p>No Managers yet.</p> : <Leaderboard rows={rows} />}
+    </main>
+  );
+}
+
+function Leaderboard({ rows }: { rows: LeaderboardRow[] }) {
+  return (
+    <>
+      <div className="scroller">
         <table className="leaderboard">
           <thead>
             <tr>
-              <th scope="col">Rank</th>
-              <th scope="col">Manager</th>
+              <th scope="col" className="rank">
+                Rank
+              </th>
+              <th scope="col" className="name">
+                Manager
+              </th>
               <th scope="col" className="number">
                 G
               </th>
@@ -28,19 +57,20 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
               <th scope="col" className="number">
                 Today
               </th>
-              <th scope="col" className="number">
+              <th scope="col" className="number total">
                 Total
               </th>
             </tr>
           </thead>
           <tbody>
-            {leaderboard.rows.map((row) => (
+            {rows.map((row) => (
               <ManagerRow key={row.handle} row={row} />
             ))}
           </tbody>
         </table>
-      )}
-    </main>
+      </div>
+      <p className="legend">G goals · A assists · W wins · SO shutouts</p>
+    </>
   );
 }
 
@@ -52,8 +82,8 @@ function ManagerRow({ row }: { row: LeaderboardRow }) {
     <Fragment>
       {/* The whole row takes a tap; the button inside it is what a keyboard or screen reader uses. */}
       <tr className="manager" onClick={() => setExpanded(!expanded)}>
-        <td>{row.rank}</td>
-        <td>
+        <td className="rank">{row.rank}</td>
+        <td className="name">
           <button type="button" aria-expanded={expanded} aria-controls={rosterId}>
             {row.handle}
           </button>
@@ -63,11 +93,14 @@ function ManagerRow({ row }: { row: LeaderboardRow }) {
         <td className="number">{row.wins}</td>
         <td className="number">{row.shutouts}</td>
         <td className="number">{row.today}</td>
-        <td className="number">{row.total}</td>
+        <td className="number total">{row.total}</td>
       </tr>
       <tr id={rosterId} hidden={!expanded}>
         <td colSpan={8} className="drill-in">
-          <Roster picks={row.roster} />
+          {/* Stays in view while the columns around it scroll sideways. */}
+          <div className="drill-in-panel">
+            <Roster picks={row.roster} />
+          </div>
         </td>
       </tr>
     </Fragment>

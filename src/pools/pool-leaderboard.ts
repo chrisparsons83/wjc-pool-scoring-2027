@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { getLiveGames, getUpcomingFirstStart, type LiveGame } from "../games/live-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import { type PickMatch, rankRosters, type Tally } from "../scoring/scoring.ts";
@@ -43,6 +44,9 @@ export interface PoolLeaderboard {
   rows: LeaderboardRow[];
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
+  liveGames: LiveGame[];
+  /** The first Game's start, until it has passed. Null too before the schedule is known. */
+  firstGameStart: Date | null;
 }
 
 export function getPoolLeaderboard(
@@ -74,7 +78,13 @@ export function getPoolLeaderboard(
     total,
     roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
   }));
-  return { pool, rows, updatedAt: getLastFetch({ db }) };
+  return {
+    pool,
+    rows,
+    updatedAt: getLastFetch({ db }),
+    liveGames: getLiveGames({ db }),
+    firstGameStart: getUpcomingFirstStart({ db, now }),
+  };
 }
 
 type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickMatch };

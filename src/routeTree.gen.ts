@@ -9,9 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckRouteImport } from './routes/check'
 import { Route as PoolPoolRouteImport } from './routes/pool.$pool'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckRoute = CheckRouteImport.update({
   id: '/check',
   path: '/check',
@@ -24,33 +30,44 @@ const PoolPoolRoute = PoolPoolRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
   '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
   '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/check' | '/pool/$pool'
+  fullPaths: '/' | '/check' | '/pool/$pool'
   fileRoutesByTo: FileRoutesByTo
-  to: '/check' | '/pool/$pool'
-  id: '__root__' | '/check' | '/pool/$pool'
+  to: '/' | '/check' | '/pool/$pool'
+  id: '__root__' | '/' | '/check' | '/pool/$pool'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   CheckRoute: typeof CheckRoute
   PoolPoolRoute: typeof PoolPoolRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/check': {
       id: '/check'
       path: '/check'
@@ -69,6 +86,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   CheckRoute: CheckRoute,
   PoolPoolRoute: PoolPoolRoute,
 }
