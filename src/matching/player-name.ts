@@ -3,8 +3,8 @@ export function withoutNotes(player: string): string {
   return player.replace(/\s*\([^)]*\)/g, "").trim();
 }
 
-/** Letters that are accented but don't come apart into a letter and an accent. */
-const UNACCENTED: Record<string, string> = { ø: "o", æ: "ae" };
+/** Characters with a plainer spelling that Unicode decomposition doesn't reach. */
+const PLAIN: Record<string, string> = { ø: "o", æ: "ae", đ: "d", ł: "l", ß: "ss", "’": "'" };
 
 /** What two spellings of one name have in common: no notes, case, accents or hyphens. */
 export function normaliseName(name: string): string {
@@ -12,7 +12,7 @@ export function normaliseName(name: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
-    .replace(/[øæ]/g, (letter) => UNACCENTED[letter]!)
+    .replace(/[øæđłß’]/g, (character) => PLAIN[character]!)
     .replace(/[\s\p{Pd}]+/gu, " ")
     .trim();
 }

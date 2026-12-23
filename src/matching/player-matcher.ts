@@ -1,14 +1,12 @@
-import type { PickMatch } from "../scoring/scoring.ts";
+import type { IihfPlayer } from "../iihf/score-source.ts";
 import type { Position } from "../pools/pool.ts";
+import type { PickMatch } from "../scoring/scoring.ts";
 import { normaliseName } from "./player-name.ts";
 
 /** An IIHF Player a sheet Player can be matched to. */
-export interface MatchCandidate {
-  id: string;
+export interface MatchCandidate extends Pick<IihfPlayer, "id" | "givenName" | "familyName"> {
   /** Named as the sheets' Team column names it. */
   country: string;
-  givenName: string;
-  familyName: string;
 }
 
 /**

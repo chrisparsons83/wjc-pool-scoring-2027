@@ -111,7 +111,7 @@ function Roster({ picks }: { picks: RosterPick[] }) {
 
 function RosterRow({ pick }: { pick: RosterPick }) {
   // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
-  const shown = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
+  const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (
     <tr>
       <td>
@@ -120,11 +120,11 @@ function RosterRow({ pick }: { pick: RosterPick }) {
       </td>
       <td>{pick.pos}</td>
       <td>{pick.country}</td>
-      <td className="number">{shown(pick.goals)}</td>
-      <td className="number">{shown(pick.assists)}</td>
-      <td className="number">{shown(pick.wins)}</td>
-      <td className="number">{shown(pick.shutouts)}</td>
-      <td className="number">{shown(pick.total)}</td>
+      <td className="number">{formatStat(pick.goals)}</td>
+      <td className="number">{formatStat(pick.assists)}</td>
+      <td className="number">{formatStat(pick.wins)}</td>
+      <td className="number">{formatStat(pick.shutouts)}</td>
+      <td className="number">{formatStat(pick.total)}</td>
     </tr>
   );
 }

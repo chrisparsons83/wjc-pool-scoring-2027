@@ -1,8 +1,22 @@
-import { desc } from "drizzle-orm";
+import { desc, notInArray } from "drizzle-orm";
 import { iihfFetches } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { COUNTRIES, type CountryCode } from "../games/country.ts";
+import { countryPlayersUrl } from "./score-source.ts";
 
-/** When IIHF last answered successfully, whether or not anything had changed. */
+const PLAYER_LIST_URLS = (Object.keys(COUNTRIES) as CountryCode[]).map(countryPlayersUrl);
+
+/**
+ * When IIHF last answered successfully about Games, whether or not anything had changed. Reading a
+ * Country's Players doesn't count, as it makes no score any fresher.
+ */
 export function getLastFetch({ db }: Pick<Edge, "db">): Date | null {
-  return db.select().from(iihfFetches).orderBy(desc(iihfFetches.fetchedAt)).limit(1).get()?.fetchedAt ?? null;
+  const latest = db
+    .select()
+    .from(iihfFetches)
+    .where(notInArray(iihfFetches.url, PLAYER_LIST_URLS))
+    .orderBy(desc(iihfFetches.fetchedAt))
+    .limit(1)
+    .get();
+  return latest?.fetchedAt ?? null;
 }

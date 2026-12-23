@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
-import type { CountryCode } from "../src/games/country.ts";
+import { type CountryCode, isCountryName } from "../src/games/country.ts";
 import { countryPlayersUrl } from "../src/iihf/score-source.ts";
 import { syncGame, syncPlayers } from "../src/iihf/sync-iihf.ts";
+import type { PlayerOverride } from "../src/matching/player-matcher.ts";
+import playerOverrides from "../src/matching/player-overrides.json";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import type { Pool } from "../src/pools/pool.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
@@ -107,18 +109,34 @@ test("hyphens match spaces, and ø, æ and å match o, ae and a", async () => {
   expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 2 });
 });
 
+test("đ, ł, ß and a curly apostrophe match their plain spellings", async () => {
+  const edge = createHarness();
+  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Đorđe Weiß", country: "Germany" });
+  draft(edge, "d", "Alberts Smits", "firebug", 101, { player: "Paweł O’Brien", country: "Germany" });
+  serveIihfPlayers(edge, "GER", ["900", "Dorde", "WEISS"], ["901", "Pawel", "O'BRIEN"]);
+
+  await syncSheets(edge);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false });
+  expect(pickOf(edge, "d", 101)).toMatchObject({ unmatched: false });
+});
+
+// Player 3141074 has a goal and an assist in recorded Game 10, and a goal in recorded Game 26.
 test("an override fixes a typo, and the Pick gets all its past points", async () => {
   const edge = createHarness();
-  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Fredik Test", country: "Sweden" });
-  serveIihfPlayers(edge, "SWE", ["3135998", "Fredrik", "TEST"]);
+  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Fredik Test", country: "Finland" });
+  serveIihfPlayers(edge, "FIN", ["3141074", "Fredrik", "TEST"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
+  await syncGame(edge, 26);
   expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: true, total: 0 });
 
-  edge.playerOverrides = [{ country: "Sweden", sheetName: "Fredik Test", iihfPlayerId: "3135998" }];
+  edge.playerOverrides = [{ country: "Finland", sheetName: "Fredik Test", iihfPlayerId: "3141074" }];
 
-  expect(pickOf(edge, "a", 101)).toMatchObject({ name: "Fredik Test", unmatched: false, goals: 2, total: 2 });
+  const pick = pickOf(edge, "a", 101);
+  expect(pick).toMatchObject({ name: "Fredik Test", unmatched: false, goals: 2, assists: 1, total: 3 });
 });
 
 test("an override is applied first, over what the names say", async () => {
@@ -240,4 +258,24 @@ test("a Country whose Players aren't published yet doesn't hold back the others"
   await expect(syncPlayers(edge)).rejects.toThrow("teams/CAN/roster: HTTP 404");
 
   expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false });
+});
+
+test("\"Updated\" doesn't move when only the Countries' Players are read", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  await syncPlayers(edge);
+  expect(getPoolLeaderboard(edge, "a").updatedAt).toBeNull();
+
+  await syncGame(edge, 10);
+  edge.setNow("2026-12-22T19:00:00Z");
+  await syncPlayers(edge);
+
+  expect(getPoolLeaderboard(edge, "a").updatedAt).toEqual(new Date("2026-12-22T18:00:00Z"));
+});
+
+// A misspelled Country would leave its entry silently unused.
+test("every entry in the override file names a Country", () => {
+  const entries = playerOverrides as PlayerOverride[];
+
+  expect(entries.filter((entry) => !isCountryName(entry.country))).toEqual([]);
 });

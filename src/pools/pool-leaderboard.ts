@@ -81,9 +81,8 @@ type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickMatch };
 
 function toRosterPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): RosterPick {
   const { draftPick, player, pos, country } = pick;
-  const unmatched = match.kind === "unmatched";
-  const shared = { draftPick, pos, country, unmatched, total };
-  if (pos !== "G") return { ...shared, name: player, goals, assists, wins: null, shutouts: null };
+  const shared = { draftPick, pos, country, unmatched: match.kind === "unmatched", total };
+  if (match.kind !== "goaltending") return { ...shared, name: player, goals, assists, wins: null, shutouts: null };
   return { ...shared, name: `${country} Goaltending`, goals: null, assists: null, wins, shutouts };
 }
 

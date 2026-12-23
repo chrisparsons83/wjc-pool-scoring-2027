@@ -71,6 +71,10 @@ The part of a total from games on the current tournament day, which is a day in 
 A pick with no IIHF player found for it. It scores 0 until one is.
 _Avoid_: Missing
 
+**Override**:
+A match the organiser settles by hand, from a sheet name and country to one IIHF player. It applies whatever the names say.
+_Avoid_: Alias
+
 **Eliminated**:
 A country with no more games to play. A pick is eliminated when its country is.
 _Avoid_: Out, dead, knocked out
