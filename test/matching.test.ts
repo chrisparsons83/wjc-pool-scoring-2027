@@ -37,10 +37,10 @@ function pickOf(edge: Harness, pool: Pool, draftPick: number) {
 }
 
 /**
- * Serves one Country's IIHF roster, each Player given as [id, given name, family name]. The ids are
+ * Serves one Country's IIHF Players, each given as [id, given name, family name]. The ids are
  * those of scorers in the recorded Games, so a matched Pick has points.
  */
-function serveRoster(edge: Harness, country: CountryCode, ...players: [string, string, string][]) {
+function serveIihfPlayers(edge: Harness, country: CountryCode, ...players: [string, string, string][]) {
   edge.servePlayers(
     country,
     players.map(([id, givenName, familyName]) => ({ id, givenName, familyName, position: "F" })),
@@ -50,7 +50,7 @@ function serveRoster(edge: Harness, country: CountryCode, ...players: [string, s
 test("a sheet name matches the IIHF Player spelled without its accents", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101);
-  serveRoster(edge, "SVK", ["900", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "SVK", ["900", "Michal", "CAPOS"]);
 
   await syncSheets(edge);
   await syncPlayers(edge);
@@ -64,7 +64,7 @@ test("\"Alberts Smits (inj)\" and \"Alberts Smits\" both match the same Player",
   const edge = createHarness();
   draft(edge, "a", "Alberts Smits (inj)", "duck", 101);
   draft(edge, "d", "Alberts Smits", "firebug", 101);
-  serveRoster(edge, "LAT", ["3135998", "Alberts", "SMITS"]);
+  serveIihfPlayers(edge, "LAT", ["3135998", "Alberts", "SMITS"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -76,7 +76,7 @@ test("\"Alberts Smits (inj)\" and \"Alberts Smits\" both match the same Player",
 test("two Players of one Country who both fit a sheet name leave the Pick unmatched", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101);
-  serveRoster(edge, "SVK", ["3135998", "Michal", "CAPOS"], ["3140097", "Michal", "ČAPOŠ"]);
+  serveIihfPlayers(edge, "SVK", ["3135998", "Michal", "CAPOS"], ["3140097", "Michal", "ČAPOŠ"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -87,8 +87,8 @@ test("two Players of one Country who both fit a sheet name leave the Pick unmatc
 test("a Player of another Country with the same name doesn't count", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101);
-  serveRoster(edge, "SVK", ["3135998", "Michal", "CAPOS"]);
-  serveRoster(edge, "CZE", ["3140097", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "SVK", ["3135998", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "CZE", ["3140097", "Michal", "CAPOS"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -99,7 +99,7 @@ test("a Player of another Country with the same name doesn't count", async () =>
 test("hyphens match spaces, and ø, æ and å match o, ae and a", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Bjørn-Håkon Kjær", country: "Norway" });
-  serveRoster(edge, "NOR", ["3135998", "Bjorn Hakon", "KJAER"]);
+  serveIihfPlayers(edge, "NOR", ["3135998", "Bjorn Hakon", "KJAER"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -110,7 +110,7 @@ test("hyphens match spaces, and ø, æ and å match o, ae and a", async () => {
 test("an override fixes a typo, and the Pick gets all its past points", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Fredik Test", country: "Sweden" });
-  serveRoster(edge, "SWE", ["3135998", "Fredrik", "TEST"]);
+  serveIihfPlayers(edge, "SWE", ["3135998", "Fredrik", "TEST"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -124,7 +124,7 @@ test("an override fixes a typo, and the Pick gets all its past points", async ()
 test("an override is applied first, over what the names say", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101);
-  serveRoster(edge, "SVK", ["3140097", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "SVK", ["3140097", "Michal", "CAPOS"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -137,7 +137,7 @@ test("an override is applied first, over what the names say", async () => {
 test("an override keyed on an old spelling or another Country goes unused", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101);
-  serveRoster(edge, "SVK", ["3140097", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "SVK", ["3140097", "Michal", "CAPOS"]);
   edge.playerOverrides = [
     { country: "Slovakia", sheetName: "Michel Čapoš", iihfPlayerId: "3135998" },
     { country: "Czechia", sheetName: "Michal Čapoš", iihfPlayerId: "3135998" },
@@ -152,7 +152,7 @@ test("an override keyed on an old spelling or another Country goes unused", asyn
 test("a name corrected in the sheet re-matches on the next syncSheets", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Michel Čapoš" });
-  serveRoster(edge, "SVK", ["3135998", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "SVK", ["3135998", "Michal", "CAPOS"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -167,7 +167,7 @@ test("a name corrected in the sheet re-matches on the next syncSheets", async ()
 test("an unmatched Pick scores 0 without blocking the leaderboard, and is marked unmatched", async () => {
   const edge = createHarness();
   await syncSheets(edge);
-  await syncPlayers(edge); // Every Country's roster is empty, so no skater can be matched.
+  await syncPlayers(edge); // No Country has Players listed, so no skater can be matched.
   await syncGame(edge, 10);
 
   const { rows } = getPoolLeaderboard(edge, "a");
@@ -182,7 +182,7 @@ test("an unmatched Pick scores 0 without blocking the leaderboard, and is marked
 
 test("a Goaltending Pick is never name-matched", async () => {
   const edge = createHarness();
-  serveRoster(edge, "SUI", ["3135998", "Team G", "SWITZ"]);
+  serveIihfPlayers(edge, "SUI", ["3135998", "Team G", "SWITZ"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -197,8 +197,8 @@ test("a Goaltending Pick is never name-matched", async () => {
 test("a Manager's goals and assists add up their skaters'", async () => {
   const edge = createHarness();
   // barrill's Picks: Boelius (Finland) and Radivojevič (Slovakia).
-  serveRoster(edge, "FIN", ["3135998", "Lasse", "BOELIUS"]);
-  serveRoster(edge, "SVK", ["3140097", "Luka", "RADIVOJEVIC"]);
+  serveIihfPlayers(edge, "FIN", ["3135998", "Lasse", "BOELIUS"]);
+  serveIihfPlayers(edge, "SVK", ["3140097", "Luka", "RADIVOJEVIC"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -211,7 +211,7 @@ test("a Manager's goals and assists add up their skaters'", async () => {
 test("the drill-in lists a Roster by position, then by points", async () => {
   const edge = createHarness();
   // Chovan, drafted 53rd, goes above Brady Martin, drafted 5th, on points.
-  serveRoster(edge, "SVK", ["3135998", "Ján", "CHOVAN"], ["3140097", "Luka", "RADIVOJEVIC"]);
+  serveIihfPlayers(edge, "SVK", ["3135998", "Ján", "CHOVAN"], ["3140097", "Luka", "RADIVOJEVIC"]);
   await syncSheets(edge);
   await syncPlayers(edge);
   await syncGame(edge, 10);
@@ -230,10 +230,10 @@ test("the drill-in lists a Roster by position, then by points", async () => {
   ]);
 });
 
-test("a Country whose roster isn't published yet doesn't hold back the others", async () => {
+test("a Country whose Players aren't published yet doesn't hold back the others", async () => {
   const edge = createHarness();
   draft(edge, "a", "Michal Čapoš", "duck", 101);
-  serveRoster(edge, "SVK", ["3135998", "Michal", "CAPOS"]);
+  serveIihfPlayers(edge, "SVK", ["3135998", "Michal", "CAPOS"]);
   edge.serve(countryPlayersUrl("CAN"), "", { status: 404 });
   await syncSheets(edge);
 

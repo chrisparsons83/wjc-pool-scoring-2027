@@ -45,7 +45,7 @@ export const games = sqliteTable("games", {
   synced: integer({ mode: "boolean" }).notNull(),
 });
 
-/** Each Country's IIHF Players, as its roster last had them. */
+/** Each Country's IIHF Players, as IIHF last listed them. */
 export const iihfPlayers = sqliteTable("iihf_players", {
   /** IIHF's own id, as the stat lines use it. */
   id: text().primaryKey(),

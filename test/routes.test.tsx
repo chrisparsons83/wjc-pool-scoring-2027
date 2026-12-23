@@ -12,6 +12,6 @@ test("/pool/{p} renders", async () => {
   const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
 
   expect(html).toContain("christhrowsrocks");
-  // No IIHF rosters are synced, so every skater is unmatched.
+  // No IIHF Players are synced, so every skater is unmatched.
   expect(html).toContain("not matched");
 });

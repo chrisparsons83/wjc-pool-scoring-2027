@@ -13,7 +13,7 @@ export interface MatchCandidate {
 
 /**
  * A match the organiser has settled by hand, for a sheet name that the names alone can't match. It's
- * authoritative, so it holds even if IIHF's roster doesn't list that Player.
+ * authoritative, so it holds even if IIHF doesn't list that Player for the Country.
  */
 export interface PlayerOverride {
   /** Named as the sheets' Team column names it. */

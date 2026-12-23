@@ -42,7 +42,7 @@ export interface Harness extends Edge {
   serveSchedule(name: string): void;
   /** Sets both of one Game's IIHF payloads, from a recorded Game in test/fixtures/iihf or given as JSON. */
   serveGame(number: number, game: string | GamePayloads): void;
-  /** Sets one Country's IIHF roster, as the payload's Player entries. */
+  /** Sets one Country's IIHF Players, as the payload's entries. */
   servePlayers(country: CountryCode, players: PlayerEntry[]): void;
   /** Every URL fetched so far, in order. */
   requests: string[];
@@ -52,9 +52,9 @@ export interface Harness extends Edge {
 /**
  * The system edge, faked: an in-memory database, a clock that only moves when told to, and a fetch
  * that serves recorded payloads, answering 304 when the caller already has the ETag. All five Pools
- * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament with empty
- * Country rosters. A test runs the
- * real sync functions against it, then asserts on page view models.
+ * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament with no
+ * Players listed for any Country. A test runs the real sync functions against it, then asserts on
+ * page view models.
  */
 export function createHarness(): Harness {
   const responses = new Map<string, { body: string; init?: ResponseInit }>();
