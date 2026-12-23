@@ -5,9 +5,11 @@ import playerOverrides from "../matching/player-overrides.json";
 import { isPool } from "../pools/pool.ts";
 import { getPoolLeaderboard } from "../pools/pool-leaderboard.ts";
 import { PoolPage } from "../pools/pool-page.tsx";
+import { uncachedFailures } from "../uncached-failures.ts";
 import { useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadLeaderboard = createServerFn({ method: "GET" })
+  .middleware([uncachedFailures])
   .validator((pool: string) => pool)
   .handler(({ data: pool }) => {
     if (!isPool(pool)) throw notFound();
