@@ -13,3 +13,7 @@ Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### UI
+
+Before changing anything a viewer sees, read `PRODUCT.md` (who the site is for) and `DESIGN.md` (the style as built, and what to avoid). Update `DESIGN.md` when the style changes.

@@ -15,7 +15,8 @@ export function CheckPageView({ page }: { page: CheckPage }) {
             Paste each entry you've confirmed into the array in <code>src/matching/player-overrides.json</code>, with a
             comma between entries. It applies from the next deploy.
           </p>
-          <div className="scroller">
+          {/* Takes focus, so a keyboard can scroll the table where it is wider than the screen. */}
+          <div className="scroller" role="region" aria-label="Unmatched Picks" tabIndex={0}>
             <table className="check">
               <thead>
                 <tr>

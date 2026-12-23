@@ -1,4 +1,7 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
+import { CheckPageView } from "../src/checks/check-page-view.tsx";
 import { getCheckPage } from "../src/checks/check-page.ts";
 import { syncGame, syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
@@ -124,4 +127,13 @@ test("the check page says when IIHF was last fetched", async () => {
   await syncGame(edge, 10);
 
   expect(getCheckPage(edge).updatedAt).toEqual(new Date("2026-12-22T18:00:00Z"));
+});
+
+test("/check's wide table can be scrolled from the keyboard", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  const html = renderToString(createElement(CheckPageView, { page: getCheckPage(edge) }));
+
+  expect(html).toContain('<div class="scroller" role="region" aria-label="Unmatched Picks" tabindex="0">');
 });
