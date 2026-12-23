@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
+import { getPickMatcher } from "../matching/stored-players.ts";
 import { type PickMatch, rankRosters, type Tally } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { POSITIONS, type Pool, type Position } from "./pool.ts";
@@ -12,11 +13,14 @@ export interface RosterPick {
   name: string;
   pos: Position;
   country: string;
-  /** Null for a skater, who can't have one. */
+  /** No IIHF Player was found for it, so its 0s say nothing about how that Player has played. */
+  unmatched: boolean;
+  /** Goals and assists are null for Goaltending, wins and shutouts for a skater. */
+  goals: number | null;
+  assists: number | null;
   wins: number | null;
   shutouts: number | null;
-  /** Null for a skater, who isn't matched to an IIHF Player yet. */
-  total: number | null;
+  total: number;
 }
 
 export interface LeaderboardRow {
@@ -24,6 +28,8 @@ export interface LeaderboardRow {
   rank: string;
   /** As this Pool's sheet spells it. */
   handle: string;
+  goals: number;
+  assists: number;
   wins: number;
   shutouts: number;
   /** The part of `total` from Games on the current tournament day. */
@@ -39,7 +45,10 @@ export interface PoolLeaderboard {
   updatedAt: Date | null;
 }
 
-export function getPoolLeaderboard({ db, now }: Pick<Edge, "db" | "now">, pool: Pool): PoolLeaderboard {
+export function getPoolLeaderboard(
+  { db, now, playerOverrides }: Pick<Edge, "db" | "now" | "playerOverrides">,
+  pool: Pool,
+): PoolLeaderboard {
   const poolPicks = db.select().from(picks).where(eq(picks.pool, pool)).all();
   const picksByHandle = Map.groupBy(poolPicks, (pick) => pick.handle);
 
@@ -47,38 +56,41 @@ export function getPoolLeaderboard({ db, now }: Pick<Edge, "db" | "now">, pool: 
   // A Pick's Handle is kept even if the Draftboard doesn't name it, so no Pick goes missing.
   const handles = new Set([...named.map(({ handle }) => handle), ...picksByHandle.keys()]);
 
+  const matchPick = getPickMatcher({ db, playerOverrides });
   const rosters = [...handles].map((handle) => ({
     handle,
-    picks: (picksByHandle.get(handle) ?? [])
-      .sort(byPosThenDraftPick)
-      .map((pick) => ({ pick, match: toMatch(pick) })),
+    picks: (picksByHandle.get(handle) ?? []).map((pick) => ({ pick, match: matchPick(pick) })),
   }));
 
   const ranked = rankRosters(rosters, getScoringFacts({ db, now }));
-  const rows = ranked.map(({ rank, handle, wins, shutouts, today, total, picks: scoredPicks }) => ({
+  const rows = ranked.map(({ rank, handle, goals, assists, wins, shutouts, today, total, picks: scoredPicks }) => ({
     rank,
     handle,
+    goals,
+    assists,
     wins,
     shutouts,
     today,
     total,
-    roster: scoredPicks.map(({ pick, ...tally }) => toRosterPick(pick, tally)),
+    roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
   }));
   return { pool, rows, updatedAt: getLastFetch({ db }) };
 }
 
-type StoredPick = typeof picks.$inferSelect;
+type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickMatch };
 
-/** Skaters aren't matched to IIHF Players yet. */
-function toMatch({ pos, country }: StoredPick): PickMatch {
-  return pos === "G" ? { kind: "goaltending", country } : { kind: "unmatched" };
+function toRosterPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): RosterPick {
+  const { draftPick, player, pos, country } = pick;
+  const unmatched = match.kind === "unmatched";
+  const shared = { draftPick, pos, country, unmatched, total };
+  if (pos !== "G") return { ...shared, name: player, goals, assists, wins: null, shutouts: null };
+  return { ...shared, name: `${country} Goaltending`, goals: null, assists: null, wins, shutouts };
 }
 
-function toRosterPick({ draftPick, player, pos, country }: StoredPick, { wins, shutouts, total }: Tally): RosterPick {
-  if (pos !== "G") return { draftPick, name: player, pos, country, wins: null, shutouts: null, total: null };
-  return { draftPick, name: `${country} Goaltending`, pos, country, wins, shutouts, total };
-}
-
-function byPosThenDraftPick(a: StoredPick, b: StoredPick): number {
-  return POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || a.draftPick - b.draftPick;
+function byPosThenPoints(a: ScoredPick, b: ScoredPick): number {
+  return (
+    POSITIONS.indexOf(a.pick.pos) - POSITIONS.indexOf(b.pick.pos) ||
+    b.total - a.total ||
+    a.pick.draftPick - b.pick.draftPick
+  );
 }

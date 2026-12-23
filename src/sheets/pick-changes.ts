@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { withoutNotes } from "../matching/player-name.ts";
 import type { Pool } from "../pools/pool.ts";
 import type { Sheet, SheetPick } from "./sheet-reader.ts";
 
@@ -42,10 +43,6 @@ function isReplacement(before: SheetPick, after: SheetPick, sheet: Sheet): boole
   return sheet.listed.some(
     ({ player, country }) => withoutNotes(player) === oldName && country === before.country,
   );
-}
-
-function withoutNotes(player: string): string {
-  return player.replace(/\s*\([^)]*\)/g, "").trim();
 }
 
 export function details({ handle, player, pos, country }: SheetPick): PickDetails {

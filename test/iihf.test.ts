@@ -22,7 +22,7 @@ function goaltending(edge: Harness, country: string) {
   return { wins: row.wins, shutouts: row.shutouts, total: row.total };
 }
 
-/** What a Pick of one IIHF Player has scored. The Pool pages don't match skaters yet. */
+/** What a Pick of one IIHF Player has scored, whether or not any sheet names them. */
 function skater(edge: Harness, playerId: string) {
   const roster = { handle: "duck", picks: [{ match: { kind: "player" as const, playerId } }] };
   const { goals, assists } = rankRosters([roster], getScoringFacts(edge))[0]!;
@@ -48,7 +48,7 @@ test("Goaltending Picks score their Country's wins and shutouts, and the Rosters
   ]);
 });
 
-test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and a skater none", async () => {
+test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and no goals or assists", async () => {
   const edge = await poolA();
 
   await syncGame(edge, 10);
@@ -58,9 +58,11 @@ test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and a
     name: "Finland Goaltending",
     wins: 1,
     shutouts: 1,
+    goals: null,
+    assists: null,
     total: 2,
   });
-  expect(barrill.roster.find((pick) => pick.pos === "F")).toMatchObject({ wins: null, shutouts: null, total: null });
+  expect(barrill.roster.find((pick) => pick.pos === "F")).toMatchObject({ wins: null, shutouts: null });
 });
 
 test("Today counts only the Games on the current Mountain Time day", async () => {

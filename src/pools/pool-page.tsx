@@ -14,6 +14,12 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
               <th scope="col">Rank</th>
               <th scope="col">Manager</th>
               <th scope="col" className="number">
+                G
+              </th>
+              <th scope="col" className="number">
+                A
+              </th>
+              <th scope="col" className="number">
                 W
               </th>
               <th scope="col" className="number">
@@ -52,13 +58,15 @@ function ManagerRow({ row }: { row: LeaderboardRow }) {
             {row.handle}
           </button>
         </td>
+        <td className="number">{row.goals}</td>
+        <td className="number">{row.assists}</td>
         <td className="number">{row.wins}</td>
         <td className="number">{row.shutouts}</td>
         <td className="number">{row.today}</td>
         <td className="number">{row.total}</td>
       </tr>
       <tr id={rosterId} hidden={!expanded}>
-        <td colSpan={6} className="drill-in">
+        <td colSpan={8} className="drill-in">
           <Roster picks={row.roster} />
         </td>
       </tr>
@@ -76,6 +84,12 @@ function Roster({ picks }: { picks: RosterPick[] }) {
           <th scope="col">Pos</th>
           <th scope="col">Country</th>
           <th scope="col" className="number">
+            G
+          </th>
+          <th scope="col" className="number">
+            A
+          </th>
+          <th scope="col" className="number">
             W
           </th>
           <th scope="col" className="number">
@@ -88,16 +102,29 @@ function Roster({ picks }: { picks: RosterPick[] }) {
       </thead>
       <tbody>
         {picks.map((pick) => (
-          <tr key={pick.draftPick}>
-            <td>{pick.name}</td>
-            <td>{pick.pos}</td>
-            <td>{pick.country}</td>
-            <td className="number">{pick.wins ?? "–"}</td>
-            <td className="number">{pick.shutouts ?? "–"}</td>
-            <td className="number">{pick.total ?? "–"}</td>
-          </tr>
+          <RosterRow key={pick.draftPick} pick={pick} />
         ))}
       </tbody>
     </table>
+  );
+}
+
+function RosterRow({ pick }: { pick: RosterPick }) {
+  // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
+  const shown = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
+  return (
+    <tr>
+      <td>
+        {pick.name}
+        {pick.unmatched && <span className="not-matched">not matched</span>}
+      </td>
+      <td>{pick.pos}</td>
+      <td>{pick.country}</td>
+      <td className="number">{shown(pick.goals)}</td>
+      <td className="number">{shown(pick.assists)}</td>
+      <td className="number">{shown(pick.wins)}</td>
+      <td className="number">{shown(pick.shutouts)}</td>
+      <td className="number">{shown(pick.total)}</td>
+    </tr>
   );
 }

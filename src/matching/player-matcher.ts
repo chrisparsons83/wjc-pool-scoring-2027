@@ -1,0 +1,55 @@
+import type { PickMatch } from "../scoring/scoring.ts";
+import type { Position } from "../pools/pool.ts";
+import { normaliseName } from "./player-name.ts";
+
+/** An IIHF Player a sheet Player can be matched to. */
+export interface MatchCandidate {
+  id: string;
+  /** Named as the sheets' Team column names it. */
+  country: string;
+  givenName: string;
+  familyName: string;
+}
+
+/**
+ * A match the organiser has settled by hand, for a sheet name that the names alone can't match. It's
+ * authoritative, so it holds even if IIHF's roster doesn't list that Player.
+ */
+export interface PlayerOverride {
+  /** Named as the sheets' Team column names it. */
+  country: string;
+  sheetName: string;
+  iihfPlayerId: string;
+}
+
+/** What the matcher needs to know about a Pick. */
+export interface MatchablePick {
+  /** As the sheet spells it. */
+  player: string;
+  pos: Position;
+  country: string;
+}
+
+/**
+ * Works out who each Pick scores from. A skater is matched by name and Country alone, so the same
+ * sheet Player gets the same match in every Pool.
+ */
+export function createPickMatcher(
+  players: MatchCandidate[],
+  overrides: PlayerOverride[],
+): (pick: MatchablePick) => PickMatch {
+  const key = (name: string, country: string) => `${country}|${normaliseName(name)}`;
+  const byName = Map.groupBy(players, (player) => key(`${player.givenName} ${player.familyName}`, player.country));
+  const overridden = new Map(overrides.map((entry) => [key(entry.sheetName, entry.country), entry.iihfPlayerId]));
+
+  return ({ player, pos, country }) => {
+    // Goaltending is the Country's, so its Pick's name ("Team G Switz") never matters.
+    if (pos === "G") return { kind: "goaltending", country };
+    const sheetKey = key(player, country);
+    const playerId = overridden.get(sheetKey);
+    if (playerId) return { kind: "player", playerId };
+    const fits = byName.get(sheetKey) ?? [];
+    // Two who fit can't be told apart by name, so neither is guessed.
+    return fits.length === 1 ? { kind: "player", playerId: fits[0]!.id } : { kind: "unmatched" };
+  };
+}
