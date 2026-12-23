@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { Overview, OverviewRow } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
+import { LEFT_LEGEND, showsLeft } from "./leaderboard.tsx";
 import { formatName, poolName, standingsPath } from "./pool.ts";
 import { StandingsStatus } from "./standings-status.tsx";
 
@@ -28,11 +29,15 @@ export function OverviewPage({ overview }: { overview: Overview }) {
           ))}
         </section>
       ))}
+      {formats.some(({ pools }) => pools.some(({ rows }) => showsLeft(rows))) && (
+        <p className="legend">{LEFT_LEGEND}</p>
+      )}
     </main>
   );
 }
 
 function CompactTable({ rows }: { rows: OverviewRow[] }) {
+  const showLeft = showsLeft(rows);
   return (
     <table className="compact">
       <thead>
@@ -41,6 +46,11 @@ function CompactTable({ rows }: { rows: OverviewRow[] }) {
             Rank
           </th>
           <th scope="col">Manager</th>
+          {showLeft && (
+            <th scope="col" className="number">
+              Left
+            </th>
+          )}
           <th scope="col" className="number">
             Today
           </th>
@@ -50,10 +60,11 @@ function CompactTable({ rows }: { rows: OverviewRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ rank, handle, today, total }) => (
+        {rows.map(({ rank, handle, left, today, total }) => (
           <tr key={handle}>
             <td className="rank">{rank}</td>
             <td className="name">{handle}</td>
+            {showLeft && <td className="number">{left}</td>}
             <td className="number">{today}</td>
             <td className="number total">{total}</td>
           </tr>

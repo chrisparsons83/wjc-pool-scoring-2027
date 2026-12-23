@@ -330,6 +330,20 @@ h2 {
   font-size: 0.75rem;
 }
 
+.picks .eliminated td {
+  color: var(--quiet);
+}
+
+.eliminated-tag {
+  margin-left: 0.35rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .picks tr:last-child td {
   border-bottom: 0;
 }

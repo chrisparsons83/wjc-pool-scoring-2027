@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Game } from "../src/games/game.ts";
+import type { GameDetails } from "../src/games/game.ts";
 import {
   type FinalResult,
   type PickMatch,
@@ -8,9 +8,10 @@ import {
   toGoaltendingLines,
 } from "../src/scoring/scoring.ts";
 
-function game(number: number, details: Partial<Game> = {}): Game {
+function game(number: number, details: Partial<GameDetails> = {}): GameDetails {
   const start = new Date("2026-12-26T18:00:00Z");
-  return { number, stage: "Group A", status: "completed", start, ...details };
+  const result = { home: "Canada", guest: "Sweden", homeScore: 1, guestScore: 0, extraTime: null };
+  return { number, stage: "Group A", status: "completed", start, ...result, ...details };
 }
 
 function facts(given: Partial<ScoringFacts> = {}): ScoringFacts {
@@ -18,14 +19,16 @@ function facts(given: Partial<ScoringFacts> = {}): ScoringFacts {
   return { games: [], playerLines: [], goaltendingLines: [], now, ...given };
 }
 
-const player = (playerId: string): PickMatch => ({ kind: "player", playerId });
-const goaltending = (country: string): PickMatch => ({ kind: "goaltending", country });
+/** A Pick's match and Country. Which Country makes no difference to a skater's points. */
+const player = (playerId: string) => ({ match: { kind: "player", playerId } as PickMatch, country: "Canada" });
+const goaltending = (country: string) => ({ match: { kind: "goaltending", country } as PickMatch, country });
+const unmatched = { match: { kind: "unmatched" } as PickMatch, country: "Canada" };
 
 /** What the two Countries' Goaltending Picks score from one Game, in home, guest order. */
 function goaltendingScores(result: FinalResult) {
   const { home, guest } = result;
   const rows = rankRosters(
-    [home, guest].map(({ country }) => ({ handle: country, picks: [{ match: goaltending(country) }] })),
+    [home, guest].map(({ country }) => ({ handle: country, picks: [goaltending(country)] })),
     facts({ games: [game(result.gameNumber)], goaltendingLines: toGoaltendingLines(result) }),
   );
   return [home, guest].map(({ country }) => {
@@ -45,8 +48,8 @@ function final(home: number, guest: number, { shootout = false } = {}): FinalRes
 }
 
 test("a goal is 1 and an assist is 1, the same for a forward and a defender", () => {
-  const forward = { pos: "F", match: player("1") };
-  const defender = { pos: "D", match: player("2") };
+  const forward = { pos: "F", ...player("1") };
+  const defender = { pos: "D", ...player("2") };
 
   const [row] = rankRosters(
     [{ handle: "duck", picks: [forward, defender] }],
@@ -93,7 +96,7 @@ test("in a 0–0 Game decided by a shootout both keep their shutout: the winner 
 
 test("an unmatched Pick scores 0 and stays marked unmatched", () => {
   const [row] = rankRosters(
-    [{ handle: "duck", picks: [{ match: { kind: "unmatched" } }, { match: player("1") }] }],
+    [{ handle: "duck", picks: [unmatched, player("1")] }],
     facts({ games: [game(1)], playerLines: [{ gameNumber: 1, playerId: "1", goals: 1, assists: 0 }] }),
   );
 
@@ -103,7 +106,7 @@ test("an unmatched Pick scores 0 and stays marked unmatched", () => {
 
 test("a skater scores while the Game is in play, but Goaltending waits for the final result", () => {
   const [row] = rankRosters(
-    [{ handle: "duck", picks: [{ match: player("1") }, { match: goaltending("Canada") }] }],
+    [{ handle: "duck", picks: [player("1"), goaltending("Canada")] }],
     facts({
       games: [game(1, { status: "inPlay" })],
       playerLines: [{ gameNumber: 1, playerId: "1", goals: 1, assists: 0 }],
@@ -117,7 +120,7 @@ test("a skater scores while the Game is in play, but Goaltending waits for the f
 /** Ranks one-Pick Rosters, each given as its Handle, what that Pick has scored, and its Pool. */
 function rankScorers(...scorers: [handle: string, goals: number, pool?: string][]) {
   return rankRosters(
-    scorers.map(([handle, , pool = "a"]) => ({ pool, handle, picks: [{ match: player(handle) }] })),
+    scorers.map(([handle, , pool = "a"]) => ({ pool, handle, picks: [player(handle)] })),
     facts({
       games: [game(1)],
       playerLines: scorers.map(([handle, goals]) => ({ gameNumber: 1, playerId: handle, goals, assists: 0 })),
@@ -155,7 +158,7 @@ test.each([
   ["the evening of the 27th, already the 28th in UTC", "2026-12-28T03:00:00Z", 2],
 ])("Today is the Mountain Time day: %s", (_, now, today) => {
   const [row] = rankRosters(
-    [{ handle: "duck", picks: [{ match: player("1") }, { match: goaltending("Canada") }] }],
+    [{ handle: "duck", picks: [player("1"), goaltending("Canada")] }],
     facts({
       now: new Date(now),
       games: [lateOnThe26th, onThe27th],

@@ -21,7 +21,15 @@ export interface LeaderboardRow {
   /** The part of `total` from Games on the current tournament day. */
   today: number;
   total: number;
-  roster: ListedPick[];
+  /** How many Picks have a Country still playing. Null until any Country is Eliminated. */
+  left: number | null;
+  roster: RosterPick[];
+}
+
+/** A Pick in a Roster's drill-in. */
+export interface RosterPick extends ListedPick {
+  /** Its Country has no more Games to play. It keeps its points. */
+  eliminated: boolean;
 }
 
 /** What every standings page says about how current it is. */
@@ -64,7 +72,7 @@ export function rosterRanker({ db, now, playerOverrides }: StandingsEdge): (pool
     const rosters = pools.flatMap(rostersIn);
 
     return rankRosters(rosters, facts).map(
-      ({ rank, pool, handle, goals, assists, wins, shutouts, today, total, picks: scoredPicks }) => ({
+      ({ rank, pool, handle, goals, assists, wins, shutouts, today, total, left, picks: scoredPicks }) => ({
         rank,
         pool,
         handle,
@@ -74,7 +82,10 @@ export function rosterRanker({ db, now, playerOverrides }: StandingsEdge): (pool
         shutouts,
         today,
         total,
-        roster: scoredPicks.sort(byPosThenPoints).map(toListedPick),
+        left,
+        roster: scoredPicks
+          .sort(byPosThenPoints)
+          .map((pick) => ({ ...toListedPick(pick), eliminated: pick.eliminated })),
       }),
     );
   };

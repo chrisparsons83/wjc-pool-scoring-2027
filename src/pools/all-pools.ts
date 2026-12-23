@@ -16,7 +16,7 @@ export function getFormatRanking(
 }
 
 /** A Roster's line in a Pool's table on the overview. */
-export type OverviewRow = Pick<LeaderboardRow, "rank" | "handle" | "today" | "total">;
+export type OverviewRow = Pick<LeaderboardRow, "rank" | "handle" | "left" | "today" | "total">;
 
 /** Each Pool's own standings, grouped by Pool format. */
 export interface Overview extends Freshness {
@@ -29,7 +29,7 @@ export function getOverview(edge: Pick<Edge, "db" | "now" | "playerOverrides">):
     format,
     pools: FORMAT_POOLS[format].map((pool) => ({
       pool,
-      rows: rankPools([pool]).map(({ rank, handle, today, total }) => ({ rank, handle, today, total })),
+      rows: rankPools([pool]).map(({ rank, handle, left, today, total }) => ({ rank, handle, left, today, total })),
     })),
   }));
   return { formats, ...getFreshness(edge) };

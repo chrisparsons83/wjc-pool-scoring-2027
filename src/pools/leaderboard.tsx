@@ -1,23 +1,38 @@
 import { Fragment, useId, useState } from "react";
-import type { ListedPick } from "./listed-pick.ts";
 import { PickColumns, PickRow } from "./pick-table.tsx";
-import type { LeaderboardRow } from "./pool-leaderboard.ts";
+import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
 import { poolName, poolPath } from "./pool.ts";
 
+type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
+
+export const LEFT_LEGEND = "Left = Picks whose Country is still playing";
+
+/** Whether rows have a Left column: they do once any Country is Eliminated. */
+export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
+  return rows.some((row) => row.left !== null);
+}
+
 /** The figures that scroll sideways between Manager and Total. */
-const FIGURES = [
-  { key: "goals", heading: "G" },
-  { key: "assists", heading: "A" },
-  { key: "wins", heading: "W" },
-  { key: "shutouts", heading: "SO" },
-  { key: "today", heading: "Today" },
-] as const;
+function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
+  const stats: Figure[] = [
+    { key: "goals", heading: "G" },
+    { key: "assists", heading: "A" },
+    { key: "wins", heading: "W" },
+    { key: "shutouts", heading: "SO" },
+  ];
+  const today: Figure = { key: "today", heading: "Today" };
+  const left: Figure[] = showLeft ? [{ key: "left", heading: "Left" }] : [];
+  // A ranking across Pools has Left ahead of Today, as the overview does.
+  return showPool ? [...stats, ...left, today] : [...stats, today, ...left];
+}
 
 /**
  * Ranked Rosters, each row expanding to its Picks. `showPool` adds each Roster's Pool, for a ranking
  * across Pools.
  */
 export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]; showPool?: boolean }) {
+  const showLeft = showsLeft(rows);
+  const figures = figuresShown(showPool, showLeft);
   return (
     <>
       <div className="scroller">
@@ -31,7 +46,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
                 Manager
               </th>
               {showPool && <th scope="col">Pool</th>}
-              {FIGURES.map(({ key, heading }) => (
+              {figures.map(({ key, heading }) => (
                 <th key={key} scope="col" className="number">
                   {heading}
                 </th>
@@ -43,17 +58,19 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
           </thead>
           <tbody>
             {rows.map((row) => (
-              <ManagerRow key={`${row.pool} ${row.handle}`} row={row} showPool={showPool} />
+              <ManagerRow key={`${row.pool} ${row.handle}`} row={row} showPool={showPool} figures={figures} />
             ))}
           </tbody>
         </table>
       </div>
-      <p className="legend">G goals · A assists · W wins · SO shutouts</p>
+      <p className="legend">
+        G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
+      </p>
     </>
   );
 }
 
-function ManagerRow({ row, showPool }: { row: LeaderboardRow; showPool: boolean }) {
+function ManagerRow({ row, showPool, figures }: { row: LeaderboardRow; showPool: boolean; figures: Figure[] }) {
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
 
@@ -80,7 +97,7 @@ function ManagerRow({ row, showPool }: { row: LeaderboardRow; showPool: boolean 
             </a>
           </td>
         )}
-        {FIGURES.map(({ key }) => (
+        {figures.map(({ key }) => (
           <td key={key} className="number">
             {row[key]}
           </td>
@@ -89,7 +106,7 @@ function ManagerRow({ row, showPool }: { row: LeaderboardRow; showPool: boolean 
       </tr>
       <tr id={rosterId} hidden={!expanded}>
         {/* Rank, Manager and Total, the figures, and Pool when shown. */}
-        <td colSpan={3 + FIGURES.length + (showPool ? 1 : 0)} className="drill-in">
+        <td colSpan={3 + figures.length + (showPool ? 1 : 0)} className="drill-in">
           {/* Stays in view while the columns around it scroll sideways. */}
           <div className="drill-in-panel">
             <Roster picks={row.roster} />
@@ -100,7 +117,7 @@ function ManagerRow({ row, showPool }: { row: LeaderboardRow; showPool: boolean 
   );
 }
 
-function Roster({ picks }: { picks: ListedPick[] }) {
+function Roster({ picks }: { picks: RosterPick[] }) {
   if (picks.length === 0) return <p>No Picks yet.</p>;
   return (
     <table className="picks">

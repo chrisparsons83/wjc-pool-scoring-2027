@@ -59,13 +59,14 @@ test("the overview stacks each Pool's own standings, grouped by Pool format", as
     ["8x8", ["a", "b", "c"]],
     ["10x10", ["d", "e"]],
   ]);
-  // Ranked within the Pool, not across the format.
+  // Ranked within the Pool, not across the format. Nothing follows the four Games, so only Countries in
+  // none of them are left.
   expect(formats[0]!.pools[1]!.rows.slice(0, 5)).toEqual([
-    { rank: "T-1", handle: "indeed", today: 0, total: 2 },
-    { rank: "T-1", handle: "zodiac", today: 0, total: 2 },
-    { rank: "T-3", handle: "juno", today: 0, total: 1 },
-    { rank: "T-3", handle: "pharmerjack", today: 0, total: 1 },
-    { rank: "T-5", handle: "dk", today: 0, total: 0 },
+    { rank: "T-1", handle: "indeed", left: 3, today: 0, total: 2 },
+    { rank: "T-1", handle: "zodiac", left: 3, today: 0, total: 2 },
+    { rank: "T-3", handle: "juno", left: 3, today: 0, total: 1 },
+    { rank: "T-3", handle: "pharmerjack", left: 3, today: 0, total: 1 },
+    { rank: "T-5", handle: "dk", left: 5, today: 0, total: 0 },
   ]);
 });
 

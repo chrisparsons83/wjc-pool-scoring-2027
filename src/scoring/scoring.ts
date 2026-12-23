@@ -1,4 +1,5 @@
-import { type Game, tournamentDay } from "../games/game.ts";
+import { type GameDetails, tournamentDay } from "../games/game.ts";
+import { eliminatedCountries } from "./elimination.ts";
 
 /** Who a Pick scores from. */
 export type PickMatch =
@@ -56,8 +57,8 @@ export function toGoaltendingLines({ gameNumber, home, guest, shootout }: FinalR
 }
 
 export interface ScoringFacts {
-  /** Every Game a stat line can belong to. */
-  games: Game[];
+  /** Every Game a stat line can belong to, and so every Game there is to play. */
+  games: GameDetails[];
   playerLines: PlayerStatLine[];
   goaltendingLines: GoaltendingStatLine[];
   now: Date;
@@ -76,14 +77,17 @@ export interface Tally {
 
 export interface Roster {
   handle: string;
-  picks: { match: PickMatch }[];
+  /** `country` is the sheet's, so an unmatched Pick has one too. */
+  picks: { match: PickMatch; country: string }[];
 }
 
 export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
   Tally & {
     /** "1", or "T-1" when shared. */
     rank: string;
-    picks: (R["picks"][number] & Tally)[];
+    /** How many Picks have a Country that isn't Eliminated. Null until any Country is. No bearing on rank. */
+    left: number | null;
+    picks: (R["picks"][number] & Tally & { eliminated: boolean })[];
   };
 
 const NOTHING: Tally = { goals: 0, assists: 0, wins: 0, shutouts: 0, today: 0, total: 0 };
@@ -99,13 +103,16 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
   const completed = gameNumbers(facts.games, (game) => game.status === "completed");
   const today = tournamentDay(facts.now);
   const todays = gameNumbers(facts.games, (game) => tournamentDay(game.start) === today);
+  const eliminated = eliminatedCountries(facts.games);
   const scored = rosters
     .map((roster) => {
       const picks = roster.picks.map((pick: R["picks"][number]) => ({
         ...pick,
         ...tally(linePoints(pick.match, facts, completed), todays),
+        eliminated: eliminated.has(pick.country),
       }));
-      return { ...roster, ...sum(picks), picks };
+      const left = eliminated.size > 0 ? picks.filter((pick) => !pick.eliminated).length : null;
+      return { ...roster, ...sum(picks), left, picks };
     })
     .sort((a, b) => b.total - a.total || byName(a.handle, b.handle));
 
@@ -129,7 +136,7 @@ export function pointsByGame(matches: PickMatch[], facts: ScoringFacts): Map<num
   );
 }
 
-function gameNumbers(games: Game[], wanted: (game: Game) => boolean): Set<number> {
+function gameNumbers(games: GameDetails[], wanted: (game: GameDetails) => boolean): Set<number> {
   return new Set(games.filter(wanted).map((game) => game.number));
 }
 

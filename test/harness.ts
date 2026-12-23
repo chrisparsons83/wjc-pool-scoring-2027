@@ -134,3 +134,31 @@ export async function syncWithGame10InPlay(edge: Harness): Promise<void> {
   edge.serveGame(10, "in-play");
   await syncGame(edge, 10);
 }
+
+/**
+ * Syncs the 2027 schedule with Games 1 to `played` completed, each won by its home side. Knockout
+ * Games not yet reached keep IIHF's placeholders.
+ */
+export async function serveResults(edge: Harness, played: number): Promise<void> {
+  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
+  const countries: Record<number, [string, string]> = {
+    21: ["GER", "LAT"],
+    22: ["SWE", "SUI"],
+    23: ["CAN", "SVK"],
+    24: ["USA", "NOR"],
+    25: ["CZE", "FIN"],
+    26: ["SWE", "CZE"],
+    27: ["CAN", "USA"],
+    28: ["CZE", "USA"],
+    29: ["SWE", "CAN"],
+  };
+  for (const game of schedule.games) {
+    if (game.number <= 21 || game.number <= played) {
+      const [home, guest] = countries[game.number] ?? [game.homeTeamCode, game.guestTeamCode];
+      Object.assign(game, { homeTeamCode: home, guestTeamCode: guest });
+    }
+    if (game.number <= played) Object.assign(game, { status: "completed", homeScore: 3, guestScore: 2 });
+  }
+  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
+  await syncSchedule(edge);
+}
