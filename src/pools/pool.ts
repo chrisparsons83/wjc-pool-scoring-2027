@@ -47,6 +47,11 @@ export function standingsPath(page: StandingsPage): string {
   return page === "all" ? "/all" : `/all/${page}`;
 }
 
+/** Tells one Roster from every other: a Handle is only unique within its Pool. */
+export function rosterKey({ pool, handle }: { pool: Pool; handle: string }): string {
+  return `${pool} ${handle}`;
+}
+
 /** The page that brings one Manager's Rosters together. */
 export function managerPath(slug: string): string {
   return `/manager/${encodeURIComponent(slug)}`;

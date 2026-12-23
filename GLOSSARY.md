@@ -24,6 +24,10 @@ _Avoid_: Team, owner, drafter, entrant
 The name a manager goes by in one pool. The same manager's handle may be spelled differently in another pool.
 _Avoid_: Username, owner
 
+**Manager link**:
+Which handles are one manager's, as the organiser settles it by hand: it joins handles spelled differently or splits ones spelled the same, and can give the manager a display name.
+_Avoid_: Override (that settles a player match), alias
+
 **Roster**:
 The players one manager drafted in one pool.
 _Avoid_: Team, lineup

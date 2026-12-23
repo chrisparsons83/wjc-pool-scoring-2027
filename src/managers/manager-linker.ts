@@ -19,7 +19,8 @@ export interface Manager {
 /**
  * One Manager as the organiser has settled them, in the checked-in file manager-links.json. A Handle
  * named in an entry is linked with the entry's other Handles and no others, so an entry with a single
- * Handle splits it from one spelled the same.
+ * Handle splits it from one spelled the same. So an entry that only renames a Manager has to name
+ * their Handle in every Pool they're in.
  */
 export interface ManagerLink {
   /** Their Handle in each Pool, by the Pool's lowercase letter. */
@@ -44,9 +45,9 @@ export function linkManagers(handles: PoolHandle[], links: ManagerLink[]): Manag
   );
 
   const slugs = new Set<string>();
-  return [...byManager].map(([link, theirs]) => {
+  return [...byManager].map(([linkOrHandle, theirs]) => {
     // Pool order puts an 8×8 Handle first.
-    const name = (typeof link !== "string" && link.name) || theirs[0]!.handle;
+    const name = (typeof linkOrHandle !== "string" && linkOrHandle.name) || theirs[0]!.handle;
     const slug = unusedSlug(name, theirs[0]!.pool, slugs);
     slugs.add(slug);
     return { name, slug, handles: theirs };

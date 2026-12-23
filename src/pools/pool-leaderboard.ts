@@ -5,7 +5,7 @@ import { linkManagers } from "../managers/manager-linker.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
-import { type Pool, POOLS, POSITIONS } from "./pool.ts";
+import { type Pool, POOLS, POSITIONS, rosterKey } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
 export interface LeaderboardRow {
@@ -52,7 +52,7 @@ export interface PoolLeaderboard extends Freshness {
 export type StandingsEdge = Pick<Edge, "db" | "now" | "playerOverrides" | "managerLinks">;
 
 export function getPoolLeaderboard(edge: StandingsEdge, pool: Pool): PoolLeaderboard {
-  return { pool, rows: rosterRanker(edge).rankPools([pool]), ...getFreshness(edge) };
+  return { pool, rows: readStandings(edge).rankPools([pool]), ...getFreshness(edge) };
 }
 
 export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
@@ -67,17 +67,17 @@ export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
  * Reads every Roster and what points are worked out from, once. Gives back who the Managers are, and
  * a function that ranks the Rosters of any Pools together.
  */
-export function rosterRanker({ db, now, playerOverrides, managerLinks }: StandingsEdge) {
+export function readStandings({ db, now, playerOverrides, managerLinks }: StandingsEdge) {
   const rostersIn = rosterReader({ db, playerOverrides });
   // All five, as who a Manager is depends on every Pool.
   const rostersByPool = new Map(POOLS.map((pool) => [pool, rostersIn(pool)]));
   const facts = getScoringFacts({ db, now });
   const managers = linkManagers([...rostersByPool.values()].flat(), managerLinks);
   const managerOf = new Map(
-    managers.flatMap((manager) => manager.handles.map(({ pool, handle }) => [`${pool} ${handle}`, manager] as const)),
+    managers.flatMap((manager) => manager.handles.map((roster) => [rosterKey(roster), manager] as const)),
   );
   const alsoIn = (pool: Pool, handle: string): LeaderboardRow["alsoIn"] => {
-    const { slug, handles } = managerOf.get(`${pool} ${handle}`)!;
+    const { slug, handles } = managerOf.get(rosterKey({ pool, handle }))!;
     const others = handles.filter((other) => other.pool !== pool);
     return others.length > 0 ? { pools: others.map((other) => other.pool), slug } : null;
   };

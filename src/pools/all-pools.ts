@@ -2,7 +2,7 @@ import {
   type Freshness,
   getFreshness,
   type LeaderboardRow,
-  rosterRanker,
+  readStandings,
   type StandingsEdge,
 } from "./pool-leaderboard.ts";
 import { FORMAT_POOLS, type Pool, POOL_FORMATS, type PoolFormat } from "./pool.ts";
@@ -14,7 +14,7 @@ export interface FormatRanking extends Freshness {
 }
 
 export function getFormatRanking(edge: StandingsEdge, format: PoolFormat): FormatRanking {
-  return { format, rows: rosterRanker(edge).rankPools(FORMAT_POOLS[format]), ...getFreshness(edge) };
+  return { format, rows: readStandings(edge).rankPools(FORMAT_POOLS[format]), ...getFreshness(edge) };
 }
 
 /** A Roster's line in a Pool's table on the overview. */
@@ -26,7 +26,7 @@ export interface Overview extends Freshness {
 }
 
 export function getOverview(edge: StandingsEdge): Overview {
-  const { rankPools } = rosterRanker(edge);
+  const { rankPools } = readStandings(edge);
   const formats = POOL_FORMATS.map((format) => ({
     format,
     pools: FORMAT_POOLS[format].map((pool) => ({

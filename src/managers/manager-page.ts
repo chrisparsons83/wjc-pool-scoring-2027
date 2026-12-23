@@ -2,7 +2,7 @@ import {
   type Freshness,
   getFreshness,
   type LeaderboardRow,
-  rosterRanker,
+  readStandings,
   type StandingsEdge,
 } from "../pools/pool-leaderboard.ts";
 
@@ -16,7 +16,7 @@ export interface ManagerPage extends Freshness {
 
 /** Null when no Manager has that slug. */
 export function getManagerPage(edge: StandingsEdge, slug: string): ManagerPage | null {
-  const { managers, rankPools } = rosterRanker(edge);
+  const { managers, rankPools } = readStandings(edge);
   const manager = managers.find((manager) => manager.slug === slug);
   if (!manager) return null;
 

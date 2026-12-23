@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from "react";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
-import { managerPath, poolName, poolPath } from "./pool.ts";
+import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
 type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
 
@@ -12,6 +12,9 @@ export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
   return rows.some((row) => row.left !== null);
 }
 
+const TODAY: Figure = { key: "today", heading: "Today" };
+const LEFT: Figure = { key: "left", heading: "Left" };
+
 /** The figures that scroll sideways between Manager and Total. */
 function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
   const stats: Figure[] = [
@@ -20,13 +23,10 @@ function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
     { key: "wins", heading: "W" },
     { key: "shutouts", heading: "SO" },
   ];
-  const today: Figure = { key: "today", heading: "Today" };
   const left: Figure[] = showLeft ? [LEFT] : [];
   // A ranking across Pools has Left ahead of Today, as the overview does.
-  return showPool ? [...stats, ...left, today] : [...stats, today, ...left];
+  return showPool ? [...stats, ...left, TODAY] : [...stats, TODAY, ...left];
 }
-
-const LEFT: Figure = { key: "left", heading: "Left" };
 
 /**
  * Ranked Rosters, each row expanding to its Picks. `showPool` adds each Roster's Pool, for a ranking
@@ -36,7 +36,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
   const showLeft = showsLeft(rows);
   return (
     <>
-      <RankedTable rows={rows} showPool={showPool} figures={figuresShown(showPool, showLeft)} linkManagers />
+      <RankedTable rows={rows} showPool={showPool} figures={figuresShown(showPool, showLeft)} showAlsoIn />
       <p className="legend">
         G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
       </p>
@@ -49,7 +49,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
  * the Manager's own page.
  */
 export function RosterStanding({ row }: { row: LeaderboardRow }) {
-  const figures: Figure[] = [...(showsLeft([row]) ? [LEFT] : []), { key: "today", heading: "Today" }];
+  const figures: Figure[] = [...(showsLeft([row]) ? [LEFT] : []), TODAY];
   return <RankedTable rows={[row]} figures={figures} />;
 }
 
@@ -58,10 +58,10 @@ interface TableProps {
   figures: Figure[];
   showPool?: boolean;
   /** Has each drill-in point to the Manager's page, if they're in another Pool too. */
-  linkManagers?: boolean;
+  showAlsoIn?: boolean;
 }
 
-function RankedTable({ rows, figures, showPool = false, linkManagers = false }: TableProps) {
+function RankedTable({ rows, figures, showPool = false, showAlsoIn = false }: TableProps) {
   return (
     <div className="scroller">
       <table className="leaderboard">
@@ -87,11 +87,11 @@ function RankedTable({ rows, figures, showPool = false, linkManagers = false }: 
         <tbody>
           {rows.map((row) => (
             <ManagerRow
-              key={`${row.pool} ${row.handle}`}
+              key={rosterKey(row)}
               row={row}
               showPool={showPool}
               figures={figures}
-              alsoIn={linkManagers ? row.alsoIn : null}
+              showAlsoIn={showAlsoIn}
             />
           ))}
         </tbody>
@@ -100,9 +100,10 @@ function RankedTable({ rows, figures, showPool = false, linkManagers = false }: 
   );
 }
 
-type RowProps = Pick<LeaderboardRow, "alsoIn"> & { row: LeaderboardRow; showPool: boolean; figures: Figure[] };
+type RowProps = { row: LeaderboardRow; showPool: boolean; figures: Figure[]; showAlsoIn: boolean };
 
-function ManagerRow({ row, showPool, figures, alsoIn }: RowProps) {
+function ManagerRow({ row, showPool, figures, showAlsoIn }: RowProps) {
+  const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
 
