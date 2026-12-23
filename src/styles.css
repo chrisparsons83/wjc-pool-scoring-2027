@@ -164,7 +164,7 @@ main {
 }
 
 /* Text that reaches the artwork covers it rather than being printed over it. */
-.page-header :is(h1, .edition) {
+.page-header :is(h1, .subtitle) {
   padding-right: 0.5rem;
   background: var(--ground);
 }
@@ -190,7 +190,7 @@ main {
   line-height: 1;
 }
 
-.edition {
+.subtitle {
   margin: 0;
   padding-top: 0.5rem;
   font-size: 0.875rem;

@@ -169,7 +169,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Total | 105% | 850 | 1.5rem (1.2rem). The leader's is 2.25rem (1.75rem) |
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
-| Matchups, "Also in", the header's date line, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
+| Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
 | Numbers in columns | 78% | as body | Tabular figures, right-aligned |
 | Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem |
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HeaderArtwork } from "./header-artwork.tsx";
 import { UpdatedAgo } from "./local-time.tsx";
+import { FULL_SITE_NAME } from "./page-meta.ts";
 
 interface Props {
   /** The standings people arrive at get the full header, and every other page the shorter strip. */
@@ -23,8 +24,8 @@ export function PageHeader({ size, title, switcher, updatedAt, children }: Props
         <div className="column">
           {switcher}
           <h1>{title}</h1>
-          <p className="edition">
-            tgmills's World Juniors 2027 Pools
+          <p className="subtitle">
+            {FULL_SITE_NAME}
             {updatedAt && (
               <>
                 <br />

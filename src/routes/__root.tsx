@@ -4,7 +4,7 @@ import styles from "../styles.css?url";
 import icon from "../ui/icon/icon.svg?url&no-inline";
 import touchIcon from "../ui/icon/touch-icon.png?url&no-inline";
 import linkPreview from "../ui/icon/link-preview.png?url&no-inline";
-import { SITE_NAME } from "../ui/page-meta.ts";
+import { FULL_SITE_NAME, SHORT_SITE_NAME } from "../ui/page-meta.ts";
 
 /** Where the site is served. A link preview's image needs an absolute URL. An APP_HOST override doesn't reach here. */
 const SITE_ORIGIN = "https://wjc.fantasyoth.com";
@@ -18,17 +18,17 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       // --ground in styles.css.
       { name: "theme-color", content: "#10292f" },
-      { title: SITE_NAME },
+      { title: SHORT_SITE_NAME },
       { name: "description", content: DESCRIPTION },
       // Each page puts its own title in place of this one.
-      { property: "og:title", content: SITE_NAME },
+      { property: "og:title", content: SHORT_SITE_NAME },
       { property: "og:description", content: DESCRIPTION },
-      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:site_name", content: SHORT_SITE_NAME },
       { property: "og:type", content: "website" },
       { property: "og:image", content: new URL(linkPreview, SITE_ORIGIN).href },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "tgmills's World Juniors 2027 Pools, with crossing stripes and a puck" },
+      { property: "og:image:alt", content: `${FULL_SITE_NAME}, with crossing stripes and a puck` },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
