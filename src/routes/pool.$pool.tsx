@@ -1,10 +1,9 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { siteDatabase } from "../db/site-database.ts";
-import playerOverrides from "../matching/player-overrides.json";
 import { isPool } from "../pools/pool.ts";
 import { getPoolLeaderboard } from "../pools/pool-leaderboard.ts";
 import { PoolPage } from "../pools/pool-page.tsx";
+import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
@@ -13,7 +12,7 @@ const loadLeaderboard = createServerFn({ method: "GET" })
   .validator((pool: string) => pool)
   .handler(({ data: pool }) => {
     if (!isPool(pool)) throw notFound();
-    return getPoolLeaderboard({ db: siteDatabase(), now: () => new Date(), playerOverrides }, pool);
+    return getPoolLeaderboard(siteEdge(), pool);
   });
 
 const load = (pool: string) => loadLeaderboard({ data: pool, fetch: fetchPastBrowserCache });

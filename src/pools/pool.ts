@@ -12,6 +12,11 @@ export function poolPath(pool: Pool, view: PoolView): string {
   return view === "standings" ? `/pool/${pool}` : `/pool/${pool}/${view}`;
 }
 
+/** The page one Pool has for one Game. */
+export function gamePath(pool: Pool, gameNumber: number): string {
+  return `/pool/${pool}/game/${gameNumber}`;
+}
+
 /** Listed in the order a Roster is shown. */
 export const POSITIONS = ["F", "D", "G"] as const;
 export type Position = (typeof POSITIONS)[number];

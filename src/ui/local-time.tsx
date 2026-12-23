@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { dayFormatter } from "../games/game.ts";
 
 const TIME = {
   hour: "numeric",
@@ -36,7 +37,7 @@ function useClientNow(everyMs?: number): Date | null {
  */
 export function LocalTime({ at, listedUnder }: { at: Date; listedUnder?: string }) {
   const [locale, timeZone] = useClientNow() ? [] : ["en-US", "UTC"];
-  const localDay = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone }).format(at);
+  const localDay = dayFormatter(timeZone).format(at);
   const parts = localDay === listedUnder ? TIME : DATE_AND_TIME;
   const format = new Intl.DateTimeFormat(locale, { ...parts, timeZone });
   return <time dateTime={at.toISOString()}>{format.format(at)}</time>;

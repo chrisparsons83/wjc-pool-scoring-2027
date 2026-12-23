@@ -34,10 +34,15 @@ export interface GameDetails extends Game {
   extraTime: ExtraTime | null;
 }
 
+/** Writes the day an instant falls on as "2026-12-26", in the runtime's own timezone if none is given. */
+export function dayFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" });
+}
+
 /** The tournament is played in Alberta, so its days are Mountain Time days. */
-const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Edmonton", dateStyle: "short" });
+const tournamentDayFormat = dayFormatter("America/Edmonton");
 
 /** The Mountain Time day an instant falls on, as "2026-12-26". */
 export function tournamentDay(instant: Date): string {
-  return dayFormat.format(instant);
+  return tournamentDayFormat.format(instant);
 }

@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import type { Stage } from "../games/game.ts";
 import { LiveChip, periodName } from "../ui/live-chips.tsx";
-import { LocalTime, UpdatedAgo } from "../ui/local-time.tsx";
-import { PoolNav } from "./pool-nav.tsx";
+import { LocalTime } from "../ui/local-time.tsx";
+import { PoolHeader } from "./pool-header.tsx";
 import type { PoolSchedule, ScheduleDay, ScheduleGame } from "./pool-schedule.ts";
-import type { Pool } from "./pool.ts";
+import { gamePath, type Pool } from "./pool.ts";
 
 const STAGE_TAGS: Record<Stage, string> = {
   "Group A": "Group A",
@@ -35,13 +35,7 @@ export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
 
   return (
     <main>
-      <PoolNav pool={pool} view="schedule" />
-      <h1>Pool {pool.toUpperCase()}</h1>
-      {updatedAt && (
-        <p className="quiet">
-          <UpdatedAgo at={updatedAt} />
-        </p>
-      )}
+      <PoolHeader pool={pool} view="schedule" updatedAt={updatedAt} />
       {days.length === 0 ? <p>No schedule yet.</p> : days.map((day) => <Day key={day.day} pool={pool} day={day} />)}
     </main>
   );
@@ -61,10 +55,10 @@ function Day({ pool, day: { day, games } }: { pool: Pool; day: ScheduleDay }) {
 }
 
 function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleGame }) {
-  const { number, stage, status, home, guest, homeScore, guestScore, picks, points } = game;
+  const { number, stage, status, home, guest, homeScore, guestScore, pickCount, points } = game;
   return (
     <li>
-      <a href={`/pool/${pool}/game/${number}`}>
+      <a href={gamePath(pool, number)}>
         <span className="stage">{STAGE_TAGS[stage]}</span>
         <span className="matchup">
           {home} {status === "scheduled" ? "vs" : `${homeScore}–${guestScore}`} {guest}
@@ -73,7 +67,7 @@ function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleG
           <GameState day={day} game={game} />
         </span>
         <span className="figures">
-          {picks ?? "–"} {picks === 1 ? "pick" : "picks"}
+          {pickCount ?? "–"} {pickCount === 1 ? "pick" : "picks"}
           {points !== null && ` · +${points} ${points === 1 ? "pt" : "pts"}`}
         </span>
       </a>

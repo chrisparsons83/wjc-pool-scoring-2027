@@ -12,10 +12,9 @@ import type { Pool } from "./pool.ts";
 
 /** A Game as one Pool's schedule shows it. */
 export interface ScheduleGame extends GameDetails {
-  /** As IIHF names it: "1", "2", "3", "OT" or "GWS" (the shootout). Null if it hasn't said. */
-  period: string | null;
+  period: LiveGame["period"];
   /** How many of this Pool's Picks are playing in it. Null until both Countries are decided. */
-  picks: number | null;
+  pickCount: number | null;
   /** What this Pool's Picks have scored in it. Null before it starts. */
   points: number | null;
 }
@@ -55,7 +54,7 @@ export function getPoolSchedule(
     const playing = poolPicks.filter(({ country }) => country === home || country === guest);
     return {
       ...game,
-      picks: decided ? playing.length : null,
+      pickCount: decided ? playing.length : null,
       points: status === "scheduled" ? null : (points.get(number) ?? 0),
     };
   });

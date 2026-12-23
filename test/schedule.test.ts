@@ -68,8 +68,8 @@ test("each Game counts the Pool's Picks playing in it, with no points before it 
   const edge = await before2027();
 
   // Czechia v Norway. Pool A drafted 8 and 2 from them, Pool B 9 and 2, Goaltending included.
-  expect(scheduled(edge, "a", 1)).toMatchObject({ picks: 10, points: null });
-  expect(scheduled(edge, "b", 1)).toMatchObject({ picks: 11, points: null });
+  expect(scheduled(edge, "a", 1)).toMatchObject({ pickCount: 10, points: null });
+  expect(scheduled(edge, "b", 1)).toMatchObject({ pickCount: 11, points: null });
 });
 
 test("once a Game has started, it has what the Pool's Picks have scored in it", async () => {
@@ -83,15 +83,15 @@ test("once a Game has started, it has what the Pool's Picks have scored in it", 
   await syncWithGame10InPlay(edge);
 
   // Finland v Latvia. Goaltending scores nothing until the Game is completed.
-  expect(scheduled(edge, "a", 10)).toMatchObject({ picks: 8, points: 2 });
-  expect(scheduled(edge, "b", 10)).toMatchObject({ picks: 9, points: 3 });
+  expect(scheduled(edge, "a", 10)).toMatchObject({ pickCount: 8, points: 2 });
+  expect(scheduled(edge, "b", 10)).toMatchObject({ pickCount: 9, points: 3 });
 
   edge.serveGame(10, "regulation");
   await syncGame(edge, 10);
 
   // Finland won 8–0, so its Goaltending adds a win and a shutout in both Pools.
-  expect(scheduled(edge, "a", 10)).toMatchObject({ picks: 8, points: 4 });
-  expect(scheduled(edge, "b", 10)).toMatchObject({ picks: 9, points: 7 });
+  expect(scheduled(edge, "a", 10)).toMatchObject({ pickCount: 8, points: 4 });
+  expect(scheduled(edge, "b", 10)).toMatchObject({ pickCount: 9, points: 7 });
 });
 
 test("a knockout Game still to be decided shows IIHF's placeholders, and no count of Picks", async () => {
@@ -101,7 +101,7 @@ test("a knockout Game still to be decided shows IIHF's placeholders, and no coun
     stage: "Relegation game",
     home: "A5",
     guest: "B5",
-    picks: null,
+    pickCount: null,
     points: null,
   });
 });
