@@ -4,7 +4,7 @@ export function withoutNotes(player: string): string {
 }
 
 /** An IIHF name with each run of capitals turned into an ordinary one: "O'BRIEN" becomes "O'Brien". */
-export function withoutCapitals(name: string): string {
+export function inOrdinaryCase(name: string): string {
   return name.replace(/(\p{Lu})(\p{Lu}+)/gu, (_, first: string, rest: string) => first + rest.toLowerCase());
 }
 

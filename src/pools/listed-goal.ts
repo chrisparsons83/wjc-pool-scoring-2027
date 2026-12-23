@@ -1,10 +1,10 @@
 import { desc, eq } from "drizzle-orm";
 import { goals, iihfPlayers } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import { withoutCapitals, withoutNotes } from "../matching/player-name.ts";
+import { inOrdinaryCase, withoutNotes } from "../matching/player-name.ts";
 import { listedName } from "./listed-pick.ts";
 import { type Pool, POOLS } from "./pool.ts";
-import type { rosterReader } from "./stored-rosters.ts";
+import type { RosterReader } from "./stored-rosters.ts";
 
 /** A Player who scored a goal or assisted one. */
 export interface GoalPlayer {
@@ -33,7 +33,7 @@ export interface ListedGoal {
 /** One Game's goals, newest first, with the names and Handles one Pool's viewers know the Players by. */
 export function listGoals(
   { db }: Pick<Edge, "db">,
-  { pool, gameNumber, readRosters }: { pool: Pool; gameNumber: number; readRosters: ReturnType<typeof rosterReader> },
+  { pool, gameNumber, readRosters }: { pool: Pool; gameNumber: number; readRosters: RosterReader },
 ): ListedGoal[] {
   const drafted = draftedIn(readRosters, pool);
   const draftedElsewhere = POOLS.filter((other) => other !== pool).map((other) => draftedIn(readRosters, other));
@@ -42,7 +42,7 @@ export function listGoals(
       .select()
       .from(iihfPlayers)
       .all()
-      .map(({ id, givenName, familyName }) => [id, withoutCapitals(`${givenName} ${familyName}`)]),
+      .map(({ id, givenName, familyName }) => [id, inOrdinaryCase(`${givenName} ${familyName}`)]),
   );
 
   const toPlayer = (playerId: string): GoalPlayer => {
@@ -72,7 +72,7 @@ export function listGoals(
 }
 
 /** The matched skaters drafted in a Pool, by IIHF's id, as its lists of Picks name them. */
-function draftedIn(readRosters: ReturnType<typeof rosterReader>, pool: Pool): Map<string, GoalPlayer> {
+function draftedIn(readRosters: RosterReader, pool: Pool): Map<string, GoalPlayer> {
   return new Map(
     readRosters(pool).flatMap(({ handle, picks }) =>
       picks.flatMap(({ pick, match }) =>

@@ -249,7 +249,7 @@ The link preview in `src/ui/icon/` uses the same stripes and puck, with "tgmills
 SVGs in `src/ui/flags/`, one per country, 1.125 by 0.75rem, used through `src/ui/country.tsx` and hidden from screen readers.
 
 - Pick lists, the draft board and live games show the flag and IIHF code (SUI), and give screen readers the full country name.
-- The schedule and game pages show the flag and full name, except in the goals list, which has the flag and code.
+- The schedule and game pages show the flag and full name, except in the goals list, which has the flag and code beside each goal.
 - A side that isn't decided yet ("QF", "A5") has no flag.
 
 A new country needs an entry in `COUNTRIES`, an SVG and a `.flag-XXX` rule.
@@ -295,7 +295,7 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 - The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
 - A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
 - A game page's pick lists have no country column, as each is one country's.
-- The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, the scorer (weight 720) and, in brackets, the handle of the manager who drafted them in this pool. The second, in aqua at 0.875rem, has the period, the time into it and any assists, with handles the same way. A shootout's winner is a line of its own at the top. New goals aren't highlighted.
+- The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, the scorer (weight 720) and, in brackets, the handle of the manager who drafted them in this pool. The second, in aqua at 0.875rem, has the period, the time into it and any assists, with handles the same way. A shootout's winner is a line of its own at the top, with the country's full name and no flag. New goals aren't highlighted.
 - The country buttons share the full width, joined like the pool switcher's boxes, with the chosen one filled ink. They are in body type at weight 700 and at least 2.75rem tall.
 - Goaltending is listed as "Team G Canada", with the full country name.
 - A draft board cell has the pick number, then the player's name. Its last line has flag, code and position letter on the left and points on the right, and sits on the cell's bottom edge however tall the row is. Cells are 3px apart. One without a fill has a 1px `--line` outline.

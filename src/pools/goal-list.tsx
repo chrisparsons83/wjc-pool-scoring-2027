@@ -56,7 +56,7 @@ function Goal({
 
 const draftedBy = ({ handle }: GoalPlayer) => (handle === null ? "" : ` (${handle})`);
 
-/** Null until the shootout is over. It counts as a goal to its winner, so the final score tells. */
+/** Null until the shootout is over. It adds one to its winner's score, so the final score tells. */
 function shootoutWinner({ status, extraTime, home, guest, homeScore, guestScore }: ShownGame): string | null {
   if (status !== "completed" || extraTime !== "SO") return null;
   return homeScore > guestScore ? home : guest;

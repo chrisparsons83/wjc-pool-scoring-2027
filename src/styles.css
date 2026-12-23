@@ -208,28 +208,36 @@ main {
   font-size: 1.15rem;
 }
 
+/* A row of joined boxes, one of them chosen: the Pools, and a Game's two Countries. */
+.switcher a,
+.country-choice button {
+  min-height: 2.75rem;
+  border: 2px solid var(--ink);
+  background: var(--ground);
+}
+
+.switcher a + a,
+.country-choice button + button {
+  margin-left: -2px;
+}
+
+.switcher a:focus-visible,
+.country-choice button:focus-visible {
+  z-index: 1;
+}
+
+.switcher a[aria-current="page"],
+.country-choice button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
 .switcher a {
   display: grid;
   place-items: center;
   min-width: 3rem;
-  min-height: 2.75rem;
   padding-inline: 0.5rem;
-  border: 2px solid var(--ink);
-  background: var(--ground);
   text-decoration: none;
-}
-
-.switcher a + a {
-  margin-left: -2px;
-}
-
-.switcher a:focus-visible {
-  z-index: 1;
-}
-
-.switcher a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--ground);
 }
 
 .bar {
@@ -948,28 +956,12 @@ section[id^="day-"] h2[aria-current="date"] {
   /* The longer name gets more of the width, so that both stay on one line. */
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 2.75rem;
   padding: 0.25rem 0.5rem;
-  border: 2px solid var(--ink);
-  background: var(--ground);
   color: inherit;
   font: inherit;
   font-weight: 700;
   overflow-wrap: anywhere;
   cursor: pointer;
-}
-
-.country-choice button + button {
-  margin-left: -2px;
-}
-
-.country-choice button:focus-visible {
-  z-index: 1;
-}
-
-.country-choice button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--ground);
 }
 
 /* The chosen button says what the heading would. */
