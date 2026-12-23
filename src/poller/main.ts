@@ -11,6 +11,8 @@ const poller = createPoller({ db: openSharedDatabase(), fetch, now: () => new Da
 console.log("Poller started.");
 for (;;) {
   const started = Date.now();
-  await poller.tick();
+  // Nothing a tick throws may end the process: a restart forgets when everything was last read, so
+  // restarting over and over would be a burst of requests.
+  await poller.tick().catch((error: unknown) => console.error(error));
   await sleep(Math.max(0, started + TICK_MS - Date.now()));
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import type { Log } from "../src/log.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { runSheetSync } from "../src/sheets/run-sheet-sync.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
@@ -248,11 +249,16 @@ test.each([
   expect(getPoolLeaderboard(edge, "b").rows).toHaveLength(8);
 });
 
+/** A log that keeps what it's told. */
+function logTo(lines: string[]): Log {
+  return { log: (line) => void lines.push(String(line)), error: () => {} };
+}
+
 test("the sync-sheets command replaces the Picks and prints what changed", async () => {
   const edge = createHarness();
   await syncSheets(edge);
   const lines: string[] = [];
-  const print = () => runSheetSync(edge, { log: (line) => void lines.push(String(line)), error: () => {} });
+  const print = () => runSheetSync(edge, logTo(lines));
 
   let sheet = fixture("sheets/e.csv");
   sheet = editSheetRow(sheet, "Ethan Wyttenbach", { handle: "", draftPick: "", drafted: "No" });
@@ -284,9 +290,9 @@ test("the change log says what each changed Pick was and is, and names every con
   sheet = editSheetRow(sheet, "Carson Carels", { handle: "", draftPick: "", drafted: "No" });
   sheet = editSheetRow(sheet, "Brek Liske", { handle: "duck", draftPick: "34", drafted: "Yes" });
   edge.serveSheet("a", sheet);
-  await runSheetSync(edge, { log: (line) => void lines.push(String(line)), error: () => {} });
+  await runSheetSync(edge, logTo(lines));
   edge.serveSheet("a", editSheetRow(sheet, "Carson Carels", { handle: "sprx", draftPick: "34", drafted: "Yes" }));
-  await runSheetSync(edge, { log: (line) => void lines.push(String(line)), error: () => {} });
+  await runSheetSync(edge, logTo(lines));
 
   expect(lines).toEqual([
     "Pool A pick 34 replaced: duck, Carson Carels (D, Canada) -> duck, Brek Liske (D, Canada)",

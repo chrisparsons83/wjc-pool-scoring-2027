@@ -7,7 +7,8 @@ import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import { createHarness, type GamePayloads, type Harness, recordedGame } from "./harness.ts";
 
 const SHEETS = Object.values(SHEET_URLS).flatMap(({ playerList, draftboard }) => [playerList, draftboard]);
-const PLAYER_LISTS = (Object.keys(COUNTRIES) as CountryCode[]).map(countryPlayersUrl);
+const COUNTRY_CODES = Object.keys(COUNTRIES) as CountryCode[];
+const PLAYER_LISTS = COUNTRY_CODES.map(countryPlayersUrl);
 
 const quiet = { log: () => {}, error: () => {} };
 
@@ -64,7 +65,7 @@ const isPlayerList = (url: string) => PLAYER_LISTS.includes(url);
 
 /** One Player for every Country, so none is left to read. */
 function servePlayersForAll(edge: Harness): void {
-  for (const country of Object.keys(COUNTRIES) as CountryCode[]) {
+  for (const country of COUNTRY_CODES) {
     edge.servePlayers(country, [{ id: `${country}-1`, givenName: "A", familyName: "PLAYER", position: "F" }]);
   }
 }
@@ -82,6 +83,14 @@ test("after the first puck drop the Player lists are read only until every Count
 const isGame = (url: string) => url.includes("/games/");
 const GAME_1 = Object.values(gameUrls(1));
 
+async function gameFetchesAt(run: { edge: Harness; poller: Poller }, iso: string): Promise<string[]> {
+  return (await fetchesAt(run, iso)).filter(isGame);
+}
+
+async function game1FetchesAt(run: { edge: Harness; poller: Poller }, iso: string): Promise<string[]> {
+  return (await fetchesAt(run, iso)).filter((url) => GAME_1.includes(url));
+}
+
 /** A recorded Game moved to Game 1's number and start. */
 function asGame1(recording: string): GamePayloads {
   const payloads = recordedGame(recording);
@@ -91,18 +100,18 @@ function asGame1(recording: string): GamePayloads {
 
 test("a live Game is fetched on every tick from its scheduled start until it's completed", async () => {
   const run = beforeTheTournament();
-  const gameFetchesAt = async (time: string) => (await fetchesAt(run, `2026-12-26T${time}Z`)).filter(isGame);
+  const at = (time: string) => gameFetchesAt(run, `2026-12-26T${time}Z`);
 
   run.edge.serveGame(1, asGame1("scheduled"));
-  expect(await gameFetchesAt("17:55:00")).toEqual([]);
+  expect(await at("17:55:00")).toEqual([]);
   // Due to start, though IIHF doesn't say it has yet.
-  expect(await gameFetchesAt("18:00:00")).toEqual(only(GAME_1));
+  expect(await at("18:00:00")).toEqual(only(GAME_1));
   run.edge.serveGame(1, asGame1("in-play"));
-  expect(await gameFetchesAt("18:05:00")).toEqual(only(GAME_1));
-  expect(await gameFetchesAt("18:10:00")).toEqual(only(GAME_1));
+  expect(await at("18:05:00")).toEqual(only(GAME_1));
+  expect(await at("18:10:00")).toEqual(only(GAME_1));
   run.edge.serveGame(1, asGame1("regulation"));
-  expect(await gameFetchesAt("18:15:00")).toEqual(only(GAME_1));
-  expect(await gameFetchesAt("18:20:00")).toEqual([]);
+  expect(await at("18:15:00")).toEqual(only(GAME_1));
+  expect(await at("18:20:00")).toEqual([]);
 });
 
 test("a Game the schedule already has as completed is still fetched for its stats", async () => {
@@ -110,10 +119,10 @@ test("a Game the schedule already has as completed is still fetched for its stat
   const edge = createHarness();
   const run = { edge, poller: createPoller(edge, quiet) };
 
-  expect((await fetchesAt(run, "2026-12-22T18:00:00Z")).filter(isGame)).toEqual(
+  expect(await gameFetchesAt(run, "2026-12-22T18:00:00Z")).toEqual(
     only([6, 10, 15, 26].flatMap((number) => Object.values(gameUrls(number)))),
   );
-  expect((await fetchesAt(run, "2026-12-22T18:05:00Z")).filter(isGame)).toEqual([]);
+  expect(await gameFetchesAt(run, "2026-12-22T18:05:00Z")).toEqual([]);
 });
 
 test("a failing fetch is logged, holds nothing else back, and doesn't count as a fetch", async () => {
@@ -152,36 +161,34 @@ async function afterGame1(): Promise<{ edge: Harness; poller: Poller }> {
 
 test("a completed Game is fetched exactly once more, an hour after it ends", async () => {
   const run = await afterGame1();
-  const gameFetchesAt = async (iso: string) => (await fetchesAt(run, iso)).filter((url) => GAME_1.includes(url));
 
-  expect(await gameFetchesAt("2026-12-26T19:05:00Z")).toEqual([]);
-  expect(await gameFetchesAt("2026-12-26T19:55:00Z")).toEqual([]);
-  expect(await gameFetchesAt("2026-12-26T20:00:00Z")).toEqual(only(GAME_1));
+  expect(await game1FetchesAt(run, "2026-12-26T19:05:00Z")).toEqual([]);
+  expect(await game1FetchesAt(run, "2026-12-26T19:55:00Z")).toEqual([]);
+  expect(await game1FetchesAt(run, "2026-12-26T20:00:00Z")).toEqual(only(GAME_1));
   for (const iso of ["2026-12-26T20:05:00Z", "2026-12-26T21:00:00Z", "2026-12-28T00:00:00Z"]) {
-    expect(await gameFetchesAt(iso)).toEqual([]);
+    expect(await game1FetchesAt(run, iso)).toEqual([]);
   }
 });
 
 test("a restarted poller still re-fetches a completed Game once", async () => {
   const run = await afterGame1();
   const restarted = () => ({ edge: run.edge, poller: createPoller(run.edge, quiet) });
-  const gameFetchesAt = async (iso: string) =>
-    (await fetchesAt(restarted(), iso)).filter((url) => GAME_1.includes(url));
 
-  expect(await gameFetchesAt("2026-12-26T19:30:00Z")).toEqual([]);
-  expect(await gameFetchesAt("2026-12-26T20:30:00Z")).toEqual(only(GAME_1));
-  expect(await gameFetchesAt("2026-12-26T21:30:00Z")).toEqual([]);
+  expect(await game1FetchesAt(restarted(), "2026-12-26T19:30:00Z")).toEqual([]);
+  expect(await game1FetchesAt(restarted(), "2026-12-26T20:30:00Z")).toEqual(only(GAME_1));
+  expect(await game1FetchesAt(restarted(), "2026-12-26T21:30:00Z")).toEqual([]);
 });
 
-test("a correction re-fetch that fails is tried again", async () => {
+test("a correction re-fetch that fails is tried again an hour later", async () => {
   const run = await afterGame1();
-  const gameFetchesAt = async (iso: string) => (await fetchesAt(run, iso)).filter((url) => GAME_1.includes(url));
   for (const url of GAME_1) run.edge.serve(url, "Nope", { status: 500 });
 
-  expect(await gameFetchesAt("2026-12-26T20:00:00Z")).toEqual(only(GAME_1));
+  expect(await game1FetchesAt(run, "2026-12-26T20:00:00Z")).toEqual(only(GAME_1));
   run.edge.serveGame(1, asGame1("regulation"));
-  expect(await gameFetchesAt("2026-12-26T20:05:00Z")).toEqual(only(GAME_1));
-  expect(await gameFetchesAt("2026-12-26T20:10:00Z")).toEqual([]);
+  expect(await game1FetchesAt(run, "2026-12-26T20:05:00Z")).toEqual([]);
+  expect(await game1FetchesAt(run, "2026-12-26T20:55:00Z")).toEqual([]);
+  expect(await game1FetchesAt(run, "2026-12-26T21:00:00Z")).toEqual(only(GAME_1));
+  expect(await game1FetchesAt(run, "2026-12-26T21:05:00Z")).toEqual([]);
 });
 
 test("between Games, with nothing due, a tick calls nobody", async () => {
