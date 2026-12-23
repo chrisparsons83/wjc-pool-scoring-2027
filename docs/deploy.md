@@ -10,11 +10,11 @@ routed to. Both keep the SQLite file in `~/wjc-pool-scoring/data`.
 
 TLS uses a **Cloudflare Origin CA** certificate, not Let's Encrypt.
 
-- The cert and key sit on the server next to Traefik's files. Traefik serves them from a
-  `tls.certificates` entry in its dynamic config, and picks them by SNI. The router therefore has
-  `tls=true` and no `certresolver`.
+- The cert and key sit on the server next to Traefik's files, in `~/traefik/certs`. Traefik serves
+  them from a `tls.certificates` entry in `traefik_dynamic.toml`, and picks them by SNI. The router
+  therefore has `tls=true` and no `certresolver`.
 - They're never in this repo or in GitHub secrets, and CI never writes to the Traefik config.
-- They **expire around 2041**. Cloudflare sends no expiry notice.
+- They **expire on 19 December 2041**. Cloudflare sends no expiry notice.
 - The `wjc` DNS record must stay **Proxied**, with SSL/TLS set to **Full (strict)**. Browsers don't
   trust an Origin CA certificate, so a DNS-only record shows every visitor a certificate error.
 
@@ -22,24 +22,32 @@ TLS uses a **Cloudflare Origin CA** certificate, not Let's Encrypt.
 
 Once, before the first deploy.
 
-- [ ] **1. Create the certificate.** In Cloudflare, SSL/TLS → Origin Server → Create Certificate,
+- [x] **1. Create the certificate.** In Cloudflare, SSL/TLS → Origin Server → Create Certificate,
   for `wjc.fantasyoth.com`, valid for 15 years, in PEM format. The key is only shown once.
 
-- [ ] **2. Give it to Traefik.** Copy the cert and key to the server, next to Traefik's files, and
-  make the key readable only by its owner. Add this to Traefik's dynamic config, with the paths as
-  Traefik's container sees them. If the file already has a `tls.certificates` list, add to it.
+- [x] **2. Give it to Traefik.** Put the cert and key in `~/traefik/certs`, readable only by their
+  owner. Traefik sees only what's mounted into it, so mount that directory in
+  `~/traefik/docker-compose.yaml`:
 
   ```yaml
-  tls:
-    certificates:
-      - certFile: /path/to/wjc.fantasyoth.com.pem
-        keyFile: /path/to/wjc.fantasyoth.com.key
+  - "./certs:/certs:ro"
   ```
+
+  Add the cert to `~/traefik/traefik_dynamic.toml`:
+
+  ```toml
+  [[tls.certificates]]
+    certFile = "/certs/wjc.fantasyoth.com.pem"
+    keyFile = "/certs/wjc.fantasyoth.com.key"
+  ```
+
+  Then run `docker compose up -d` in `~/traefik`. This recreates Traefik, so every site on the box
+  is down for a few seconds.
 
 - [ ] **3. Create the DNS record.** An `A` record for `wjc` pointing at the box, **Proxied** from the
   start, with the zone on **Full (strict)**. The zone setting covers every proxied host on
   `fantasyoth.com`, so if it isn't on Full (strict) already, check the others have valid
-  certificates before changing it.
+  certificates before changing it. If the site redirects to itself, SSL/TLS is still on Flexible.
 
 - [ ] **4. Add the CI secrets** under Settings → Secrets and variables → Actions.
 
