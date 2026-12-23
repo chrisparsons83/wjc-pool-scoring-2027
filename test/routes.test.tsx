@@ -2,6 +2,9 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { CheckPageView } from "../src/checks/check-page-view.tsx";
 import { getCheckPage } from "../src/checks/check-page.ts";
+import { FormatRankingPage } from "../src/pools/format-ranking-page.tsx";
+import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
+import { OverviewPage } from "../src/pools/overview-page.tsx";
 import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
@@ -87,6 +90,9 @@ test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", asyn
   expect(text).toMatch(/USA vs Germany Sun, Dec 27, 1:30 AM UTC/);
 });
 
+const switcher = (view: "" | "/schedule") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
+const subTabs = ["/all", "/all/8x8", "/all/10x10"];
+
 test("the tabs and switcher keep the viewer on the same page type", async () => {
   const edge = createHarness();
 
@@ -94,6 +100,52 @@ test("the tabs and switcher keep the viewer on the same page type", async () => 
   const schedule = links(renderToString(<SchedulePage schedule={getPoolSchedule(edge, "b")} />));
 
   const tabs = ["/pool/b", "/pool/b/schedule"];
-  expect(standings).toEqual(["/pool/a", "/pool/b", "/pool/c", "/pool/d", "/pool/e", ...tabs]);
-  expect(schedule).toEqual([...["a", "b", "c", "d", "e"].map((pool) => `/pool/${pool}/schedule`), ...tabs]);
+  expect(standings).toEqual([...switcher(""), ...tabs]);
+  expect(schedule).toEqual([...switcher("/schedule"), ...tabs]);
+});
+
+test("/all renders each Pool's table under its format, linking to the Pools and combined rankings", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const html = renderToString(<OverviewPage overview={getOverview(edge)} />);
+
+  expect(links(html)).toEqual([
+    // The switcher leads to each Pool's standings, and the sub-tabs have no Schedule among them.
+    ...switcher(""),
+    ...subTabs,
+    "/all/8x8",
+    "/pool/a",
+    "/pool/b",
+    "/pool/c",
+    "/all/10x10",
+    "/pool/d",
+    "/pool/e",
+  ]);
+  expect(readable(html)).toContain("● LIVE Finland 5–0 Latvia · 2nd period");
+  expect(html).toContain("christhrowsrocks");
+  // Rows don't expand here.
+  expect(html).not.toContain("<button");
+});
+
+/** The drill-in under one Manager's row. */
+function drillIn(html: string, handle: string): string {
+  const row = html.slice(html.indexOf(`>${handle}</button>`));
+  return row.slice(row.indexOf("<table"), row.indexOf("</table>"));
+}
+
+test("/all/{format} renders each Roster with its Pool, and the Pool page's drill-in", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+
+  const html = renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "10x10")} />);
+
+  expect(links(html).slice(0, 9)).toEqual([...switcher(""), ...subTabs]);
+  // One chip for each of the 20 Rosters of Pools D and E.
+  const chips = links(html).slice(9);
+  expect(chips.filter((href) => href === "/pool/d")).toHaveLength(10);
+  expect(chips.filter((href) => href === "/pool/e")).toHaveLength(10);
+  const onPoolPage = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "e")} />);
+  expect(drillIn(html, "tomjane")).toContain("Goaltending");
+  expect(drillIn(html, "tomjane")).toBe(drillIn(onPoolPage, "tomjane"));
 });

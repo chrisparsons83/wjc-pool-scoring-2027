@@ -56,6 +56,11 @@ td {
   text-decoration: none;
 }
 
+.switcher .divider {
+  border-left: 1px solid var(--line);
+  margin-inline: 0.15rem;
+}
+
 .switcher a[aria-current="page"] {
   background: CanvasText;
   color: Canvas;
@@ -145,6 +150,51 @@ h2 {
   color: var(--quiet);
   font-size: 0.8rem;
   text-align: right;
+}
+
+/* A heading that leads somewhere. */
+.format :is(h2, h3) a {
+  color: inherit;
+}
+
+.format h2 {
+  font-size: 1.25rem;
+}
+
+.format h3 {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+}
+
+/* The number columns are one width, so they line up from Pool to Pool. */
+.compact .rank {
+  width: 3rem;
+  white-space: nowrap;
+}
+
+.compact .number {
+  width: 3.5rem;
+}
+
+.compact .name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.compact td.total {
+  font-weight: 700;
+}
+
+.pool-chip {
+  display: inline-block;
+  min-width: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
 }
 
 .live-chip {

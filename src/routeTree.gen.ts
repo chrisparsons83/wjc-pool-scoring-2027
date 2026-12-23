@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AllRouteImport } from './routes/all'
 import { Route as CheckRouteImport } from './routes/check'
+import { Route as AllFormatRouteImport } from './routes/all_.$format'
 import { Route as PoolPoolRouteImport } from './routes/pool.$pool'
 import { Route as PoolPoolScheduleRouteImport } from './routes/pool.$pool_.schedule'
 
@@ -19,9 +21,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AllRoute = AllRouteImport.update({
+  id: '/all',
+  path: '/all',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckRoute = CheckRouteImport.update({
   id: '/check',
   path: '/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllFormatRoute = AllFormatRouteImport.update({
+  id: '/all_/$format',
+  path: '/all/$format',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoolPoolRoute = PoolPoolRouteImport.update({
@@ -37,34 +49,61 @@ const PoolPoolScheduleRoute = PoolPoolScheduleRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/all/$format': typeof AllFormatRoute
   '/pool/$pool': typeof PoolPoolRoute
   '/pool/$pool/schedule': typeof PoolPoolScheduleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/all/$format': typeof AllFormatRoute
   '/pool/$pool': typeof PoolPoolRoute
   '/pool/$pool/schedule': typeof PoolPoolScheduleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/all_/$format': typeof AllFormatRoute
   '/pool/$pool': typeof PoolPoolRoute
   '/pool/$pool_/schedule': typeof PoolPoolScheduleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/check' | '/pool/$pool' | '/pool/$pool/schedule'
+  fullPaths:
+    | '/'
+    | '/all'
+    | '/check'
+    | '/all/$format'
+    | '/pool/$pool'
+    | '/pool/$pool/schedule'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/check' | '/pool/$pool' | '/pool/$pool/schedule'
-  id: '__root__' | '/' | '/check' | '/pool/$pool' | '/pool/$pool_/schedule'
+  to:
+    | '/'
+    | '/all'
+    | '/check'
+    | '/all/$format'
+    | '/pool/$pool'
+    | '/pool/$pool/schedule'
+  id:
+    | '__root__'
+    | '/'
+    | '/all'
+    | '/check'
+    | '/all_/$format'
+    | '/pool/$pool'
+    | '/pool/$pool_/schedule'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AllRoute: typeof AllRoute
   CheckRoute: typeof CheckRoute
+  AllFormatRoute: typeof AllFormatRoute
   PoolPoolRoute: typeof PoolPoolRoute
   PoolPoolScheduleRoute: typeof PoolPoolScheduleRoute
 }
@@ -78,11 +117,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/all': {
+      id: '/all'
+      path: '/all'
+      fullPath: '/all'
+      preLoaderRoute: typeof AllRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/check': {
       id: '/check'
       path: '/check'
       fullPath: '/check'
       preLoaderRoute: typeof CheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/all_/$format': {
+      id: '/all_/$format'
+      path: '/all/$format'
+      fullPath: '/all/$format'
+      preLoaderRoute: typeof AllFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pool/$pool': {
@@ -104,7 +157,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AllRoute: AllRoute,
   CheckRoute: CheckRoute,
+  AllFormatRoute: AllFormatRoute,
   PoolPoolRoute: PoolPoolRoute,
   PoolPoolScheduleRoute: PoolPoolScheduleRoute,
 }

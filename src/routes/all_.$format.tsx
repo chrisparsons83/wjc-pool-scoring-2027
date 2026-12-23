@@ -1,0 +1,31 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { getFormatRanking } from "../pools/all-pools.ts";
+import { FormatRankingPage } from "../pools/format-ranking-page.tsx";
+import { formatName, isPoolFormat } from "../pools/pool.ts";
+import { siteEdge } from "../site-edge.ts";
+import { uncachedFailures } from "../uncached-failures.ts";
+import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
+
+const loadRanking = createServerFn({ method: "GET" })
+  .middleware([uncachedFailures])
+  .validator((format: string) => format)
+  .handler(({ data: format }) => {
+    if (!isPoolFormat(format)) throw notFound();
+    return getFormatRanking(siteEdge(), format);
+  });
+
+const load = (format: string) => loadRanking({ data: format, fetch: fetchPastBrowserCache });
+
+export const Route = createFileRoute("/all_/$format")({
+  loader: ({ params }) => load(params.format),
+  head: ({ params }) => ({ meta: [{ title: `${formatName(params.format)} ranking · WJC 2027` }] }),
+  component: FormatRankingRoute,
+});
+
+function FormatRankingRoute() {
+  const { format } = Route.useParams();
+  const ranking = useLiveRefresh(Route.useLoaderData(), () => load(format));
+  // Keyed, so one ranking's expanded Rosters don't carry over to the other's.
+  return <FormatRankingPage key={ranking.format} ranking={ranking} />;
+}

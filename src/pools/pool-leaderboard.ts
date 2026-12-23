@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { getLiveGames, getUpcomingFirstGameStart, type LiveGame } from "../games/stored-games.ts";
@@ -25,6 +25,8 @@ export interface RosterPick {
 }
 
 export interface LeaderboardRow {
+  /** The Pool the Roster was drafted in. */
+  pool: Pool;
   /** "1", or "T-1" when shared. */
   rank: string;
   /** As this Pool's sheet spells it. */
@@ -39,9 +41,8 @@ export interface LeaderboardRow {
   roster: RosterPick[];
 }
 
-export interface PoolLeaderboard {
-  pool: Pool;
-  rows: LeaderboardRow[];
+/** What every standings page says about how current it is. */
+export interface Freshness {
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
   liveGames: LiveGame[];
@@ -49,41 +50,69 @@ export interface PoolLeaderboard {
   firstGameStart: Date | null;
 }
 
-export function getPoolLeaderboard(
-  { db, now, playerOverrides }: Pick<Edge, "db" | "now" | "playerOverrides">,
-  pool: Pool,
-): PoolLeaderboard {
-  const poolPicks = db.select().from(picks).where(eq(picks.pool, pool)).all();
-  const picksByHandle = Map.groupBy(poolPicks, (pick) => pick.handle);
+export interface PoolLeaderboard extends Freshness {
+  pool: Pool;
+  rows: LeaderboardRow[];
+}
 
-  const named = db.select().from(poolHandles).where(eq(poolHandles.pool, pool)).all();
-  // A Pick's Handle is kept even if the Draftboard doesn't name it, so no Pick goes missing.
-  const handles = new Set([...named.map(({ handle }) => handle), ...picksByHandle.keys()]);
+type StandingsEdge = Pick<Edge, "db" | "now" | "playerOverrides">;
 
-  const matchPick = getPickMatcher({ db, playerOverrides });
-  const rosters = [...handles].map((handle) => ({
-    handle,
-    picks: (picksByHandle.get(handle) ?? []).map((pick) => ({ pick, match: matchPick(pick) })),
-  }));
+export function getPoolLeaderboard(edge: StandingsEdge, pool: Pool): PoolLeaderboard {
+  return { pool, rows: rosterRanker(edge)([pool]), ...getFreshness(edge) };
+}
 
-  const ranked = rankRosters(rosters, getScoringFacts({ db, now }));
-  const rows = ranked.map(({ rank, handle, goals, assists, wins, shutouts, today, total, picks: scoredPicks }) => ({
-    rank,
-    handle,
-    goals,
-    assists,
-    wins,
-    shutouts,
-    today,
-    total,
-    roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
-  }));
+export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
   return {
-    pool,
-    rows,
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }),
     firstGameStart: getUpcomingFirstGameStart({ db, now }),
+  };
+}
+
+/**
+ * Reads what points are worked out from, once, and gives back a function that ranks the Rosters of
+ * any Pools together.
+ */
+export function rosterRanker({ db, now, playerOverrides }: StandingsEdge): (pools: readonly Pool[]) => LeaderboardRow[] {
+  const matchPick = getPickMatcher({ db, playerOverrides });
+  const facts = getScoringFacts({ db, now });
+
+  return (pools) => {
+    const wanted = [...pools];
+    const poolPicks = db.select().from(picks).where(inArray(picks.pool, wanted)).all();
+    const named = db.select().from(poolHandles).where(inArray(poolHandles.pool, wanted)).all();
+
+    const rosters = wanted.flatMap((pool) => {
+      const picksByHandle = Map.groupBy(
+        poolPicks.filter((pick) => pick.pool === pool),
+        (pick) => pick.handle,
+      );
+      // A Pick's Handle is kept even if the Draftboard doesn't name it, so no Pick goes missing.
+      const handles = new Set([
+        ...named.filter((row) => row.pool === pool).map(({ handle }) => handle),
+        ...picksByHandle.keys(),
+      ]);
+      return [...handles].map((handle) => ({
+        pool,
+        handle,
+        picks: (picksByHandle.get(handle) ?? []).map((pick) => ({ pick, match: matchPick(pick) })),
+      }));
+    });
+
+    return rankRosters(rosters, facts).map(
+      ({ rank, pool, handle, goals, assists, wins, shutouts, today, total, picks: scoredPicks }) => ({
+        rank,
+        pool,
+        handle,
+        goals,
+        assists,
+        wins,
+        shutouts,
+        today,
+        total,
+        roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
+      }),
+    );
   };
 }
 
