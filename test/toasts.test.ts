@@ -142,6 +142,30 @@ test("a Game page has toasts for what its Picks score", async () => {
   expect(lines(gameChanges({ ...page, picksByCountry: null }, withPick(1)))).toBeNull();
 });
 
+test("a Game page's toasts put whoever has most points in the Game first, whichever Country they play for", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const page = getPoolGame(edge, "a", 10)!;
+  const pick = (name: string, draftPick: number, goals: number) => ({
+    ...skater(name, { draftPick, goals }),
+    handle: "chrisp",
+  });
+  const withGoals = (finns: number, latvian: number) => ({
+    ...page,
+    picksByCountry: [
+      { country: "Finland", picks: [1, 2, 3].map((number) => pick(`Finn ${number}`, number, finns)) },
+      { country: "Latvia", picks: [pick("Latvian", 4, latvian)] },
+    ],
+  });
+
+  expect(lines(gameChanges(withGoals(0, 2), withGoals(1, 3)))).toEqual([
+    "Latvian goal, +1 for chrisp",
+    "Finn 1 goal, +1 for chrisp",
+    "Finn 2 goal, +1 for chrisp",
+    "and 1 more",
+  ]);
+});
+
 test("All Pools, the schedule and the draft board have no toasts", async () => {
   const edge = createHarness();
   await syncSheets(edge);

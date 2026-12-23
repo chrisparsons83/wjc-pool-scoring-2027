@@ -1,6 +1,6 @@
 import type { picks } from "../db/schema.ts";
 import type { PickMatch, Tally } from "../scoring/scoring.ts";
-import type { Pool, Position } from "./pool.ts";
+import { type Pool, POSITIONS, type Position } from "./pool.ts";
 
 /** A Pick as a page lists it, with what it has scored. */
 export interface ListedPick {
@@ -27,6 +27,11 @@ export interface ListedPick {
   wins: number | null;
   shutouts: number | null;
   total: number;
+}
+
+/** Orders one Game's Picks: by points in it, then F, D, G, then draft number. */
+export function byPointsThenPos(a: ListedPick, b: ListedPick): number {
+  return b.total - a.total || POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || a.draftPick - b.draftPick;
 }
 
 /** What a page calls a Pick. A G Pick goes by its Country's full name, however the sheet spells it. */

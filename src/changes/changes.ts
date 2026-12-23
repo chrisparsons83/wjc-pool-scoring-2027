@@ -2,7 +2,7 @@ import type { LiveGame } from "../games/stored-games.ts";
 import type { ManagerPage } from "../managers/manager-page.ts";
 import type { Overview, OverviewRow } from "../pools/all-pools.ts";
 import type { DraftBoard } from "../pools/draft-board.ts";
-import type { ListedPick } from "../pools/listed-pick.ts";
+import { byPointsThenPos, type ListedPick } from "../pools/listed-pick.ts";
 import type { GamePick, PoolGame } from "../pools/pool-game.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
 import type { PoolSchedule } from "../pools/pool-schedule.ts";
@@ -79,9 +79,12 @@ export function scheduleChanges(before: PoolSchedule, after: PoolSchedule): Chan
   return { highlights: changed(figures(before), figures(after)), toasts: null };
 }
 
-/** Both Countries' Picks, whichever of them a phone is showing. */
+/**
+ * Both Countries' Picks, whichever of them a phone is showing. They're in one order, as toasts for
+ * equal gains go by it and only the first few show.
+ */
 function picksIn({ picksByCountry }: PoolGame): GamePick[] {
-  return (picksByCountry ?? []).flatMap(({ picks }) => picks);
+  return (picksByCountry ?? []).flatMap(({ picks }) => picks).sort(byPointsThenPos);
 }
 
 export function gameChanges(before: PoolGame, after: PoolGame): Changes {

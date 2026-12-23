@@ -6,10 +6,10 @@ import { refreshFromOf } from "../games/stored-games.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedGoal, listGoals } from "./listed-goal.ts";
-import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
+import { byPointsThenPos, type ListedPick, toListedPick } from "./listed-pick.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
 import { playingIn } from "./playing-in.ts";
-import { type Pool, POSITIONS } from "./pool.ts";
+import type { Pool } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
 /** A Pick playing in the Game, with what it has scored in it. */
@@ -72,9 +72,8 @@ export function getPoolGame(
   });
 
   const gamePicks = ranked
-    .flatMap(({ handle, picks }) => picks.map((pick) => ({ ...pick, handle })))
-    .sort(byPointsThenPos)
-    .map((pick) => ({ ...toListedPick(pick), handle: pick.handle }));
+    .flatMap(({ handle, picks }) => picks.map((pick) => ({ ...toListedPick(pick), handle })))
+    .sort(byPointsThenPos);
 
   return {
     ...page,
@@ -84,12 +83,4 @@ export function getPoolGame(
     })),
     goals: game.status === "scheduled" ? null : listGoals({ db }, { pool, gameNumber: number, readRosters }),
   };
-}
-
-function byPointsThenPos(a: ScoredPick, b: ScoredPick): number {
-  return (
-    b.total - a.total ||
-    POSITIONS.indexOf(a.pick.pos) - POSITIONS.indexOf(b.pick.pos) ||
-    a.pick.draftPick - b.pick.draftPick
-  );
 }
