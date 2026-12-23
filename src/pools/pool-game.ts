@@ -11,17 +11,16 @@ import { type Pool, POSITIONS } from "./pool.ts";
 import { type RosterPick, type ScoredPick, toRosterPick } from "./roster-pick.ts";
 import { getPoolRosters } from "./stored-rosters.ts";
 
-/** A Manager with Picks in the Game. */
-export interface GameManager {
+/** A Pick playing in the Game, with what it has scored in it. */
+export interface GamePick extends RosterPick {
+  /** The Manager who drafted it, as this Pool's sheet spells it. */
   handle: string;
-  /** What their Picks have scored in this Game. */
-  points: number;
-  picks: RosterPick[];
 }
 
 /** What one Pool has in a Game. */
 export interface GameStake {
-  managers: GameManager[];
+  /** By points in the Game, then F, D, G, then draft number. */
+  picks: GamePick[];
   /** The Handles of the Managers with no Pick in the Game, alphabetically. */
   noPicks: string[];
 }
@@ -60,7 +59,7 @@ export function getPoolGame(
     handle,
     picks: picks.filter(({ pick }) => pick.country === home || pick.country === guest),
   }));
-  // Ranked on this Game's stat lines alone, so every total is what was scored in it.
+  // Scored on this Game's stat lines alone, so every total is what was scored in it.
   const facts = getScoringFacts({ db, now });
   const ofThisGame = (line: { gameNumber: number }) => line.gameNumber === number;
   const ranked = rankRosters(rosters, {
@@ -69,18 +68,13 @@ export function getPoolGame(
     goaltendingLines: facts.goaltendingLines.filter(ofThisGame),
   });
 
-  const playing = ranked.filter(({ picks }) => picks.length > 0);
-  // The ranking is by points and then Handle, which is the order once the Game has started. Before
-  // that everyone is on 0, so sorting by Picks leaves ties alphabetical.
-  if (game.status === "scheduled") playing.sort((a, b) => b.picks.length - a.picks.length);
-  const managers = playing.map(({ handle, total, picks }) => ({
-    handle,
-    points: total,
-    picks: picks.sort(byPointsThenPos).map(toRosterPick),
-  }));
+  const gamePicks = ranked
+    .flatMap(({ handle, picks }) => picks.map((pick) => ({ ...pick, handle })))
+    .sort(byPointsThenPos)
+    .map((pick) => ({ ...toRosterPick(pick), handle: pick.handle }));
   const noPicks = ranked.filter(({ picks }) => picks.length === 0).map(({ handle }) => handle);
 
-  return { ...page, stake: { managers, noPicks } };
+  return { ...page, stake: { picks: gamePicks, noPicks } };
 }
 
 function byPointsThenPos(a: ScoredPick, b: ScoredPick): number {

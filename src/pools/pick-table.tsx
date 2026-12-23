@@ -26,13 +26,15 @@ export function PickColumns() {
   );
 }
 
-export function PickRow({ pick }: { pick: RosterPick }) {
+/** `handle` names the Manager under the Player, where the list isn't one Manager's Roster. */
+export function PickRow({ pick, handle }: { pick: RosterPick; handle?: string }) {
   // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
   const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (
     <tr>
       <td>
         {pick.name}
+        {handle !== undefined && <span className="drafted-by">{handle}</span>}
         {pick.unmatched && <span className="not-matched">not matched</span>}
       </td>
       <td>{pick.pos}</td>

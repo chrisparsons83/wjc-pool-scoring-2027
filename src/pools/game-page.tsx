@@ -22,30 +22,19 @@ export function GamePage({ page: { pool, game, stake, updatedAt } }: { page: Poo
   );
 }
 
-/** One table, so the columns line up from one Manager to the next. */
-function Stake({ stake: { managers, noPicks } }: { stake: GameStake }) {
+function Stake({ stake: { picks, noPicks } }: { stake: GameStake }) {
   return (
     <>
-      {managers.length > 0 && (
+      {picks.length > 0 && (
         <table className="roster">
           <thead>
             <PickColumns />
           </thead>
-          {managers.map(({ handle, points, picks }) => (
-            <tbody key={handle}>
-              <tr>
-                <th scope="rowgroup" colSpan={8} className="manager-heading">
-                  {handle}
-                  <span className="manager-points">
-                    {points} {points === 1 ? "pt" : "pts"}
-                  </span>
-                </th>
-              </tr>
-              {picks.map((pick) => (
-                <PickRow key={pick.draftPick} pick={pick} />
-              ))}
-            </tbody>
-          ))}
+          <tbody>
+            {picks.map((pick) => (
+              <PickRow key={pick.draftPick} pick={pick} handle={pick.handle} />
+            ))}
+          </tbody>
         </table>
       )}
       {noPicks.length > 0 && <p className="quiet">No picks: {noPicks.join(", ")}</p>}

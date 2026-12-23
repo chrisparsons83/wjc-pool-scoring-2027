@@ -89,7 +89,7 @@ test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", asyn
   expect(text).toMatch(/USA vs Germany Sun, Dec 27, 1:30 AM UTC/);
 });
 
-test("/pool/{p}/game/{n} renders a Game in play, with the Pool's Picks by Manager", async () => {
+test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks and its Manager", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
@@ -99,7 +99,7 @@ test("/pool/{p}/game/{n} renders a Game in play, with the Pool's Picks by Manage
   expect(text).toContain("Group B");
   expect(text).toContain("Finland 5–0 Latvia");
   expect(text).toContain("● LIVE 2nd period");
-  expect(text).toContain("Finland Goaltending");
+  expect(text).toContain("Finland Goaltending barrill");
   expect(text).toContain("No picks: 2slow, bobrovsky, nickfrompitt, tgmills");
   // The switcher keeps the Game, and the tabs lead back to the schedule.
   expect(links(html)).toEqual([

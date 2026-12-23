@@ -13,102 +13,91 @@ async function before2027(): Promise<Harness> {
   return edge;
 }
 
-test("before the start, Managers are listed by their Picks in the Game, ties by Handle, and the rest in the footer", async () => {
+test("before the start, Picks are listed F, D, G, then by draft number, each with its Manager", async () => {
   const edge = await before2027();
 
   // Czechia v Norway.
-  const { stake } = getPoolGame(edge, "a", 1)!;
-
-  expect(stake!.managers.map(({ handle, picks }) => [handle, picks.length])).toEqual([
-    ["2slow", 2],
-    ["bobrovsky", 2],
-    ["sprx", 2],
-    ["tgmills", 2],
-    ["christhrowsrocks", 1],
-    ["nickfrompitt", 1],
-  ]);
-  expect(stake!.noPicks).toEqual(["barrill", "duck"]);
-});
-
-test("before the start, a Manager's Picks are listed F, D, G on zeros", async () => {
-  const edge = await before2027();
-
   const { game, stake } = getPoolGame(edge, "a", 1)!;
 
   expect(game).toMatchObject({ status: "scheduled", start: new Date("2026-12-26T18:00:00Z") });
-  // bobrovsky drafted Czechia's Goaltending before the defender.
-  const bobrovsky = stake!.managers.find(({ handle }) => handle === "bobrovsky")!;
-  expect(bobrovsky.points).toBe(0);
-  expect(bobrovsky.picks.map(({ name, goals, wins, total }) => [name, goals, wins, total])).toEqual([
-    ["Radim Mrtka", 0, null, 0],
-    ["Czechia Goaltending", null, 0, 0],
+  expect(stake!.picks.map(({ name, pos, handle, total }) => [name, pos, handle, total])).toEqual([
+    ["Adam Benák", "F", "tgmills", 0],
+    ["Vojtěch Čihař", "F", "tgmills", 0],
+    ["Adam Novotný", "F", "christhrowsrocks", 0],
+    ["Václav Nestrašil", "F", "2slow", 0],
+    ["Matouš Jan Kucharčík", "F", "sprx", 0],
+    ["Tinus Luc Koblar", "F", "2slow", 0],
+    ["Niklas Aaram-Olsen", "F", "nickfrompitt", 0],
+    ["Vladimír Dravecký", "D", "sprx", 0],
+    ["Radim Mrtka", "D", "bobrovsky", 0],
+    ["Czechia Goaltending", "G", "bobrovsky", 0],
   ]);
+  expect(stake!.noPicks).toEqual(["barrill", "duck"]);
 });
 
 /** Pool A partway through Finland v Latvia, with three Finns matched to IIHF Players who score in it. */
 async function game10InPlay(): Promise<Harness> {
   const edge = createHarness();
   edge.playerOverrides = [
-    { country: "Finland", sheetName: "Luca Santala", iihfPlayerId: "3135998" }, // duck's: 2 goals
-    { country: "Finland", sheetName: "Oliver Suvanto", iihfPlayerId: "3140097" }, // sprx's: 2 assists
-    { country: "Finland", sheetName: "Max Westergard", iihfPlayerId: "3141074" }, // christhrowsrocks's: a goal
+    { country: "Finland", sheetName: "Luca Santala", iihfPlayerId: "3135998" }, // 2 goals
+    { country: "Finland", sheetName: "Oliver Suvanto", iihfPlayerId: "3140097" }, // 2 assists
+    { country: "Finland", sheetName: "Max Westergard", iihfPlayerId: "3141074" }, // a goal
   ];
   await syncWithGame10InPlay(edge);
   return edge;
 }
 
-/** Each Manager in the Game with what they've scored in it. */
-function standings(edge: Harness) {
-  return getPoolGame(edge, "a", 10)!.stake!.managers.map(({ handle, points }) => [handle, points]);
+/** Pool A's Picks in Game 10, as listed. */
+function picksOf(edge: Harness) {
+  return getPoolGame(edge, "a", 10)!.stake!.picks;
 }
 
-/** One Manager's Picks in Game 10, as listed. */
-function picksOf(edge: Harness, manager: string) {
-  return getPoolGame(edge, "a", 10)!.stake!.managers.find(({ handle }) => handle === manager)!.picks;
+/** The first of them, down to the last with any points. */
+function scorers(edge: Harness) {
+  return picksOf(edge)
+    .filter(({ total }) => total > 0)
+    .map(({ name, handle, total }) => [name, handle, total]);
 }
 
-test("once it starts, Managers are listed by their points in the Game, ties by Handle", async () => {
+test("once it starts, Picks are listed by their points in the Game, whoever drafted them", async () => {
   const edge = await game10InPlay();
 
-  // barrill has the most Picks in it, and nothing yet.
-  expect(standings(edge)).toEqual([
-    ["duck", 2],
-    ["sprx", 2],
-    ["christhrowsrocks", 1],
-    ["barrill", 0],
+  expect(scorers(edge)).toEqual([
+    ["Oliver Suvanto", "sprx", 2],
+    ["Luca Santala", "duck", 2],
+    ["Max Westergard", "christhrowsrocks", 1],
   ]);
+  expect(picksOf(edge).slice(0, 3).map(({ total }) => total)).toEqual([2, 2, 1]);
 });
 
 test("only the points scored in this Game count", async () => {
   const edge = await game10InPlay();
-  // Switzerland's 4–0 win, which would give sprx's Team G Switz 2.
+  const before = picksOf(edge);
+  // Switzerland's 4–0 win, which no Pick in Finland v Latvia should gain from.
   await syncGame(edge, 15);
 
-  expect(standings(edge)[1]).toEqual(["sprx", 2]);
-  expect(picksOf(edge, "sprx").map(({ name, total }) => [name, total])).toEqual([
-    ["Oliver Suvanto", 2],
-    ["Matias Vanhanen", 0],
-  ]);
+  expect(picksOf(edge)).toEqual(before);
 });
 
-test("a Manager's Picks are listed by points, then F, D, G, with Goaltending as one line", async () => {
+test("points outrank position, and Goaltending is one line", async () => {
   const edge = await game10InPlay();
   edge.playerOverrides = [{ country: "Finland", sheetName: "Lasse Boelius", iihfPlayerId: "3135998" }]; // 2 goals
   edge.serveGame(10, "regulation"); // Finland 8–0: a win and a shutout
   await syncGame(edge, 10);
 
-  expect(picksOf(edge, "barrill").map(({ name, pos, total }) => [name, pos, total])).toEqual([
+  expect(picksOf(edge).slice(0, 3).map(({ name, pos, total }) => [name, pos, total])).toEqual([
     ["Lasse Boelius", "D", 2],
     ["Finland Goaltending", "G", 2],
-    ["Rudolfs Berzkalns", "F", 0],
+    ["Matias Vanhanen", "F", 0],
   ]);
-  expect(picksOf(edge, "barrill")[1]).toMatchObject({ goals: null, assists: null, wins: 1, shutouts: 1 });
+  expect(picksOf(edge)[1]).toMatchObject({ handle: "barrill", goals: null, assists: null, wins: 1, shutouts: 1 });
 });
 
 test("an unmatched Pick is listed under its sheet Country, marked as such", async () => {
   const edge = await game10InPlay();
 
-  expect(picksOf(edge, "barrill").find(({ name }) => name === "Rudolfs Berzkalns")).toMatchObject({
+  expect(picksOf(edge).find(({ name }) => name === "Rudolfs Berzkalns")).toMatchObject({
+    handle: "barrill",
     country: "Latvia",
     unmatched: true,
     total: 0,

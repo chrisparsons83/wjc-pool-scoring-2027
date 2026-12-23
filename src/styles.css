@@ -112,16 +112,16 @@ h1 {
   margin: 0.25rem 0;
 }
 
-th.manager-heading {
-  padding-top: 1.25rem;
-  color: inherit;
-  font-size: 0.95rem;
+.drafted-by {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
-.manager-points {
-  float: right;
-  font-variant-numeric: tabular-nums;
+/* Told apart from the Handle above it. */
+.drafted-by + .not-matched {
+  font-style: italic;
 }
 
 h2 {
