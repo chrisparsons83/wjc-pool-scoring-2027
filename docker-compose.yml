@@ -1,9 +1,12 @@
+# Builds and runs the image locally: `docker compose up`, then http://localhost:3000.
+# The server runs docker-compose.production.yml instead.
+#
 # The site and the poller are two processes from one image, sharing the SQLite file on the data bind
-# mount, so redeploying the site doesn't interrupt polling. The image's working directory has to hold
-# src/, drizzle/ and node_modules: the poller runs from source.
+# mount. They run as APP_UID:APP_GID, which must be able to write to ./data.
 x-app: &app
-  image: sjc.vultrcr.com/chrisparsons/wjc-pool-scoring:latest
+  image: wjc-pool-scoring:local
   restart: unless-stopped
+  user: "${APP_UID:-1000}:${APP_GID:-1000}"
   environment:
     DATABASE_PATH: /data/wjc.sqlite
   volumes:
@@ -12,7 +15,14 @@ x-app: &app
 services:
   site:
     <<: *app
+    build: .
+    # A plain `up` rebuilds too, rather than serving an image built from older code.
+    pull_policy: build
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
 
   poller:
     <<: *app
+    # The image is the one the site builds.
+    pull_policy: never
     command: ["node", "src/poller/main.ts"]

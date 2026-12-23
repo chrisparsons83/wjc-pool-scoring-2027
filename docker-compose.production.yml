@@ -1,0 +1,35 @@
+# Copied to ~/wjc-pool-scoring on the server by .github/workflows/deploy.yml, which also writes the
+# .env there. See docs/deploy.md.
+#
+# The site and the poller are two processes from one image, sharing the SQLite file on the data bind
+# mount. They run as the user that deploys, who owns ./data.
+x-app: &app
+  image: sjc.vultrcr.com/chrisparsons/wjc-pool-scoring:${IMAGE_TAG:?}
+  restart: unless-stopped
+  user: "${APP_UID:?}:${APP_GID:?}"
+  environment:
+    DATABASE_PATH: /data/wjc.sqlite
+  volumes:
+    - ./data:/data
+
+networks:
+  # The shared Traefik's network.
+  web:
+    external: true
+
+services:
+  site:
+    <<: *app
+    networks:
+      - web
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.wjc-pool-scoring.rule=Host(`${APP_HOST:?}`)"
+      - traefik.http.routers.wjc-pool-scoring.entrypoints=websecure
+      # No certresolver: Traefik picks the Origin CA cert from its own config by SNI.
+      - traefik.http.routers.wjc-pool-scoring.tls=true
+      - traefik.http.services.wjc-pool-scoring.loadbalancer.server.port=3000
+
+  poller:
+    <<: *app
+    command: ["node", "src/poller/main.ts"]
