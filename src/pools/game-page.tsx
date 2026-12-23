@@ -1,13 +1,17 @@
 import { GameState, Matchup } from "../ui/game-summary.tsx";
+import { LiveGames } from "../ui/live-games.tsx";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { GamePick, PoolGame } from "./pool-game.ts";
 import { PoolHeader } from "./pool-header.tsx";
 import { gamePath, type Pool } from "./pool.ts";
 
-export function GamePage({ page: { pool, game, picks, updatedAt } }: { page: PoolGame }) {
+export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: { page: PoolGame }) {
   return (
     <>
-      <PoolHeader pool={pool} view="schedule" subpagePathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt} />
+      <PoolHeader pool={pool} view="schedule" subpagePathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt}>
+        {/* This Game's own score is right below. */}
+        <LiveGames pool={pool} games={liveGames.filter(({ number }) => number !== game.number)} />
+      </PoolHeader>
       <main>
         <section className="game-summary">
           <p className="stage">{game.stage}</p>

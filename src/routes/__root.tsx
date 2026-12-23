@@ -5,7 +5,7 @@ import icon from "../ui/icon/icon.svg?url&no-inline";
 import touchIcon from "../ui/icon/touch-icon.png?url&no-inline";
 import linkPreview from "../ui/icon/link-preview.png?url&no-inline";
 
-/** Where the site is served. A link preview's image needs an absolute URL. */
+/** Where the site is served. A link preview's image needs an absolute URL. An APP_HOST override doesn't reach here. */
 const SITE_ORIGIN = "https://wjc.fantasyoth.com";
 
 const TITLE = "WJC 2027 Pools";
@@ -16,6 +16,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // --ground in styles.css.
       { name: "theme-color", content: "#10292f" },
       { title: TITLE },
       { name: "description", content: DESCRIPTION },

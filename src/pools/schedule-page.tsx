@@ -22,7 +22,7 @@ const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long
 const dayId = (day: string) => `day-${day}`;
 
 export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
-  const { pool, days, today, openingDay, updatedAt, liveGames } = schedule;
+  const { pool, days, currentDay, openingDay, updatedAt, liveGames } = schedule;
 
   // Once, so a refresh never moves a page someone is reading.
   useEffect(() => {
@@ -41,7 +41,7 @@ export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
       <main>
         {days.length === 0 && <p>No schedule yet.</p>}
         {days.map((day) => (
-          <Day key={day.day} pool={pool} day={day} isToday={day.day === today} />
+          <Day key={day.day} pool={pool} day={day} isToday={day.day === currentDay} />
         ))}
       </main>
     </>

@@ -27,7 +27,7 @@ export interface PoolGame {
   picks: GamePick[] | null;
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
-  /** This Game while it's in play, which is when the page refreshes itself. */
+  /** Every Game in play, this one included. The page refreshes itself while there are any. */
   liveGames: LiveGame[];
 }
 
@@ -44,7 +44,7 @@ export function getPoolGame(
     pool,
     game,
     updatedAt: getLastFetch({ db }),
-    liveGames: getLiveGames({ db }).filter((live) => live.number === number),
+    liveGames: getLiveGames({ db }),
   };
   const isPlaying = playingIn(game);
   if (!isPlaying) return { ...page, picks: null };

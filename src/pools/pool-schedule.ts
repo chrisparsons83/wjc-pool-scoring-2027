@@ -28,7 +28,7 @@ export interface PoolSchedule {
   pool: Pool;
   days: ScheduleDay[];
   /** The Mountain Time day it is now, as "2026-12-26". */
-  today: string;
+  currentDay: string;
   /**
    * The day the page opens at: today, or the next one with Games, or the last one once they're all
    * past. Null before the schedule is known.
@@ -60,9 +60,9 @@ export function getPoolSchedule(
   const byDay = Map.groupBy(scheduleGames, (game) => tournamentDay(game.start));
   const days = [...byDay].map(([day, dayGames]) => ({ day, games: dayGames }));
 
-  const today = tournamentDay(now());
+  const currentDay = tournamentDay(now());
   // Days are written year first, so they compare as text.
-  const openingDay = (days.find(({ day }) => day >= today) ?? days.at(-1))?.day ?? null;
+  const openingDay = (days.find(({ day }) => day >= currentDay) ?? days.at(-1))?.day ?? null;
 
-  return { pool, days, today, openingDay, updatedAt: getLastFetch({ db }), liveGames: getLiveGames({ db }) };
+  return { pool, days, currentDay, openingDay, updatedAt: getLastFetch({ db }), liveGames: getLiveGames({ db }) };
 }

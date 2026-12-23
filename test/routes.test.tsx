@@ -133,6 +133,18 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
   ]);
 });
 
+test("/pool/{p}/game/{n} links to the other Games in play, and not to its own", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const gameLinks = (number: number) => {
+    const html = renderToString(<GamePage page={getPoolGame(edge, "a", number)!} />);
+    return links(/<div class="bar">.*?<main>/s.exec(html)![0]).filter((href) => href.includes("/game/"));
+  };
+
+  expect(gameLinks(15)).toEqual(["/pool/a/game/10"]);
+  expect(gameLinks(10)).toEqual([]);
+});
+
 test("/pool/{p}/game/{n} says so when the Pool has no Players in the Game", async () => {
   const edge = createHarness();
   // No sheet is synced, so nobody has a Pick.
