@@ -285,6 +285,18 @@ test("an override settles a Pick whose squad isn't published, without being repo
   });
 });
 
+test("a Pick whose Team isn't a tournament Country is unmatched, not awaiting a squad that never comes", async () => {
+  const edge = createHarness();
+  serveRows(edge, "a", [
+    ["Michal Čapoš", { handle: "duck", draftPick: "101", drafted: "Yes", country: "Slovkia" }],
+  ]);
+  await syncSheets(edge);
+
+  expect(listed(edge)).toEqual([expect.objectContaining({ name: "Michal Čapoš", country: "Slovkia" })]);
+  const scored = getPoolLeaderboard(edge, "a").rows.flatMap((row) => row.roster);
+  expect(scored.find((pick) => pick.draftPick === 101)).toMatchObject({ unmatched: true });
+});
+
 test("an unmatched typo lists fuzzy same-Country suggestions, as override entries", async () => {
   const edge = createHarness();
   serveRows(edge, "a", [

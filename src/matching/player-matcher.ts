@@ -1,3 +1,4 @@
+import { isCountryName } from "../games/country.ts";
 import type { IihfPlayer } from "../iihf/score-source.ts";
 import type { Position } from "../pools/pool.ts";
 import type { PickMatch } from "../scoring/scoring.ts";
@@ -50,7 +51,9 @@ export function createPickMatcher(
     const fits = byName.get(sheetKey) ?? [];
     // Two who fit can't be told apart by name, so neither is guessed.
     if (fits.length === 1) return { kind: "player", playerId: fits[0]!.id };
-    return { kind: published.has(country) ? "unmatched" : "awaiting" };
+    // A Team that isn't one of the tournament's Countries has no squad to wait for.
+    const awaiting = isCountryName(country) && !published.has(country);
+    return { kind: awaiting ? "awaiting" : "unmatched" };
   };
 }
 
