@@ -58,9 +58,9 @@ test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and a
     name: "Finland Goaltending",
     wins: 1,
     shutouts: 1,
-    points: 2,
+    total: 2,
   });
-  expect(barrill.roster.find((pick) => pick.pos === "F")).toMatchObject({ wins: null, shutouts: null, points: null });
+  expect(barrill.roster.find((pick) => pick.pos === "F")).toMatchObject({ wins: null, shutouts: null, total: null });
 });
 
 test("Today counts only the Games on the current Mountain Time day", async () => {
@@ -147,6 +147,34 @@ test("a completed Game whose Countries are still placeholders keeps its skaters'
   expect(goaltending(edge, "Sweden")).toEqual({ wins: 1, shutouts: 0, total: 1 });
 });
 
+test("each Game is stored with its Stage, Countries or placeholders, score, extra time and period", async () => {
+  const edge = createHarness();
+  const stored = (number: number) => getScoringFacts(edge).games.find((game) => game.number === number);
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+  for (const number of [6, 10, 26]) await syncGame(edge, number);
+
+  expect(stored(29)).toMatchObject({
+    stage: "Gold medal game",
+    status: "scheduled",
+    start: new Date("2027-01-06T01:30:00Z"),
+    home: "WSF",
+    guest: "WSF",
+    period: null,
+  });
+  expect(stored(6)).toMatchObject({
+    stage: "Group B",
+    home: "Latvia",
+    guest: "Canada",
+    homeScore: 1,
+    guestScore: 2,
+    extraTime: "OT",
+    period: "OT",
+  });
+  expect(stored(10)).toMatchObject({ status: "completed", homeScore: 8, guestScore: 0, extraTime: null, period: "3" });
+  expect(stored(26)).toMatchObject({ homeScore: 4, guestScore: 3, extraTime: "SO", period: "GWS" });
+});
+
 test("a completed Game fetched again with corrected stats replaces its old stat lines", async () => {
   const edge = await poolA();
   await syncGame(edge, 10);
@@ -203,6 +231,26 @@ test("the leaderboard says when IIHF was last fetched successfully", async () =>
   edge.setNow("2026-12-22T18:05:00Z");
   await syncGame(edge, 10);
   expect(getPoolLeaderboard(edge, "a").updatedAt).toEqual(new Date("2026-12-22T18:05:00Z"));
+});
+
+test("a Game's result and its stat lines can change separately, the other answering 304", async () => {
+  const edge = await poolA();
+  const urls = gameUrls(10);
+  const { game, events } = recordedGame("regulation");
+  edge.serve(urls.game, JSON.stringify(game), { headers: { etag: '"1"' } });
+  edge.serve(urls.events, JSON.stringify(events), { headers: { etag: '"1"' } });
+  await syncGame(edge, 10);
+
+  game.state.guestScore = 1;
+  edge.serve(urls.game, JSON.stringify(game), { headers: { etag: '"2"' } });
+  await syncGame(edge, 10);
+  expect(goaltending(edge, "Finland")).toEqual({ wins: 1, shutouts: 0, total: 1 });
+  expect(skater(edge, "3135998")).toEqual({ goals: 2, assists: 0 });
+
+  edge.serve(urls.events, JSON.stringify({ ...events, events: [] }), { headers: { etag: '"2"' } });
+  await syncGame(edge, 10);
+  expect(goaltending(edge, "Finland")).toEqual({ wins: 1, shutouts: 0, total: 1 });
+  expect(skater(edge, "3135998")).toEqual({ goals: 0, assists: 0 });
 });
 
 test("a failed fetch of either half of a Game changes nothing", async () => {

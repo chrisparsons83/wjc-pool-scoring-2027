@@ -35,7 +35,7 @@ export interface Answer<T> {
 }
 
 /** A Game as its own payload has it, which says more than the schedule does. */
-export interface LiveGame extends GameDetails {
+export interface GameWithPeriod extends GameDetails {
   /** The latest period played: "1", "2", "3", "OT" or "GWS" (the shootout). Null before the start. */
   period: string | null;
 }
@@ -55,7 +55,7 @@ export function readSchedule(source: ScoreSource): Promise<Answer<GameDetails[]>
   );
 }
 
-export function readGame(source: ScoreSource, number: number): Promise<Answer<LiveGame>> {
+export function readGame(source: ScoreSource, number: number): Promise<Answer<GameWithPeriod>> {
   return read(source, gameUrls(number).game, (payload: GamePayload) => ({
     ...toGameDetails(payload, payload.state),
     period: payload.periodScores.at(-1)?.period ?? null,

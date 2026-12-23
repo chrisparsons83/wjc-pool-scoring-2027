@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
+import { getLastFetch } from "../iihf/last-fetch.ts";
 import { type PickMatch, rankRosters, type Tally } from "../scoring/scoring.ts";
-import { getLastFetch, getScoringFacts } from "../scoring/stored-facts.ts";
+import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { POSITIONS, type Pool, type Position } from "./pool.ts";
 
 export interface RosterPick {
@@ -15,7 +16,7 @@ export interface RosterPick {
   wins: number | null;
   shutouts: number | null;
   /** Null for a skater, who isn't matched to an IIHF Player yet. */
-  points: number | null;
+  total: number | null;
 }
 
 export interface LeaderboardRow {
@@ -74,8 +75,8 @@ function toMatch({ pos, country }: StoredPick): PickMatch {
 }
 
 function toRosterPick({ draftPick, player, pos, country }: StoredPick, { wins, shutouts, total }: Tally): RosterPick {
-  if (pos !== "G") return { draftPick, name: player, pos, country, wins: null, shutouts: null, points: null };
-  return { draftPick, name: `${country} Goaltending`, pos, country, wins, shutouts, points: total };
+  if (pos !== "G") return { draftPick, name: player, pos, country, wins: null, shutouts: null, total: null };
+  return { draftPick, name: `${country} Goaltending`, pos, country, wins, shutouts, total };
 }
 
 function byPosThenDraftPick(a: StoredPick, b: StoredPick): number {

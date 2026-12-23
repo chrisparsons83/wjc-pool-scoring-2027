@@ -94,7 +94,7 @@ function Roster({ picks }: { picks: RosterPick[] }) {
             <td>{pick.country}</td>
             <td className="number">{pick.wins ?? "–"}</td>
             <td className="number">{pick.shutouts ?? "–"}</td>
-            <td className="number">{pick.points ?? "–"}</td>
+            <td className="number">{pick.total ?? "–"}</td>
           </tr>
         ))}
       </tbody>
