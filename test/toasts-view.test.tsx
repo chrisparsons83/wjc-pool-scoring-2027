@@ -1,3 +1,4 @@
+import { isValidElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { ToastBatch } from "../src/changes/scoring-toasts.ts";
@@ -5,6 +6,28 @@ import { Toasts } from "../src/changes/toasts.tsx";
 import { readable } from "./harness.ts";
 
 const render = (toasts: ToastBatch) => renderToString(<Toasts batch={{ id: 1, toasts }} onDone={() => {}} />);
+
+/**
+ * The keys of each list of siblings `Toasts` renders. React loses track of two that share one as batches
+ * come and go, which a server render doesn't show.
+ */
+function siblingKeys(toasts: ToastBatch): string[][] {
+  let tree: ReactNode;
+  // Called rather than rendered, to keep hold of what it returns.
+  function Probe() {
+    return (tree = Toasts({ batch: { id: 1, toasts }, onDone: () => {} }));
+  }
+  renderToString(<Probe />);
+
+  const keyLists = (node: ReactNode): string[][] => {
+    if (Array.isArray(node)) {
+      const keys = node.flatMap((child) => (isValidElement(child) && child.key !== null ? [child.key] : []));
+      return [...(keys.length > 0 ? [keys] : []), ...node.flatMap(keyLists)];
+    }
+    return isValidElement<{ children?: ReactNode }>(node) ? keyLists(node.props.children) : [];
+  };
+  return keyLists(tree);
+}
 
 test("the list takes its label from what it announces", () => {
   const shown = [{ name: "Landon DuPont", text: "picked by duck, 1.02" }];
@@ -23,4 +46,8 @@ test("two toasts with the same name both show and are both announced", () => {
   // Once to be announced, and once in the list.
   expect(html.match(/duck, 1\.02/g)).toHaveLength(2);
   expect(html.match(/sprx, 1\.06/g)).toHaveLength(2);
+
+  // Both the announcement and the list tell the two apart.
+  const lists = siblingKeys({ label: "Picks made", shown, more: 0 });
+  expect(lists.map((keys) => new Set(keys).size)).toEqual([2, 2]);
 });
