@@ -1,4 +1,5 @@
 import { Fragment, useId, useState } from "react";
+import { isLeader } from "./leader.ts";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
 import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
@@ -36,7 +37,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
   const showLeft = showsLeft(rows);
   return (
     <>
-      <RankedTable rows={rows} showPool={showPool} figures={figuresShown(showPool, showLeft)} showAlsoIn />
+      <RankedTable rows={rows} showPool={showPool} figures={figuresShown(showPool, showLeft)} highlightLeaders showAlsoIn />
       <p className="legend">
         G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
       </p>
@@ -57,11 +58,19 @@ interface TableProps {
   rows: LeaderboardRow[];
   figures: Figure[];
   showPool?: boolean;
+  /** Left out for a Roster shown away from the rest of its standings. */
+  highlightLeaders?: boolean;
   /** Has each drill-in point to the Manager's page, if they're in another Pool too. */
   showAlsoIn?: boolean;
 }
 
-function RankedTable({ rows, figures, showPool = false, showAlsoIn = false }: TableProps) {
+function RankedTable({
+  rows,
+  figures,
+  showPool = false,
+  highlightLeaders = false,
+  showAlsoIn = false,
+}: TableProps) {
   return (
     <div className="scroller">
       <table className="leaderboard">
@@ -91,6 +100,7 @@ function RankedTable({ rows, figures, showPool = false, showAlsoIn = false }: Ta
               row={row}
               showPool={showPool}
               figures={figures}
+              highlighted={highlightLeaders && isLeader(row)}
               showAlsoIn={showAlsoIn}
             />
           ))}
@@ -100,9 +110,15 @@ function RankedTable({ rows, figures, showPool = false, showAlsoIn = false }: Ta
   );
 }
 
-type RowProps = { row: LeaderboardRow; showPool: boolean; figures: Figure[]; showAlsoIn: boolean };
+interface RowProps {
+  row: LeaderboardRow;
+  showPool: boolean;
+  figures: Figure[];
+  highlighted: boolean;
+  showAlsoIn: boolean;
+}
 
-function ManagerRow({ row, showPool, figures, showAlsoIn }: RowProps) {
+function ManagerRow({ row, showPool, figures, highlighted, showAlsoIn }: RowProps) {
   const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
@@ -110,7 +126,7 @@ function ManagerRow({ row, showPool, figures, showAlsoIn }: RowProps) {
   return (
     <Fragment>
       {/* The whole row takes a tap; the button inside it is what a keyboard or screen reader uses. */}
-      <tr className="manager" onClick={() => setExpanded(!expanded)}>
+      <tr className={highlighted ? "manager leader" : "manager"} onClick={() => setExpanded(!expanded)}>
         <td className="rank">{row.rank}</td>
         <td className="name">
           <button type="button" aria-expanded={expanded} aria-controls={rosterId}>

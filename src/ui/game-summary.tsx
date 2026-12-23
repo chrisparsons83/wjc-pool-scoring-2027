@@ -1,17 +1,20 @@
 import type { ShownGame } from "../games/game.ts";
-import { LiveChip, periodName } from "./live-chips.tsx";
+import { SideName } from "./country.tsx";
+import { LiveTag, periodName } from "./live-games.tsx";
 import { LocalTime } from "./local-time.tsx";
 
 /** The two sides, with the score between them once the Game has started. */
 export function Matchup({ game: { status, home, guest, homeScore, guestScore } }: { game: ShownGame }) {
   return (
     <>
-      {home} {status === "scheduled" ? "vs" : `${homeScore}–${guestScore}`} {guest}
+      <SideName side={home} />{" "}
+      <span className="score">{status === "scheduled" ? "vs" : `${homeScore}–${guestScore}`}</span>{" "}
+      <SideName side={guest} />
     </>
   );
 }
 
-/** The start time, a LIVE chip with the period, or how the Game finished. */
+/** The start time, a Live tag with the period, or how the Game finished. */
 export function GameState({ game, listedUnder }: { game: ShownGame; listedUnder?: string }) {
   const { status, start, period, extraTime } = game;
   switch (status) {
@@ -20,7 +23,7 @@ export function GameState({ game, listedUnder }: { game: ShownGame; listedUnder?
     case "inPlay":
       return (
         <>
-          <LiveChip /> {period && periodName(period)}
+          <LiveTag /> {period && periodName(period)}
         </>
       );
     case "completed":

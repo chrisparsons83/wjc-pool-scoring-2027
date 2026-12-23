@@ -18,9 +18,16 @@ export function isCountryCode(code: string): code is CountryCode {
   return Object.hasOwn(COUNTRIES, code);
 }
 
-const names = new Set<string>(Object.values(COUNTRIES));
+const codes = new Map<string, CountryCode>(
+  Object.entries(COUNTRIES).map(([code, name]) => [name, code as CountryCode]),
+);
+
+/** The IIHF code of a Country, given its name. Null for IIHF's placeholder text. */
+export function countryCode(name: string): CountryCode | null {
+  return codes.get(name) ?? null;
+}
 
 /** Whether one side of a Game is a Country yet, and not IIHF's placeholder text. */
 export function isCountryName(side: string): boolean {
-  return names.has(side);
+  return codes.has(side);
 }

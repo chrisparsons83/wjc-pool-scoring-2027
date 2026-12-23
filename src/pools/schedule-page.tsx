@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { Stage } from "../games/game.ts";
 import { GameState, Matchup } from "../ui/game-summary.tsx";
+import { LiveGames } from "../ui/live-games.tsx";
 import { PoolHeader } from "./pool-header.tsx";
 import type { PoolSchedule, ScheduleDay, ScheduleGame } from "./pool-schedule.ts";
 import { gamePath, type Pool } from "./pool.ts";
@@ -21,7 +22,7 @@ const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long
 const dayId = (day: string) => `day-${day}`;
 
 export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
-  const { pool, days, openingDay, updatedAt } = schedule;
+  const { pool, days, currentDay, openingDay, updatedAt, liveGames } = schedule;
 
   // Once, so a refresh never moves a page someone is reading.
   useEffect(() => {
@@ -33,17 +34,24 @@ export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
   }, []);
 
   return (
-    <main>
-      <PoolHeader pool={pool} view="schedule" updatedAt={updatedAt} />
-      {days.length === 0 ? <p>No schedule yet.</p> : days.map((day) => <Day key={day.day} pool={pool} day={day} />)}
-    </main>
+    <>
+      <PoolHeader pool={pool} view="schedule" updatedAt={updatedAt}>
+        <LiveGames pool={pool} games={liveGames} />
+      </PoolHeader>
+      <main>
+        {days.length === 0 && <p>No schedule yet.</p>}
+        {days.map((day) => (
+          <Day key={day.day} pool={pool} day={day} isToday={day.day === currentDay} />
+        ))}
+      </main>
+    </>
   );
 }
 
-function Day({ pool, day: { day, games } }: { pool: Pool; day: ScheduleDay }) {
+function Day({ pool, day: { day, games }, isToday }: { pool: Pool; day: ScheduleDay; isToday: boolean }) {
   return (
     <section id={dayId(day)}>
-      <h2>{dayName.format(new Date(day))}</h2>
+      <h2 aria-current={isToday ? "date" : undefined}>{dayName.format(new Date(day))}</h2>
       <ul className="schedule">
         {games.map((game) => (
           <GameRow key={game.number} pool={pool} day={day} game={game} />

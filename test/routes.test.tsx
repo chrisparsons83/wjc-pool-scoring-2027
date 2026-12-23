@@ -47,7 +47,7 @@ test("/pool/{p} renders a Game in play, with times that don't depend on the view
 
   const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />);
 
-  expect(html).toContain("● LIVE");
+  expect(html).toContain(">Live</span>");
   expect(html).toContain("2nd period");
   expect(html).toContain("10:45 PM UTC");
 });
@@ -73,12 +73,28 @@ test("/pool/{p}/schedule renders each Game's state, with its row linking to the 
 
   const html = renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />);
   const rows = readable(html).split("\n");
-  const row = (matchup: string) => rows.find((text) => text.includes(matchup))!;
+  const row = (matchup: string) => rows.find((text) => text.includes(matchup) && !text.includes("World Juniors"))!;
 
-  expect(row("Finland 5–0 Latvia")).toMatch(/Group B .*● LIVE 2nd period .*8 picks · \+0 pts/);
+  expect(row("Finland 5–0 Latvia")).toMatch(/Group B .*Live 2nd period .*8 picks · \+0 pts/);
   expect(row("Sweden 4–3 Finland")).toMatch(/SF .*Final \(SO\) .*17 picks · \+1 pt\b/);
   expect(row("Latvia 1–2 Canada")).toContain("Final (OT)");
   expect(links(html)).toContain("/pool/a/game/10");
+});
+
+test("/pool/{p}/schedule marks today's date, on a day with Games", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+  const marked = () => {
+    const html = renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />);
+    return [...html.matchAll(/aria-current="date"[^>]*>([^<]+)/g)].map((match) => match[1]);
+  };
+
+  // Before the tournament the page opens at the first day, which isn't today.
+  expect(marked()).toEqual([]);
+  // 05:30 UTC on Dec 29 is still Dec 28 in Alberta.
+  edge.setNow("2026-12-29T05:30:00Z");
+  expect(marked()).toEqual(["Monday, December 28"]);
 });
 
 test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", async () => {
@@ -104,7 +120,7 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
 
   expect(text).toContain("Group B");
   expect(text).toContain("Finland 5–0 Latvia");
-  expect(text).toContain("● LIVE 2nd period");
+  expect(text).toContain("Live 2nd period");
   expect(text).toContain("Finland Goaltending barrill · Pool A");
   // Managers with nothing in the Game aren't listed.
   expect(text).not.toContain("tgmills");
@@ -115,6 +131,18 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
     "/pool/a",
     "/pool/a/schedule",
   ]);
+});
+
+test("/pool/{p}/game/{n} links to the other Games in play, and not to its own", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const gameLinks = (number: number) => {
+    const html = renderToString(<GamePage page={getPoolGame(edge, "a", number)!} />);
+    return links(/<div class="bar">.*?<main>/s.exec(html)![0]).filter((href) => href.includes("/game/"));
+  };
+
+  expect(gameLinks(15)).toEqual(["/pool/a/game/10"]);
+  expect(gameLinks(10)).toEqual([]);
 });
 
 test("/pool/{p}/game/{n} says so when the Pool has no Players in the Game", async () => {
@@ -139,7 +167,7 @@ test("/pool/{p}/game/{n} renders an undecided Game", async () => {
   expect(text).toContain("Matchup not yet decided");
 });
 
-test("the leaderboard's LIVE chips link to the Pool's page for the Game", async () => {
+test("the leaderboard's Live lines link to the Pool's page for the Game", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
@@ -180,7 +208,7 @@ test("/all renders each Pool's table under its format, linking to the Pools and 
     "/pool/d",
     "/pool/e",
   ]);
-  expect(readable(html)).toContain("● LIVE Finland 5–0 Latvia · 2nd period");
+  expect(readable(html)).toContain("Live FIN Finland 5–0 LAT Latvia 2nd period");
   expect(html).toContain("christhrowsrocks");
   // Rows don't expand here.
   expect(html).not.toContain("<button");

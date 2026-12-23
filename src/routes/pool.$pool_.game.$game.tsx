@@ -5,6 +5,7 @@ import { getPoolGame } from "../pools/pool-game.ts";
 import { isPool } from "../pools/pool.ts";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadGame = createServerFn({ method: "GET" })
@@ -21,7 +22,7 @@ const load = (pool: string, game: string) => loadGame({ data: { pool, game }, fe
 
 export const Route = createFileRoute("/pool/$pool_/game/$game")({
   loader: ({ params }) => load(params.pool, params.game),
-  head: ({ params }) => ({ meta: [{ title: `Game ${params.game} · Pool ${params.pool.toUpperCase()} · WJC 2027` }] }),
+  head: ({ params }) => ({ meta: pageMeta(`Game ${params.game} · Pool ${params.pool.toUpperCase()}`) }),
   component: GameRoute,
 });
 

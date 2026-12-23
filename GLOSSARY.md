@@ -77,6 +77,10 @@ The part of a total from games on the current tournament day, which is a day in 
 **Standings**:
 Rosters ranked by total, equal totals sharing a rank. Each pool has its own.
 
+**Leader**:
+A roster ranked first, or tied for first, in standings or a combined ranking, once it has a total above 0.
+_Avoid_: Winner
+
 **Combined ranking**:
 The standings of every roster in one pool format, ranked together.
 

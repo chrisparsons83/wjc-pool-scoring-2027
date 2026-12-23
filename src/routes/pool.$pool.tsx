@@ -5,6 +5,7 @@ import { getPoolLeaderboard } from "../pools/pool-leaderboard.ts";
 import { PoolPage } from "../pools/pool-page.tsx";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadLeaderboard = createServerFn({ method: "GET" })
@@ -19,7 +20,7 @@ const load = (pool: string) => loadLeaderboard({ data: pool, fetch: fetchPastBro
 
 export const Route = createFileRoute("/pool/$pool")({
   loader: ({ params }) => load(params.pool),
-  head: ({ params }) => ({ meta: [{ title: `Pool ${params.pool.toUpperCase()} · WJC 2027` }] }),
+  head: ({ params }) => ({ meta: pageMeta(`Pool ${params.pool.toUpperCase()}`) }),
   component: PoolRoute,
 });
 

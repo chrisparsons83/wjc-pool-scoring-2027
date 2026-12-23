@@ -4,6 +4,7 @@ import { getOverview } from "../pools/all-pools.ts";
 import { OverviewPage } from "../pools/overview-page.tsx";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadOverview = createServerFn({ method: "GET" })
@@ -14,7 +15,7 @@ const load = () => loadOverview({ fetch: fetchPastBrowserCache });
 
 export const Route = createFileRoute("/all")({
   loader: () => load(),
-  head: () => ({ meta: [{ title: "All Pools · WJC 2027" }] }),
+  head: () => ({ meta: pageMeta("All Pools") }),
   component: OverviewRoute,
 });
 

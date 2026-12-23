@@ -4,6 +4,7 @@ import { getManagerPage } from "../managers/manager-page.ts";
 import { ManagerPageView } from "../managers/manager-page-view.tsx";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadManager = createServerFn({ method: "GET" })
@@ -20,7 +21,7 @@ const load = (slug: string) => loadManager({ data: slug, fetch: fetchPastBrowser
 export const Route = createFileRoute("/manager/$slug")({
   loader: ({ params }) => load(params.slug),
   // An unknown slug gets a 404, which keeps the site's own title.
-  head: ({ loaderData }) => ({ meta: loaderData ? [{ title: `${loaderData.name} · WJC 2027` }] : [] }),
+  head: ({ loaderData }) => ({ meta: loaderData ? pageMeta(loaderData.name) : [] }),
   component: ManagerRoute,
 });
 

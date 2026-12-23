@@ -66,7 +66,8 @@ Once, before the first deploy.
   deploy then fails on the host key, the server offered another type: use `ssh_host_ecdsa_key.pub`.
 
   The app itself has no secrets. The hostname defaults to `wjc.fantasyoth.com`; an `APP_HOST`
-  Actions variable overrides it.
+  Actions variable overrides it. If you set one, change `SITE_ORIGIN` in `src/routes/__root.tsx` too:
+  the link previews' image has its full address in it.
 
 - [x] **5. Let Cloudflare cache the pages.** It doesn't cache HTML by default, so without this every
   view reaches the box. Under Caching → Cache Rules, create a rule:

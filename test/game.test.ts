@@ -118,13 +118,13 @@ test("there's no page for a Game number that isn't on the schedule", async () =>
   expect(getPoolGame(edge, "a", 99)).toBeNull();
 });
 
-test("the page is live only while its own Game is in play", async () => {
+test("the page carries every Game in play, whichever Game it's for", async () => {
   const edge = await game10InPlay();
 
   const live = getPoolGame(edge, "a", 10)!;
   expect(live.game).toMatchObject({ status: "inPlay", homeScore: 5, guestScore: 0, period: "2" });
   expect(live.updatedAt).toEqual(new Date("2025-12-28T22:45:00Z"));
   expect(live.liveGames.map(({ number }) => number)).toEqual([10]);
-  // Game 15 is over, so another Game being in play changes nothing on its page.
-  expect(getPoolGame(edge, "a", 15)!.liveGames).toEqual([]);
+  // Game 15 is over.
+  expect(getPoolGame(edge, "a", 15)!.liveGames.map(({ number }) => number)).toEqual([10]);
 });
