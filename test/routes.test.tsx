@@ -15,6 +15,7 @@ import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
 import { SchedulePage } from "../src/pools/schedule-page.tsx";
 import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
+import { pageMeta } from "../src/ui/page-meta.ts";
 import type { Edge } from "../src/edge.ts";
 import { createHarness, readable, serveResults, syncWithGame10InPlay } from "./harness.ts";
 
@@ -117,8 +118,8 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
   // The Stage follows the matchup, so it isn't a label over the heading.
   expect(text.indexOf("Group B")).toBeGreaterThan(text.indexOf("Finland 5–0 Latvia"));
   expect(text).toContain("Finland Goaltending barrill, Pool A");
-  // Managers with nothing in the Game aren't listed.
-  expect(text).not.toContain("tgmills");
+  // Managers with nothing in the Game aren't listed. The header names tgmills, so only look below it.
+  expect(readable(/<main>.*<\/main>/s.exec(html)![0])).not.toContain("tgmills");
   // The switcher keeps the Game, and the tabs lead back to the schedule.
   expect(links(html)).toEqual([
     ...["a", "b", "c", "d", "e"].map((pool) => `/pool/${pool}/game/10`),
@@ -317,4 +318,27 @@ test("/manager/{slug} renders a section per Roster, each expanding to its Picks"
   const later = renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />);
   expect(headings(later)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
   expect(later).toContain(">Out</span>");
+});
+
+test("every page with a header names the site for tgmills, as text and not a link", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const pages = [
+    ...standingsPages(edge),
+    renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />),
+    renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
+    renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />),
+  ];
+
+  for (const html of pages) {
+    expect(html).toMatch(/<p [^>]*>tgmills&#x27;s World Juniors 2027 Pools</);
+  }
+});
+
+test("a page's title ends with the site's short name, in the tab and in a link preview", () => {
+  expect(pageMeta("Pool A")).toEqual([
+    { title: "Pool A | tgmills's WJC Pools" },
+    { property: "og:title", content: "Pool A | tgmills's WJC Pools" },
+  ]);
 });

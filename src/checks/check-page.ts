@@ -16,11 +16,11 @@ export interface UnmatchedView extends PickDetails {
   draftPick: number;
   /** The id the override file gives the Pick, when it isn't on the roster. Null for an unmatched Pick. */
   offRosterPlayerId: string | null;
-  /** Close, same-Country Players. The organiser confirms one into the override file; none is applied. */
+  /** Close, same-Country Players. The maintainer confirms one into the override file; none is applied. */
   suggestions: PlayerSuggestion[];
 }
 
-/** What the organiser's unlisted check page shows. */
+/** What the maintainer's unlisted check page shows. */
 export interface CheckPage {
   unmatched: UnmatchedView[];
   conflicts: PickConflict[];

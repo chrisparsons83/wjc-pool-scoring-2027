@@ -164,7 +164,7 @@ main {
 }
 
 /* Text that reaches the artwork covers it rather than being printed over it. */
-.page-header :is(h1, .edition) {
+.page-header :is(h1, .subtitle) {
   padding-right: 0.5rem;
   background: var(--ground);
 }
@@ -190,7 +190,7 @@ main {
   line-height: 1;
 }
 
-.edition {
+.subtitle {
   margin: 0;
   padding-top: 0.5rem;
   font-size: 0.875rem;
@@ -742,7 +742,7 @@ section[id^="day-"] h2[aria-current="date"] {
   }
 }
 
-/* The organiser's own page, in the site's font and colours. */
+/* The maintainer's own page, in the site's font and colours. */
 
 .check td {
   vertical-align: top;
@@ -768,7 +768,7 @@ code {
     font-size: 0.9375rem;
   }
 
-  /* Starts where the lines under the page's name end, and runs off the right edge if it has to. */
+  /* Runs off the right edge if it has to. The line with the site's name reaches it, and covers it. */
   .artwork {
     right: auto;
     left: 8.75rem;

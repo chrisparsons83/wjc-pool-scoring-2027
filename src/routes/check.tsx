@@ -7,7 +7,7 @@ import playerOverrides from "../matching/player-overrides.json";
 import { uncachedFailures } from "../uncached-failures.ts";
 import { pageMeta } from "../ui/page-meta.ts";
 
-/** Unlisted: no page links here. It's for the organiser, and is kept out of search engines. */
+/** Unlisted: no page links here. It's for the maintainer, and is kept out of search engines. */
 const loadCheckPage = createServerFn({ method: "GET" })
   .middleware([uncachedFailures])
   .handler(() => getCheckPage({ db: siteDatabase(), playerOverrides }));

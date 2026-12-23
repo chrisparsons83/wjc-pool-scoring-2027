@@ -1,6 +1,6 @@
 # Product
 
-This site shows how five fantasy pools on the 2027 World Junior Championship stand. Terms are as [GLOSSARY.md](GLOSSARY.md) defines them, and the look is described in [DESIGN.md](DESIGN.md).
+This site shows how five fantasy pools on the 2027 World Junior Championship stand. It is named for tgmills, who organises the pools: "tgmills's World Juniors 2027 Pools", or "tgmills's WJC Pools" where space is tight. Terms are as [GLOSSARY.md](GLOSSARY.md) defines them, and the look is described in [DESIGN.md](DESIGN.md).
 
 ## Platform
 
@@ -22,7 +22,7 @@ It is read-only and has no accounts.
 - The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. A tournament day is a day in Mountain Time. Times are shown in the viewer's own timezone.
 - The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
 - People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.
-- There are standings, schedule and game pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each manager, and an unlisted `/check` page for the organiser.
+- There are standings, schedule and game pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each manager, and an unlisted `/check` page for the maintainer.
 - Handles appear as the sheets spell them. Player names have accents, so the font has to cover Latin Extended.
 - IIHF and tournament logos aren't used.
 
