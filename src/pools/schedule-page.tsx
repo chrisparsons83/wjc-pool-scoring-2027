@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { Stage } from "../games/game.ts";
 import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
+import { plural } from "../ui/plural.ts";
 import { PoolHeader } from "./pool-header.tsx";
 import type { PoolSchedule, ScheduleDay, ScheduleGame } from "./pool-schedule.ts";
 import { gamePath, type Pool } from "./pool.ts";
@@ -78,8 +79,8 @@ function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleG
         {/* Nothing to count until both sides are known. */}
         {pickCount !== null && (
           <span className="figures">
-            {pickCount} {pickCount === 1 ? "pick" : "picks"}
-            {points !== null && `, +${points} ${points === 1 ? "pt" : "pts"}`}
+            {pickCount} {plural(pickCount, "pick")}
+            {points !== null && `, +${points} ${plural(points, "pt")}`}
           </span>
         )}
       </a>

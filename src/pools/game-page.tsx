@@ -3,7 +3,7 @@ import { LiveGames } from "../ui/live-games.tsx";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { GamePick, PoolGame } from "./pool-game.ts";
 import { PoolHeader } from "./pool-header.tsx";
-import { gamePath, type Pool } from "./pool.ts";
+import { gamePath, poolName, type Pool } from "./pool.ts";
 
 export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: { page: PoolGame }) {
   return (
@@ -31,8 +31,8 @@ export function GamePage({ page: { pool, game, picks, updatedAt, liveGames } }: 
 }
 
 function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
-  const poolName = `Pool ${pool.toUpperCase()}`;
-  if (picks.length === 0) return <p>No players from {poolName} in this game.</p>;
+  const inPool = poolName(pool);
+  if (picks.length === 0) return <p>No players from {inPool} in this game.</p>;
   return (
     <div className="scroller">
       <table className="picks">
@@ -41,7 +41,7 @@ function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
         </thead>
         <tbody>
           {picks.map((pick) => (
-            <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle}, ${poolName}`} />
+            <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle}, ${inPool}`} />
           ))}
         </tbody>
       </table>

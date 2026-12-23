@@ -1,4 +1,5 @@
 import { Fragment, useId, useRef, useState } from "react";
+import { plural } from "../ui/plural.ts";
 import { isLeader } from "./leader.ts";
 import { PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
@@ -75,8 +76,8 @@ function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; s
         <h2 id={headingId}>{handle}</h2>
         <p>
           {showPool && `${poolName(pool)}, `}
-          <strong>{total}</strong> {total === 1 ? "point" : "points"}
-          {left !== null && `, ${left} of ${roster.length} ${roster.length === 1 ? "pick" : "picks"} left`}
+          <strong>{total}</strong> {plural(total, "point")}
+          {left !== null && `, ${left} of ${roster.length} ${plural(roster.length, "pick")} left`}
         </p>
       </header>
       <Roster picks={roster} />
