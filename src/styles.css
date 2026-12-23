@@ -282,12 +282,10 @@ main {
   padding-block: 0.6rem;
 }
 
+/* Underlined at rest: touch screens have no hover to show that the line is a link. */
 .live-games a {
-  text-decoration: none;
-}
-
-.live-games a:hover {
   text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .live-tag {
@@ -850,8 +848,10 @@ section[id^="day-"] h2[aria-current="date"] {
   text-decoration: none;
 }
 
-.schedule a:hover .matchup {
+/* Underlined at rest, as the matchup is what a touch screen user taps. */
+.schedule a .matchup {
   text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .matchup {
