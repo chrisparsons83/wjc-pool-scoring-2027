@@ -223,7 +223,7 @@ function headings(html: string): string[] {
   return [...head.matchAll(/<th [^>]*>([^<]*)</g)].map((match) => match[1]!);
 }
 
-test("standings pages add the Left column and Out tags once a Country is Eliminated", async () => {
+test("standings pages add the Left column and mark Eliminated Picks once a Country is Eliminated", async () => {
   const edge = createHarness();
   await syncSheets(edge);
   edge.serveSchedule("781-schedule");
@@ -232,7 +232,7 @@ test("standings pages add the Left column and Out tags once a Country is Elimina
   const before = standingsPages(edge);
   for (const html of before) expect(readable(html)).not.toMatch(/\bLeft\b|\bOut\b/);
 
-  // The Relegation game, finished, is the first Game anyone goes out in.
+  // The Relegation game, finished, is the first Game to leave a Country Eliminated.
   const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
   for (const game of schedule.games) {
     if (game.number <= 21) Object.assign(game, { status: "completed", homeScore: 3, guestScore: 2 });

@@ -71,9 +71,9 @@ test("once a Country is Eliminated, every standings row has a Left count and its
 
   expect(rows.every(({ left }) => typeof left === "number")).toBe(true);
   for (const { roster, left } of drillIns) {
-    const out = roster.filter(({ country }) => country === "Germany" || country === "Latvia");
-    expect(roster.filter((pick) => pick.eliminated)).toEqual(out);
-    expect(left).toBe(roster.length - out.length);
+    const relegation = roster.filter(({ country }) => country === "Germany" || country === "Latvia");
+    expect(roster.filter((pick) => pick.eliminated)).toEqual(relegation);
+    expect(left).toBe(roster.length - relegation.length);
   }
   // Counted by hand from Pool A's sheet: barrill drafted one Player from Germany or Latvia, and sprx none.
   const poolA = getPoolLeaderboard(edge, "a").rows;

@@ -73,8 +73,8 @@ function after(played: number, { namedLate = false } = {}): GameDetails[] {
 
 const eliminated = (games: GameDetails[]) => [...eliminatedCountries(games)].sort();
 
-/** Who has gone out once Games 1 to the given number are completed. */
-const OUT_AFTER: [played: number, out: string[]][] = [
+/** Which Countries are Eliminated once Games 1 to the given number are completed. */
+const ELIMINATED_AFTER: [played: number, countries: string[]][] = [
   [0, []],
   [1, []],
   [19, []],
@@ -91,14 +91,14 @@ const OUT_AFTER: [played: number, out: string[]][] = [
   [29, [...COUNTRIES].sort()],
 ];
 
-test.each(OUT_AFTER)("after Game %i, the Countries with no more Games are Eliminated", (played, out) => {
-  expect(eliminated(after(played))).toEqual(out);
+test.each(ELIMINATED_AFTER)("after Game %i, the Countries with no more Games are Eliminated", (played, countries) => {
+  expect(eliminated(after(played))).toEqual(countries);
 });
 
-test.each(OUT_AFTER)(
+test.each(ELIMINATED_AFTER)(
   "after Game %i, the same are Eliminated when IIHF names a Game's sides only once it's played",
-  (played, out) => {
-    expect(eliminated(after(played, { namedLate: true }))).toEqual(out);
+  (played, countries) => {
+    expect(eliminated(after(played, { namedLate: true }))).toEqual(countries);
   },
 );
 

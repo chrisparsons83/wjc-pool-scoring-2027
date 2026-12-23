@@ -37,7 +37,7 @@ export function PickRow({ pick, draftedBy }: { pick: ListedPick & { eliminated?:
     <tr className={pick.eliminated ? "eliminated" : undefined}>
       <td>
         {pick.name}
-        {pick.eliminated && <span className="out-tag">Out</span>}
+        {pick.eliminated && <span className="eliminated-tag">Out</span>}
         {draftedBy && <span className="drafted-by">{draftedBy}</span>}
         {pick.unmatched && <span className="not-matched">not matched</span>}
       </td>
