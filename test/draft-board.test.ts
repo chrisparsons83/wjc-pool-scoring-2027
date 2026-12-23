@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
+import { getCheckPage } from "../src/checks/check-page.ts";
 import { poolHandles } from "../src/db/schema.ts";
+import { getManagerPage } from "../src/managers/manager-page.ts";
+import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { type DraftBoard, getDraftBoard } from "../src/pools/draft-board.ts";
+import { getPoolGame } from "../src/pools/pool-game.ts";
+import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
+import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
+import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { createHarness, editSheetRow, fixture, type Harness, serveResults } from "./harness.ts";
 
@@ -161,4 +168,71 @@ test("a Pool whose stored Handles have no draft order yet has no board until the
 
   await syncSheets(edge);
   expect(getDraftBoard(edge, "a").managers).toHaveLength(8);
+});
+
+test("before the first Game, the board is as old as its own Pool's last sheet read", async () => {
+  const edge = createHarness();
+  edge.setNow("2026-12-23T18:00:00Z");
+  await serveResults(edge, 0);
+  await syncSheets(edge);
+  edge.setNow("2026-12-23T18:01:00Z");
+  await syncSheets(edge, ["c"]);
+
+  expect(getDraftBoard(edge, "a").updatedAt).toEqual(new Date("2026-12-23T18:00:00Z"));
+  expect(getDraftBoard(edge, "c").updatedAt).toEqual(new Date("2026-12-23T18:01:00Z"));
+});
+
+test("from the first Game's scheduled start, the board is as old as the IIHF data", async () => {
+  const edge = createHarness();
+  edge.setNow("2026-12-26T17:00:00Z");
+  await serveResults(edge, 0);
+  edge.setNow("2026-12-26T17:30:00Z");
+  await syncSheets(edge);
+
+  edge.setNow("2026-12-26T17:59:59Z");
+  expect(getDraftBoard(edge, "a").updatedAt).toEqual(new Date("2026-12-26T17:30:00Z"));
+  edge.setNow("2026-12-26T18:00:00Z");
+  expect(getDraftBoard(edge, "a").updatedAt).toEqual(new Date("2026-12-26T17:00:00Z"));
+});
+
+test("a Pool whose sheets haven't been read has no age, though IIHF has been", async () => {
+  const edge = createHarness();
+  await serveResults(edge, 0);
+
+  expect(getPoolLeaderboard(edge, "a").updatedAt).not.toBeNull();
+  expect(getDraftBoard(edge, "a").updatedAt).toBeNull();
+});
+
+test("a sheet read that finds nothing new still counts, and a failed one doesn't", async () => {
+  const edge = createHarness();
+  edge.setNow("2026-12-23T18:00:00Z");
+  await syncSheets(edge);
+  edge.setNow("2026-12-23T18:01:00Z");
+  expect(await syncSheets(edge, ["a"])).toMatchObject({ changes: [] });
+  expect(getDraftBoard(edge, "a").updatedAt).toEqual(new Date("2026-12-23T18:01:00Z"));
+
+  edge.serve(SHEET_URLS.a.playerList, "Nope", { status: 500 });
+  edge.setNow("2026-12-23T18:02:00Z");
+  await expect(syncSheets(edge, ["a"])).rejects.toThrow();
+  expect(getDraftBoard(edge, "a").updatedAt).toEqual(new Date("2026-12-23T18:01:00Z"));
+});
+
+test("every other page is still as old as the IIHF data", async () => {
+  const edge = createHarness();
+  edge.setNow("2026-12-23T17:00:00Z");
+  await serveResults(edge, 0);
+  edge.setNow("2026-12-23T18:00:00Z");
+  await syncSheets(edge);
+
+  const others = [
+    getPoolLeaderboard(edge, "a"),
+    getPoolSchedule(edge, "a"),
+    getPoolGame(edge, "a", 1)!,
+    getOverview(edge),
+    getFormatRanking(edge, "8x8"),
+    getManagerPage(edge, "christhrowsrocks")!,
+    getCheckPage(edge),
+  ];
+
+  for (const page of others) expect(page.updatedAt).toEqual(new Date("2026-12-23T17:00:00Z"));
 });

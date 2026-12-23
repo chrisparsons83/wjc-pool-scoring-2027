@@ -10,13 +10,15 @@ import {
 } from "../src/changes/changes.ts";
 import { syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
-import { getDraftBoard } from "../src/pools/draft-board.ts";
+import { type DraftBoard, getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolGame } from "../src/pools/pool-game.ts";
 import type { LeaderboardRow, RosterPick } from "../src/pools/pool-leaderboard.ts";
 import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { goaltending, roster, skater } from "./changes.ts";
-import { createHarness, editSheetRow, fixture, syncWithGame10InPlay } from "./harness.ts";
+import { createHarness, editSheetRow, fixture, type Harness, syncWithGame10InPlay } from "./harness.ts";
+
+type RowChanges = Parameters<typeof editSheetRow>[2];
 
 const standings = (...rows: LeaderboardRow[]) => ({ rows, liveGames: [] });
 
@@ -166,7 +168,7 @@ test("a Game page's toasts put whoever has most points in the Game first, whiche
   ]);
 });
 
-test("All Pools, the schedule and the draft board have no toasts", async () => {
+test("All Pools and the schedule have no toasts, and the draft board none for points scored", async () => {
   const edge = createHarness();
   await syncSheets(edge);
   const [overview, schedule, board] = [getOverview(edge), getPoolSchedule(edge, "a"), getDraftBoard(edge, "a")];
@@ -176,4 +178,85 @@ test("All Pools, the schedule and the draft board have no toasts", async () => {
   expect(overviewChanges(overview, overview).toasts).toBeNull();
   expect(scheduleChanges(schedule, schedule).toasts).toBeNull();
   expect(draftChanges(board, scored).toasts).toBeNull();
+});
+
+const NOT_DRAFTED = { handle: "", draftPick: "", drafted: "No" };
+
+/** Pool A's board as a sync of its recorded sheet, with some rows changed, leaves it. */
+async function boardA(edge: Harness, rows: Record<string, RowChanges> = {}): Promise<DraftBoard> {
+  let csv = fixture("sheets/a.csv");
+  for (const [player, changes] of Object.entries(rows)) csv = editSheetRow(csv, player, changes);
+  edge.serveSheet("a", csv);
+  await syncSheets(edge, ["a"]);
+  return getDraftBoard(edge, "a");
+}
+
+test("the draft board announces each Pick as it's made, with who has it and its Pick number", async () => {
+  const edge = createHarness();
+  const before = await boardA(edge, { "Landon DuPont": NOT_DRAFTED, "Team G Canada": NOT_DRAFTED });
+  const after = await boardA(edge);
+
+  expect(lines(draftChanges(before, after))).toEqual([
+    "Team G Canada picked by 2slow, 2.05",
+    "Landon DuPont picked by duck, 1.02",
+  ]);
+});
+
+test("a Pick in conflict is announced once the sheet settles it", async () => {
+  const edge = createHarness();
+  const before = await boardA(edge, { "Brek Liske": { handle: "sprx", draftPick: "34", drafted: "Yes" } });
+  const after = await boardA(edge);
+
+  expect(lines(draftChanges(before, after))).toEqual(["Carson Carels picked by duck, 5.02"]);
+});
+
+test("a Pick in another Manager's column is announced as whoever has it", async () => {
+  const edge = createHarness();
+  const before = await boardA(edge, { "Landon DuPont": NOT_DRAFTED });
+  const after = await boardA(edge, { "Landon DuPont": { handle: "sprx" } });
+
+  expect(lines(draftChanges(before, after))).toEqual(["Landon DuPont picked by sprx, 1.02"]);
+});
+
+test("the latest three Picks made show, latest first, and the rest are counted", async () => {
+  const edge = createHarness();
+  const names = ["Ethan Wyttenbach", "Landon DuPont", "Chase Reid", "Team G Canada", "Sascha Boumedienne"];
+  const before = await boardA(edge, Object.fromEntries(names.map((name) => [name, NOT_DRAFTED])));
+  const after = await boardA(edge);
+
+  expect(lines(draftChanges(before, after))).toEqual([
+    "Sascha Boumedienne picked by christhrowsrocks, 2.08",
+    "Team G Canada picked by 2slow, 2.05",
+    "Chase Reid picked by nickfrompitt, 1.03",
+    "and 2 more",
+  ]);
+});
+
+test("a Pick changed, withdrawn or newly in conflict isn't announced, nor is a board nothing has been made on", async () => {
+  const edge = createHarness();
+  const made = await boardA(edge);
+  const announced = (after: DraftBoard) => draftChanges(made, after).toasts;
+
+  expect(announced(made)).toBeNull();
+  expect(announced(await boardA(edge, { "Landon DuPont": { player: "Somebody Else" } }))).toBeNull();
+  expect(announced(await boardA(edge, { "Landon DuPont": NOT_DRAFTED }))).toBeNull();
+  const conflicted = await boardA(edge, { "Brek Liske": { handle: "sprx", draftPick: "34", drafted: "Yes" } });
+  expect(announced(conflicted)).toBeNull();
+});
+
+test("nothing is announced when the board appears because the draft order has become known", async () => {
+  const edge = createHarness();
+  const before = getDraftBoard(edge, "a");
+
+  expect(before.rounds).toEqual([]);
+  expect(draftChanges(before, await boardA(edge)).toasts).toBeNull();
+});
+
+test("each list of toasts says what it lists", async () => {
+  const edge = createHarness();
+  const before = await boardA(edge, { "Landon DuPont": NOT_DRAFTED });
+  const scored = (goals: number) => standings(roster("chrisp", [skater("Gavin McKenna", { goals })]));
+
+  expect(draftChanges(before, await boardA(edge)).toasts!.label).toBe("Picks made");
+  expect(standingsChanges(scored(0), scored(1)).toasts!.label).toBe("Points scored");
 });

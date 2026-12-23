@@ -1,23 +1,7 @@
 import type { GamePick } from "../pools/pool-game.ts";
 import { pickKey } from "../pools/pool.ts";
 import { plural } from "../ui/plural.ts";
-
-/** One Player's, or one Country's Goaltending's, new points. */
-export interface Toast {
-  /** The Player's, or "Team G Canada", as the first Roster on the page to have them lists it. */
-  name: string;
-  /** What follows the name: "2 goals and 1 assist, +3 for chrisp". */
-  text: string;
-}
-
-/** The toasts from one read of a page's data. */
-export interface ToastBatch {
-  shown: Toast[];
-  /** How many more there would have been. */
-  more: number;
-}
-
-const MOST_SHOWN = 3;
+import { type Toast, type ToastBatch, toastBatch } from "./toast-batch.ts";
 
 /** What a Pick scores from, in the order a page lists them. */
 export const STATS = ["goals", "assists", "wins", "shutouts"] as const;
@@ -53,7 +37,7 @@ export function scoringToasts(before: GamePick[], after: GamePick[]): ToastBatch
       const handles = [...new Set(theirs.map((gain) => gain.pick.handle))];
       return { name: pick.name, text: `${did}, +${points} for ${nameSome(handles)}` };
     });
-  return { shown: toasts.slice(0, MOST_SHOWN), more: Math.max(0, toasts.length - MOST_SHOWN) };
+  return toastBatch("Points scored", toasts);
 }
 
 /** "goal", "win and shutout" or "2 goals and 1 assist": numbered once there's more than one of anything. */

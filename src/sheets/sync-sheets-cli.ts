@@ -5,4 +5,4 @@
 import { openSharedDatabase } from "../db/database.ts";
 import { runSheetSync } from "./run-sheet-sync.ts";
 
-await runSheetSync({ db: openSharedDatabase(), fetch }, console);
+await runSheetSync({ db: openSharedDatabase(), fetch, now: () => new Date() }, console);

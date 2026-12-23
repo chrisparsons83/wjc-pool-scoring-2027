@@ -232,7 +232,7 @@ The server's HTML is the same for everyone, so CSS alone chooses the layout. In 
 
 ## Header and artwork
 
-The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. Under it, a teal bar holds the tabs and any games in play, or says when the first game starts.
+The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. That's how long since IIHF last answered about games, except on a draft board before the first game, where it's how long since that pool's sheets were last read. The line is left out until there has been one. Under it, a teal bar holds the tabs and any games in play, or says when the first game starts.
 
 The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross, ending at a puck. It is an inline SVG on the right, hidden from screen readers. On phones it starts 8.75rem from the left and can run off the edge. Text that reaches it has a ground-coloured backing, as the line with the site's name does on phones.
 
@@ -262,7 +262,7 @@ From 900px, the selected row has a 3px ink frame, which stays visible on the lea
 
 ## When figures change
 
-An open page compares each new read of its data with what it was showing. The first load and moving to another page show nothing. What counts as a change is in `src/changes/changes.ts`, and what a toast says is in `src/changes/scoring-toasts.ts`.
+An open page compares each new read of its data with what it was showing. The first load and moving to another page show nothing. What counts as a change is in `src/changes/changes.ts`, and what a toast says is in `src/changes/scoring-toasts.ts` for points and `src/changes/pick-toasts.ts` for picks.
 
 ### Highlight
 
@@ -280,9 +280,13 @@ From 900px, rows in pool standings, combined rankings and All Pools slide to the
 
 ### Toasts
 
-Pool standings, combined rankings, manager pages and game pages announce points scored: "**Gavin McKenna** 2 goals and 1 assist, +3 for chrisp". There is one for each player, or country's goaltending, whichever rosters on the page have them. "+3" is what each of those rosters gained. Three show at most, the biggest gain first, then a line that counts the rest ("and 17 more"). A new batch takes the place of the one showing.
+Pool standings, combined rankings, manager pages and game pages announce points scored: "**Gavin McKenna** 2 goals and 1 assist, +3 for chrisp". There is one for each player, or country's goaltending, whichever rosters on the page have them. "+3" is what each of those rosters gained. The biggest gain comes first.
 
-They are flat teal boxes with ink text and a 2px ink border, along the bottom of the screen on phones and at the bottom right, 24rem wide, from 900px. They slide up, stay for 8 seconds and have a "Close" button each. Hovering over one, or focusing it, keeps them all open. They never take focus, and a screen reader is told of them politely. Highlights aren't announced.
+The draft board announces picks as they're made: "**Gavin McKenna** picked by chrisp, 2.04", or "**Team G Canada** picked by tgmills, 1.03". There is one for each pick, naming whoever has it, even in another manager's column. A pick is made when its cell had no player, undrafted or in conflict, and now has one. One that changes to another player isn't announced, as the site can't always tell a replacement from a correction, and nor is one withdrawn or newly in conflict. The latest pick comes first. A board that has only just appeared announces nothing, and the draft board never announces points.
+
+Three show at most, then a line that counts the rest ("and 17 more"). A new batch takes the place of the one showing. A screen reader calls the list "Points scored" or "Picks made".
+
+They are flat teal boxes with ink text and a 2px ink border, along the bottom of the screen on phones and at the bottom right, 24rem wide, from 900px. They slide up, stay for 8 seconds and have a "Close" button each, which a screen reader calls "Close Gavin McKenna", or with the rest of the toast too where two share a name. Hovering over one, or focusing it, keeps them all open. They never take focus, and a screen reader is told of them politely. Highlights aren't announced.
 
 ### Time and motion
 

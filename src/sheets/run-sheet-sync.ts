@@ -4,7 +4,7 @@ import type { PickChange, PickDetails } from "./pick-changes.ts";
 import { type PickConflict, syncSheets, type SyncSheetsResult } from "./sync-sheets.ts";
 
 /** One full replace from the five sheets, with the change log and any conflicts printed. */
-export async function runSheetSync(edge: Pick<SyncEdge, "db" | "fetch">, log: Log): Promise<void> {
+export async function runSheetSync(edge: SyncEdge, log: Log): Promise<void> {
   const result = await syncSheets(edge);
   if (result.changes.length === 0) log.log("No Picks changed.");
   logSheetSync(result, log);
