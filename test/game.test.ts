@@ -17,10 +17,10 @@ test("before the start, Picks are listed F, D, G, then by draft number, each wit
   const edge = await before2027();
 
   // Czechia v Norway.
-  const { game, stake } = getPoolGame(edge, "a", 1)!;
+  const { game, picks } = getPoolGame(edge, "a", 1)!;
 
   expect(game).toMatchObject({ status: "scheduled", start: new Date("2026-12-26T18:00:00Z") });
-  expect(stake!.picks.map(({ name, pos, handle, total }) => [name, pos, handle, total])).toEqual([
+  expect(picks!.map(({ name, pos, handle, total }) => [name, pos, handle, total])).toEqual([
     ["Adam Benák", "F", "tgmills", 0],
     ["Vojtěch Čihař", "F", "tgmills", 0],
     ["Adam Novotný", "F", "christhrowsrocks", 0],
@@ -32,7 +32,6 @@ test("before the start, Picks are listed F, D, G, then by draft number, each wit
     ["Radim Mrtka", "D", "bobrovsky", 0],
     ["Czechia Goaltending", "G", "bobrovsky", 0],
   ]);
-  expect(stake!.noPicks).toEqual(["barrill", "duck"]);
 });
 
 /** Pool A partway through Finland v Latvia, with three Finns matched to IIHF Players who score in it. */
@@ -49,7 +48,7 @@ async function game10InPlay(): Promise<Harness> {
 
 /** Pool A's Picks in Game 10, as listed. */
 function picksOf(edge: Harness) {
-  return getPoolGame(edge, "a", 10)!.stake!.picks;
+  return getPoolGame(edge, "a", 10)!.picks!;
 }
 
 /** The first of them, down to the last with any points. */
@@ -109,7 +108,7 @@ test("a knockout Game still to be decided has nothing of the Pool's to list", as
 
   expect(getPoolGame(edge, "a", 21)).toMatchObject({
     game: { stage: "Relegation game", home: "A5", guest: "B5" },
-    stake: null,
+    picks: null,
   });
 });
 

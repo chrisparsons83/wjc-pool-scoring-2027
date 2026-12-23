@@ -1,10 +1,10 @@
 import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { PickColumns, PickRow } from "./pick-table.tsx";
-import type { GameStake, PoolGame } from "./pool-game.ts";
+import type { GamePick, PoolGame } from "./pool-game.ts";
 import { PoolHeader } from "./pool-header.tsx";
 import { gamePath, type Pool } from "./pool.ts";
 
-export function GamePage({ page: { pool, game, stake, updatedAt } }: { page: PoolGame }) {
+export function GamePage({ page: { pool, game, picks, updatedAt } }: { page: PoolGame }) {
   return (
     <main>
       <PoolHeader pool={pool} view="schedule" pathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt} />
@@ -17,27 +17,24 @@ export function GamePage({ page: { pool, game, stake, updatedAt } }: { page: Poo
           <GameState game={game} />
         </p>
       </section>
-      {stake ? <Stake pool={pool} stake={stake} /> : <p>Matchup not yet decided.</p>}
+      {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
     </main>
   );
 }
 
-function Stake({ pool, stake: { picks, noPicks } }: { pool: Pool; stake: GameStake }) {
+function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
+  const poolName = `Pool ${pool.toUpperCase()}`;
+  if (picks.length === 0) return <p>No Players from {poolName} in this Game.</p>;
   return (
-    <>
-      {picks.length > 0 && (
-        <table className="roster">
-          <thead>
-            <PickColumns />
-          </thead>
-          <tbody>
-            {picks.map((pick) => (
-              <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle} · Pool ${pool.toUpperCase()}`} />
-            ))}
-          </tbody>
-        </table>
-      )}
-      {noPicks.length > 0 && <p className="quiet">No picks: {noPicks.join(", ")}</p>}
-    </>
+    <table className="roster">
+      <thead>
+        <PickColumns />
+      </thead>
+      <tbody>
+        {picks.map((pick) => (
+          <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle} · ${poolName}`} />
+        ))}
+      </tbody>
+    </table>
   );
 }

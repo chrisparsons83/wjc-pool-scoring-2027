@@ -100,13 +100,24 @@ test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks a
   expect(text).toContain("Finland 5–0 Latvia");
   expect(text).toContain("● LIVE 2nd period");
   expect(text).toContain("Finland Goaltending barrill · Pool A");
-  expect(text).toContain("No picks: 2slow, bobrovsky, nickfrompitt, tgmills");
+  // Managers with nothing in the Game aren't listed.
+  expect(text).not.toContain("tgmills");
   // The switcher keeps the Game, and the tabs lead back to the schedule.
   expect(links(html)).toEqual([
     ...["a", "b", "c", "d", "e"].map((pool) => `/pool/${pool}/game/10`),
     "/pool/a",
     "/pool/a/schedule",
   ]);
+});
+
+test("/pool/{p}/game/{n} says so when the Pool has no Players in the Game", async () => {
+  const edge = createHarness();
+  // No sheet is synced, so nobody has a Pick.
+  await syncSchedule(edge);
+
+  const text = readable(renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />));
+
+  expect(text).toContain("No Players from Pool A in this Game.");
 });
 
 test("/pool/{p}/game/{n} renders an undecided Game", async () => {

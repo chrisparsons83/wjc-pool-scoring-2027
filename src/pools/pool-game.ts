@@ -17,19 +17,14 @@ export interface GamePick extends RosterPick {
   handle: string;
 }
 
-/** What one Pool has in a Game. */
-export interface GameStake {
-  /** By points in the Game, then F, D, G, then draft number. */
-  picks: GamePick[];
-  /** The Handles of the Managers with no Pick in the Game, alphabetically. */
-  noPicks: string[];
-}
-
 export interface PoolGame {
   pool: Pool;
   game: ShownGame;
-  /** Null until both Countries are decided. */
-  stake: GameStake | null;
+  /**
+   * The Pool's Picks playing in it, by points in the Game, then F, D, G, then draft number. Null until
+   * both Countries are decided.
+   */
+  picks: GamePick[] | null;
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
   /** This Game while it's in play, which is when the page refreshes itself. */
@@ -52,7 +47,7 @@ export function getPoolGame(
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }).filter((live) => live.number === number),
   };
-  if (!isCountryName(home) || !isCountryName(guest)) return { ...page, stake: null };
+  if (!isCountryName(home) || !isCountryName(guest)) return { ...page, picks: null };
 
   // By the sheet's Country, so an unmatched Pick is listed too.
   const rosters = getPoolRosters({ db, playerOverrides }, pool).map(({ handle, picks }) => ({
@@ -72,9 +67,8 @@ export function getPoolGame(
     .flatMap(({ handle, picks }) => picks.map((pick) => ({ ...pick, handle })))
     .sort(byPointsThenPos)
     .map((pick) => ({ ...toRosterPick(pick), handle: pick.handle }));
-  const noPicks = ranked.filter(({ picks }) => picks.length === 0).map(({ handle }) => handle);
 
-  return { ...page, stake: { picks: gamePicks, noPicks } };
+  return { ...page, picks: gamePicks };
 }
 
 function byPointsThenPos(a: ScoredPick, b: ScoredPick): number {
