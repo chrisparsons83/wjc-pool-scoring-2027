@@ -35,11 +35,8 @@ export function poolPath(pool: Pool, view: PoolView): string {
   return view === "standings" ? `/pool/${pool}` : `/pool/${pool}/${view}`;
 }
 
-/** A page across Pools: the overview of them all, or one Pool format's combined ranking. */
-export type AllPage = "all" | PoolFormat;
-
-/** A page of standings: one Pool's, or one across Pools. */
-export type StandingsPage = Pool | AllPage;
+/** A page of standings: one Pool's, the overview of them all, or one Pool format's combined ranking. */
+export type StandingsPage = Pool | "all" | PoolFormat;
 
 export function isStandingsPage(value: string): value is StandingsPage {
   return value === "all" || isPool(value) || isPoolFormat(value);
@@ -48,6 +45,13 @@ export function isStandingsPage(value: string): value is StandingsPage {
 export function standingsPath(page: StandingsPage): string {
   if (isPool(page)) return poolPath(page, "standings");
   return page === "all" ? "/all" : `/all/${page}`;
+}
+
+/** The pages across Pools that All has a tab for: its standings, and the schedule. */
+export type AllPage = Exclude<StandingsPage, Pool> | "schedule";
+
+export function allPath(page: AllPage): string {
+  return page === "schedule" ? "/schedule" : standingsPath(page);
 }
 
 /** Tells one Roster from every other: a Handle is only unique within its Pool. */
@@ -65,9 +69,14 @@ export function managerPath(slug: string): string {
   return `/manager/${encodeURIComponent(slug)}`;
 }
 
-/** The page one Pool has for one Game. */
-export function gamePath(pool: Pool, gameNumber: number): string {
-  return `/pool/${pool}/game/${gameNumber}`;
+/** The page for one Game, which covers every Pool. */
+export function gamePath(gameNumber: number): string {
+  return `/game/${gameNumber}`;
+}
+
+/** A Game's number from its page's address. Null unless it's as `gamePath` writes it, so each Game has one address. */
+export function gameNumberIn(address: string): number | null {
+  return /^[1-9]\d*$/.test(address) ? Number(address) : null;
 }
 
 /** Listed in the order a Roster is shown. */

@@ -187,6 +187,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Total | 105% | 850 | 1.5rem (1.2rem). The leader's is 2.25rem (1.75rem) |
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
+| Managers in a game page's A to E columns | 88%, or 78% below 1200px | 450 | 1rem, or 0.875rem below 1200px. The pick number under each is 78% and 0.8125rem, in aqua |
 | Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
 | Toasts | 88% | 450, the player's name 720 | As body |
 | Handles over the draft board | 75% | 720 | 0.875rem |
@@ -208,9 +209,9 @@ In CSS, `body` sets family, size and width one at a time. With the `font` shorth
 
 One column, at most 40rem, with a 1rem gutter (0.75rem on phones). Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
 
-A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's pick list scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
-A game page has its summary, its goals, then one country's picks at a time, chosen by two buttons. It opens on the country the matchup names first.
+A game page has its summary, its goals, then the players drafted from one country at a time, chosen by two buttons. It opens on the country the matchup names first. Under each player is a line of who drafted them, and a "Show managers" checkbox under the buttons hides or shows that line for both countries. It starts ticked on every visit, and automatic refreshes leave it and the chosen country alone.
 
 The draft board is the same grid at every width: managers across the top in draft order, draft rounds down the side, 8 by 8 or 10 by 10. Columns are at least 7rem wide and share any width left over. When it doesn't fit, it scrolls inside its own box, with the draft round's number pinned on the left. The box takes focus, so it can be scrolled from the keyboard.
 
@@ -224,15 +225,15 @@ The draft board is the same grid at every width: managers across the top in draf
 | All Pools | Pools A, B and C in one row, D and E in the next |
 | Draft board | As below 900px. Both formats fit at 1280px without scrolling |
 | Schedule | Days in columns, in date order across then down |
-| Game | Summary, then goals, across the full width. Under them the two countries' picks side by side, each headed with its flag, name and number of picks |
+| Game | Summary, goals, then the two countries' tables, one above the other, all across the full width. Each table is headed with its country's flag and name, and has a column for each pool, A to E, after Pts |
 | Manager | Rosters side by side. A single roster takes the full width |
 | `/check` | Only the tables get wider |
 
-The server's HTML is the same for everyone, so CSS alone chooses the layout. In pool standings and combined rankings, each row has a button that expands it and a button that selects it, and the one not in use is `display: none`, which also hides it from keyboards and screen readers. A manager's rows only expand, and All Pools rows do neither. A game page's country buttons and the list not chosen are hidden the same way below 900px. From 900px the buttons are hidden and both lists show, whichever was chosen.
+The server's HTML is the same for everyone, so CSS alone chooses the layout. In pool standings and combined rankings, each row has a button that expands it and a button that selects it, and the one not in use is `display: none`, which also hides it from keyboards and screen readers. A manager's rows only expand, and All Pools rows do neither. A game page hides things the same way. Below 900px that's the country not chosen, the A to E columns and, when "Show managers" is unticked, the line of managers. From 900px it's the country buttons, the checkbox and that line, and both tables show with all their managers, whatever was chosen.
 
 ## Header and artwork
 
-The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. That's how long since IIHF last answered about games, except on a draft board before the first game, where it's how long since that pool's sheets were last read. The line is left out until there has been one. Under it, a teal bar holds the tabs and any games in play, or says when the first game starts.
+The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. That's how long since IIHF last answered about games, except on a draft board before the first game, where it's how long since that pool's sheets were last read. The line is left out until there has been one. The All pages have tabs for Pools, 8×8, 10×10 and Schedule. A game page is under All with the Schedule tab lit, which leads back to `/schedule`, and is titled "Game 1". Under the header, a teal bar holds the tabs and any games in play, or says when the first game starts.
 
 The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross, ending at a puck. It is an inline SVG on the right, hidden from screen readers. On phones it starts 8.75rem from the left and can run off the edge. Text that reaches it has a ground-coloured backing, as the line with the site's name does on phones.
 
@@ -280,7 +281,7 @@ From 900px, rows in pool standings, combined rankings and All Pools slide to the
 
 ### Toasts
 
-Pool standings, combined rankings, manager pages and game pages announce points scored: "**Gavin McKenna** 2 goals and 1 assist, +3 for chrisp". There is one for each player, or country's goaltending, whichever rosters on the page have them. "+3" is what each of those rosters gained. The biggest gain comes first.
+Pool standings, combined rankings, manager pages and game pages announce points scored: "**Gavin McKenna** 2 goals and 1 assist, +3 for chrisp". There is one for each player, or country's goaltending, whichever rosters on the page have them. On a game page that's both countries and all five pools. "+3" is what each of those rosters gained. The biggest gain comes first.
 
 The draft board announces picks as they're made: "**Gavin McKenna** picked by chrisp, 2.04", or "**Team G Canada** picked by tgmills, 1.03". There is one for each pick, naming whoever has it, even in another manager's column. A pick is made when its cell had no player, undrafted or in conflict, and now has one. One that changes to another player isn't announced, as the site can't always tell a replacement from a correction, and nor is one withdrawn or newly in conflict. The latest pick comes first. A board that has only just appeared announces nothing, and the draft board never announces points.
 
@@ -296,12 +297,16 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
 - Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, country buttons, pool chips and toasts, and 1px `--line` between rows and under the headings of pick lists and `/check`.
-- The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
-- A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink. A live game that isn't a link has none.
-- A pick list starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then a pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
-- A game page's pick lists have no country column, as each is one country's.
-- The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, the scorer (weight 720) and, in brackets, the handle of the manager who drafted them in this pool. The second, in aqua at 0.875rem, has the period, the time into it and any assists, with handles the same way. A shootout's winner is a line of its own at the top, with the country's full name and no flag. New goals aren't highlighted.
-- The country buttons share the full width, joined like the pool switcher's boxes, with the chosen one filled ink. They are in body type at weight 700 and at least 2.75rem tall.
+- The Live tag is ink on red, followed by the period. A live game in the bar links to its game page, on every page with a bar. A game's own page leaves itself out.
+- A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink.
+- A schedule row has the matchup, the game's state and its stage, and nothing about picks.
+- A roster starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then every pick list has a narrow "Pos" column, with the position in aqua, centred both ways, and the player's name. A roster has flag and code next, and every list then has G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
+- A game page's tables have a row for each player drafted in any pool, or country's goaltending, spelled as the first pool to draft them has it. They have no Pick or country column. Rows go by points in the game, then F, D, G, then how many pools drafted the player, then name.
+  - Below 900px, the line of managers is in aqua at 0.8125rem: "**A** tgmills 1.08, **B** zodiac 2.01", in pool order, leaving out pools where nobody has the player. It wraps between entries, and inside one only when it doesn't fit on a line.
+  - From 900px, each pool's column has the manager's handle with the pick number under it, or a dash (–) where nobody has the player. Its heading is the letter, and screen readers get "Pool A".
+  - A country nobody drafted from says "No players drafted from Latvia."
+- The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, and the scorer (weight 720). The second, in aqua at 0.875rem, has the period, the time into it and any assists. It names no managers. A shootout's winner is a line of its own at the top, with the country's full name and no flag. New goals aren't highlighted.
+- The country buttons share the full width, joined like the pool switcher's boxes, with the chosen one filled ink. They have the flag and full name, in body type at weight 700, and are at least 2.75rem tall. The "Show managers" row under them is as tall, and its box is 1.25rem with an aqua fill when ticked.
 - Goaltending is listed as "Team G Canada", with the full country name.
 - A draft board cell has the pick number, then the player's name. Its last line has flag, code and position letter on the left and points on the right, and sits on the cell's bottom edge however tall the row is. Cells are 3px apart. One without a fill has a 1px `--line` outline.
   - Not picked yet: outlined, with only its pick number.

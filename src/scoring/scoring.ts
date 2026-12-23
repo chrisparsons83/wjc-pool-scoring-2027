@@ -125,19 +125,6 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
   });
 }
 
-/** What Picks have scored between them in each Game, for the Games they've scored in. */
-export function pointsByGame(matches: PickMatch[], facts: ScoringFacts): Map<number, number> {
-  const completed = gameNumbers(facts.games, (game) => game.status === "completed");
-  const lines = matches.flatMap((match) => linePoints(match, facts, completed));
-  return new Map(
-    [...Map.groupBy(lines, (line) => line.gameNumber)].map(([number, gameLines]) => [
-      number,
-      // Which Games are today's makes no difference to a Game's own total.
-      tally(gameLines, new Set()).total,
-    ]),
-  );
-}
-
 function gameNumbers(games: GameDetails[], wanted: (game: GameDetails) => boolean): Set<number> {
   return new Set(games.filter(wanted).map((game) => game.number));
 }

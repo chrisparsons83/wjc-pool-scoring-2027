@@ -1,40 +1,46 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "../ui/page-header.tsx";
 import { PoolSwitcher } from "./pool-switcher.tsx";
-import type { Freshness } from "./pool-leaderboard.ts";
-import { type AllPage, formatName, POOL_FORMATS, standingsPath } from "./pool.ts";
-import { StandingsStatus } from "./standings-status.tsx";
+import { type AllPage, allPath, formatName, POOL_FORMATS, standingsPath } from "./pool.ts";
 
 const TABS: { page: AllPage; name: string }[] = [
   { page: "all", name: "Pools" },
   ...POOL_FORMATS.map((format) => ({ page: format, name: formatName(format) })),
+  { page: "schedule", name: "Schedule" },
 ];
 
-/** The top of every All page, with the All pages' own tabs and what's happening now. */
-export function AllHeader({
-  page,
-  title,
-  freshness,
-}: {
+interface Props {
+  /** The tab the page belongs under. */
   page: AllPage;
+  /** For a page under the tab, like a Game's. It marks the tab without claiming to be it. */
+  isSubpage?: boolean;
   title: ReactNode;
-  freshness: Freshness;
-}) {
+  updatedAt: Date | null;
+  /** What's happening now, for beside the tabs. */
+  children?: ReactNode;
+}
+
+/** The top of every page across Pools, with the All pages' own tabs. */
+export function AllHeader({ page, isSubpage = false, title, updatedAt, children }: Props) {
   return (
     <PageHeader
       size={page === "all" ? "full" : "strip"}
       title={title}
       switcher={<PoolSwitcher current="all" pathIn={standingsPath} />}
-      updatedAt={freshness.updatedAt}
+      updatedAt={updatedAt}
     >
       <nav className="tabs" aria-label="View">
         {TABS.map((tab) => (
-          <a key={tab.page} href={standingsPath(tab.page)} aria-current={tab.page === page ? "page" : undefined}>
+          <a
+            key={tab.page}
+            href={allPath(tab.page)}
+            aria-current={tab.page === page ? (isSubpage ? "true" : "page") : undefined}
+          >
             {tab.name}
           </a>
         ))}
       </nav>
-      <StandingsStatus {...freshness} />
+      {children}
     </PageHeader>
   );
 }

@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import type { Stage } from "../games/game.ts";
+import type { ShownGame, Stage } from "../games/game.ts";
 import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
-import { plural } from "../ui/plural.ts";
+import { AllHeader } from "./all-header.tsx";
 import { PoolHeader } from "./pool-header.tsx";
-import type { PoolSchedule, ScheduleDay, ScheduleGame } from "./pool-schedule.ts";
 import { gamePath, type Pool } from "./pool.ts";
+import type { Schedule, ScheduleDay } from "./schedule.ts";
 
 const STAGE_TAGS: Record<Stage, string> = {
   "Group A": "Group A",
@@ -22,8 +22,9 @@ const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long
 
 const dayId = (day: string) => `day-${day}`;
 
-export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
-  const { pool, days, currentDay, openingDay, updatedAt, liveGames } = schedule;
+/** Every Game, under a Pool's header, or All's if `pool` is left out. The list is the same for all. */
+export function SchedulePage({ schedule, pool }: { schedule: Schedule; pool?: Pool }) {
+  const { days, currentDay, openingDay, updatedAt, liveGames } = schedule;
 
   // Once, so a refresh never moves a page someone is reading.
   useEffect(() => {
@@ -34,16 +35,23 @@ export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
     if (openingDay && openingDay !== days[0]?.day) document.getElementById(dayId(openingDay))?.scrollIntoView();
   }, []);
 
+  const live = <LiveGames games={liveGames} />;
   return (
     <>
-      <PoolHeader pool={pool} view="schedule" updatedAt={updatedAt}>
-        <LiveGames pool={pool} games={liveGames} />
-      </PoolHeader>
+      {pool ? (
+        <PoolHeader pool={pool} view="schedule" updatedAt={updatedAt}>
+          {live}
+        </PoolHeader>
+      ) : (
+        <AllHeader page="schedule" title="Schedule" updatedAt={updatedAt}>
+          {live}
+        </AllHeader>
+      )}
       <main>
         {days.length === 0 && <p>No schedule yet.</p>}
         <div className="days">
           {days.map((day) => (
-            <Day key={day.day} pool={pool} day={day} isToday={day.day === currentDay} />
+            <Day key={day.day} day={day} isToday={day.day === currentDay} />
           ))}
         </div>
       </main>
@@ -51,24 +59,24 @@ export function SchedulePage({ schedule }: { schedule: PoolSchedule }) {
   );
 }
 
-function Day({ pool, day: { day, games }, isToday }: { pool: Pool; day: ScheduleDay; isToday: boolean }) {
+function Day({ day: { day, games }, isToday }: { day: ScheduleDay; isToday: boolean }) {
   return (
     <section id={dayId(day)}>
       <h2 aria-current={isToday ? "date" : undefined}>{dayName.format(new Date(day))}</h2>
       <ul className="schedule">
         {games.map((game) => (
-          <GameRow key={game.number} pool={pool} day={day} game={game} />
+          <GameRow key={game.number} day={day} game={game} />
         ))}
       </ul>
     </section>
   );
 }
 
-function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleGame }) {
-  const { number, stage, pickCount, points } = game;
+function GameRow({ day, game }: { day: string; game: ShownGame }) {
+  const { number, stage } = game;
   return (
     <li>
-      <a href={gamePath(pool, number)}>
+      <a href={gamePath(number)}>
         <span className="stage">{STAGE_TAGS[stage]}</span>
         <span className="matchup">
           <Matchup game={game} />
@@ -76,13 +84,6 @@ function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleG
         <span className="state">
           <GameState game={game} listedUnder={day} />
         </span>
-        {/* Nothing to count until both sides are known. */}
-        {pickCount !== null && (
-          <span className="figures">
-            {pickCount} {plural(pickCount, "pick")}
-            {points !== null && `, +${points} ${plural(points, "pt")}`}
-          </span>
-        )}
       </a>
     </li>
   );

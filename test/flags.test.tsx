@@ -3,7 +3,7 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { COUNTRIES } from "../src/games/country.ts";
 import type { ShownGame } from "../src/games/game.ts";
-import type { ListedPick } from "../src/pools/listed-pick.ts";
+import type { RosterPick } from "../src/pools/pool-leaderboard.ts";
 import { PickRow } from "../src/pools/pick-table.tsx";
 import { Matchup } from "../src/ui/game-summary.tsx";
 import { LiveGames } from "../src/ui/live-games.tsx";
@@ -23,7 +23,7 @@ function flags(html: string): string[] {
   return [...html.matchAll(/class="flag flag-(\w+)"/g)].map((match) => match[1]!);
 }
 
-const pick: ListedPick = {
+const pick: RosterPick = {
   pool: "a",
   draftPick: 1,
   name: "Lars Steiner",
@@ -36,6 +36,7 @@ const pick: ListedPick = {
   wins: null,
   shutouts: null,
   total: 3,
+  eliminated: false,
 };
 
 const game: ShownGame = {
@@ -68,7 +69,7 @@ test("a Game's Countries keep their full names beside their flags, and an undeci
 
 test("a Game in play shows both flags and codes, and is read out with the full names", () => {
   const live = { number: 27, home: "Canada", guest: "Finland", homeScore: 2, guestScore: 1, period: "2" };
-  const html = renderToString(<LiveGames pool="a" games={[live]} />);
+  const html = renderToString(<LiveGames games={[live]} />);
 
   expect(flags(html)).toEqual(["CAN", "FIN"]);
   expect(spoken(html)).toBe("Live Canada 2–1 Finland 2nd period");

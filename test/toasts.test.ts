@@ -11,11 +11,11 @@ import {
 import { syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { type DraftBoard, getDraftBoard } from "../src/pools/draft-board.ts";
-import { getPoolGame } from "../src/pools/pool-game.ts";
+import { type DraftedPlayer, type GameView, getGameView } from "../src/pools/game-view.ts";
 import type { LeaderboardRow, RosterPick } from "../src/pools/pool-leaderboard.ts";
-import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
+import { getSchedule } from "../src/pools/schedule.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { goaltending, roster, skater } from "./changes.ts";
+import { drafted, goaltending, roster, skater } from "./changes.ts";
 import { createHarness, editSheetRow, fixture, type Harness, syncWithGame10InPlay } from "./harness.ts";
 
 type RowChanges = Parameters<typeof editSheetRow>[2];
@@ -127,38 +127,67 @@ test("the three biggest gains per Roster show, and the rest are counted", () => 
   expect(lines(standingsChanges(scored(0, 0, 0), scored(1, 1, 1)))).toHaveLength(3);
 });
 
-test("a Game page has toasts for what its Picks score", async () => {
+/** Game 10's page with only these Players on it, Finland's and then Latvia's. */
+async function gamePage() {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
-  const page = getPoolGame(edge, "a", 10)!;
-  const withPick = (goals: number) => ({
+  const page = getGameView(edge, 10)!;
+  return (finns: DraftedPlayer[], latvians: DraftedPlayer[] = []): GameView => ({
     ...page,
-    // Of the second Country, whose list a phone starts with hidden.
-    picksByCountry: [
-      { country: "Finland", picks: [] },
-      { country: "Latvia", picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }] },
+    countries: [
+      { country: "Finland", players: finns },
+      { country: "Latvia", players: latvians },
     ],
   });
+}
 
-  expect(lines(gameChanges(withPick(0), withPick(1)))).toEqual(["Gavin McKenna goal, +1 for chrisp"]);
-  expect(lines(gameChanges({ ...page, picksByCountry: null }, withPick(1)))).toBeNull();
+test("a Game page has one toast for a Player who scores, for everyone who drafted them in any Pool", async () => {
+  const withPlayers = await gamePage();
+  const benak = (goals: number) =>
+    drafted(skater("Adam Benák", { goals }), [
+      { pool: "a", handle: "tgmills", draftPick: 8 },
+      { pool: "b", handle: "zodiac", draftPick: 9 },
+      { pool: "c", handle: "allen", draftPick: 4 },
+      { pool: "d", handle: "stereax", draftPick: 9 },
+      { pool: "e", handle: "tomjane", draftPick: 2 },
+    ]);
+
+  // Of the second Country, whose list a phone starts with hidden.
+  expect(lines(gameChanges(withPlayers([], [benak(0)]), withPlayers([], [benak(1)])))).toEqual([
+    "Adam Benák goal, +1 for tgmills, zodiac and 3 more",
+  ]);
+  expect(lines(gameChanges({ ...withPlayers([]), countries: null }, withPlayers([], [benak(1)])))).toBeNull();
+});
+
+test("a Game page doesn't announce a Pick that has just been matched, or gone to another Player", async () => {
+  const withPlayers = await gamePage();
+  const [a, b] = [
+    { pool: "a", handle: "tgmills", draftPick: 8 },
+    { pool: "b", handle: "zodiac", draftPick: 9 },
+  ] as const;
+  const benak = (goals: number, ...picks: (typeof a | typeof b)[]) => drafted(skater("Adam Benák", { goals }), picks);
+  const unmatched = (...picks: (typeof a | typeof b)[]) => drafted(skater("A. Benak", { matchedTo: null }), picks);
+
+  expect(lines(gameChanges(withPlayers([unmatched(a)]), withPlayers([benak(1, a)])))).toBeNull();
+  // Pool B's joins a row that was matched already.
+  expect(lines(gameChanges(withPlayers([benak(0, a), unmatched(b)]), withPlayers([benak(1, a, b)])))).toEqual([
+    "Adam Benák goal, +1 for tgmills",
+  ]);
+  const other = drafted(skater("Someone Else"), [b]);
+  expect(lines(gameChanges(withPlayers([benak(0, a), other]), withPlayers([benak(1, a, b)])))).toEqual([
+    "Adam Benák goal, +1 for tgmills",
+  ]);
 });
 
 test("a Game page's toasts put whoever has most points in the Game first, whichever Country they play for", async () => {
-  const edge = createHarness();
-  await syncWithGame10InPlay(edge);
-  const page = getPoolGame(edge, "a", 10)!;
-  const pick = (name: string, draftPick: number, goals: number) => ({
-    ...skater(name, { draftPick, goals }),
-    handle: "chrisp",
-  });
-  const withGoals = (finns: number, latvian: number) => ({
-    ...page,
-    picksByCountry: [
-      { country: "Finland", picks: [1, 2, 3].map((number) => pick(`Finn ${number}`, number, finns)) },
-      { country: "Latvia", picks: [pick("Latvian", 4, latvian)] },
-    ],
-  });
+  const withPlayers = await gamePage();
+  const player = (name: string, draftPick: number, goals: number) =>
+    drafted(skater(name, { goals }), [{ pool: "a", handle: "chrisp", draftPick }]);
+  const withGoals = (finns: number, latvian: number) =>
+    withPlayers(
+      [1, 2, 3].map((number) => player(`Finn ${number}`, number, finns)),
+      [player("Latvian", 4, latvian)],
+    );
 
   expect(lines(gameChanges(withGoals(0, 2), withGoals(1, 3)))).toEqual([
     "Latvian goal, +1 for chrisp",
@@ -171,7 +200,7 @@ test("a Game page's toasts put whoever has most points in the Game first, whiche
 test("All Pools and the schedule have no toasts, and the draft board none for points scored", async () => {
   const edge = createHarness();
   await syncSheets(edge);
-  const [overview, schedule, board] = [getOverview(edge), getPoolSchedule(edge, "a"), getDraftBoard(edge, "a")];
+  const [overview, schedule, board] = [getOverview(edge), getSchedule(edge), getDraftBoard(edge, "a")];
   const scored = structuredClone(board);
   for (const cell of scored.rounds.flat()) if (cell.kind === "pick") Object.assign(cell.pick, { goals: 1, total: 1 });
 

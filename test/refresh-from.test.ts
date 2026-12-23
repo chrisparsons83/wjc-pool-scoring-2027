@@ -4,9 +4,9 @@ import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { getManagerPage } from "../src/managers/manager-page.ts";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
-import { getPoolGame } from "../src/pools/pool-game.ts";
+import { getGameView } from "../src/pools/game-view.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
-import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
+import { getSchedule } from "../src/pools/schedule.ts";
 import { POOLS } from "../src/pools/pool.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { type Refreshable, refreshesItself } from "../src/ui/keep-current.ts";
@@ -16,9 +16,9 @@ import { createHarness, editSheetRow, fixture, type Harness, syncWithGame10InPla
 function refreshFroms(edge: Harness, game = 1) {
   return {
     standings: getPoolLeaderboard(edge, "a").refreshFrom,
-    schedule: getPoolSchedule(edge, "a").refreshFrom,
+    schedule: getSchedule(edge).refreshFrom,
     draft: getDraftBoard(edge, "a").refreshFrom,
-    game: getPoolGame(edge, "a", game)!.refreshFrom,
+    game: getGameView(edge, game)!.refreshFrom,
     overview: getOverview(edge).refreshFrom,
     ranking: getFormatRanking(edge, "8x8").refreshFrom,
     manager: getManagerPage(edge, "duck")!.refreshFrom,
@@ -87,8 +87,8 @@ test("the Game page goes by its own Game only", async () => {
   await syncWithGame10InPlay(edge);
   await syncGame(edge, 15);
 
-  expect(getPoolGame(edge, "a", 15)!.refreshFrom).toBeNull();
-  expect(getPoolGame(edge, "a", 26)!.refreshFrom).toEqual(new Date("2026-01-04T21:30:00Z"));
+  expect(getGameView(edge, 15)!.refreshFrom).toBeNull();
+  expect(getGameView(edge, 26)!.refreshFrom).toEqual(new Date("2026-01-04T21:30:00Z"));
 });
 
 test("after the last Game is completed, no page refreshes itself", async () => {
@@ -128,9 +128,9 @@ test("every page that refreshes itself says when the server read it", async () =
 
   const pages = [
     getPoolLeaderboard(edge, "a"),
-    getPoolSchedule(edge, "a"),
+    getSchedule(edge),
     getDraftBoard(edge, "a"),
-    getPoolGame(edge, "a", 1)!,
+    getGameView(edge, 1)!,
     getOverview(edge),
     getFormatRanking(edge, "8x8"),
     getManagerPage(edge, "duck")!,
@@ -173,8 +173,8 @@ test("All Pools, the schedule and the Game page don't refresh for a live draft",
   const edge = await whileDrafting();
 
   expect(refreshes(edge, getOverview(edge))).toBe(false);
-  expect(refreshes(edge, getPoolSchedule(edge, "d"))).toBe(false);
-  expect(refreshes(edge, getPoolGame(edge, "d", 1)!)).toBe(false);
+  expect(refreshes(edge, getSchedule(edge))).toBe(false);
+  expect(refreshes(edge, getGameView(edge, 1)!)).toBe(false);
 });
 
 test("a draft is no longer live once the first Game starts", async () => {

@@ -1,15 +1,12 @@
 import { expect, test } from "vitest";
-import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
-import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
-import type { Pool } from "../src/pools/pool.ts";
-import { syncSheets } from "../src/sheets/sync-sheets.ts";
+import { syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { getSchedule } from "../src/pools/schedule.ts";
 import { createHarness, type Harness, syncWithGame10InPlay } from "./harness.ts";
 
-/** The 2027 schedule before the tournament, with Pool A's sheet synced. */
+/** The 2027 schedule before the tournament. */
 async function before2027(): Promise<Harness> {
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
-  await syncSheets(edge);
   await syncSchedule(edge);
   return edge;
 }
@@ -17,7 +14,7 @@ async function before2027(): Promise<Harness> {
 test("Games are grouped by Mountain Time day, in start order, each with its Stage", async () => {
   const edge = await before2027();
 
-  const { days } = getPoolSchedule(edge, "a");
+  const { days } = getSchedule(edge);
 
   expect(days.map(({ day }) => day)).toEqual([
     "2026-12-26",
@@ -49,60 +46,24 @@ test.each([
   const edge = await before2027();
   edge.setNow(time);
 
-  expect(getPoolSchedule(edge, "a").openingDay).toBe(day);
+  expect(getSchedule(edge).openingDay).toBe(day);
 });
 
 test("before the schedule is known, there's no day to open at", async () => {
   const edge = createHarness();
 
-  expect(getPoolSchedule(edge, "a")).toMatchObject({ days: [], openingDay: null });
+  expect(getSchedule(edge)).toMatchObject({ days: [], openingDay: null });
 });
 
-function scheduled(edge: Harness, pool: Pool, number: number) {
-  return getPoolSchedule(edge, pool)
-    .days.flatMap(({ games }) => games)
-    .find((game) => game.number === number)!;
-}
-
-test("each Game counts the Pool's Picks playing in it, with no points before it starts", async () => {
+test("a knockout Game still to be decided shows IIHF's placeholders", async () => {
   const edge = await before2027();
 
-  // Czechia v Norway. Pool A drafted 8 and 2 from them, Pool B 9 and 2, Goaltending included.
-  expect(scheduled(edge, "a", 1)).toMatchObject({ pickCount: 10, points: null });
-  expect(scheduled(edge, "b", 1)).toMatchObject({ pickCount: 11, points: null });
-});
+  const games = getSchedule(edge).days.flatMap(({ games }) => games);
 
-test("once a Game has started, it has what the Pool's Picks have scored in it", async () => {
-  const edge = createHarness();
-  edge.playerOverrides = [
-    // Scored twice. Drafted in Pools A and B.
-    { country: "Finland", sheetName: "Lasse Boelius", iihfPlayerId: "3135998" },
-    // An assist by the 2nd period, and a goal and two assists in all. Drafted in Pool B only.
-    { country: "Finland", sheetName: "Paavo Fugleberg", iihfPlayerId: "3137823" },
-  ];
-  await syncWithGame10InPlay(edge);
-
-  // Finland v Latvia. Goaltending scores nothing until the Game is completed.
-  expect(scheduled(edge, "a", 10)).toMatchObject({ pickCount: 8, points: 2 });
-  expect(scheduled(edge, "b", 10)).toMatchObject({ pickCount: 9, points: 3 });
-
-  edge.serveGame(10, "regulation");
-  await syncGame(edge, 10);
-
-  // Finland won 8–0, so its Goaltending adds a win and a shutout in both Pools.
-  expect(scheduled(edge, "a", 10)).toMatchObject({ pickCount: 8, points: 4 });
-  expect(scheduled(edge, "b", 10)).toMatchObject({ pickCount: 9, points: 7 });
-});
-
-test("a knockout Game still to be decided shows IIHF's placeholders, and no count of Picks", async () => {
-  const edge = await before2027();
-
-  expect(scheduled(edge, "a", 21)).toMatchObject({
+  expect(games.find(({ number }) => number === 21)).toMatchObject({
     stage: "Relegation game",
     home: "A5",
     guest: "B5",
-    pickCount: null,
-    points: null,
   });
 });
 
@@ -110,7 +71,7 @@ test("the schedule carries the last IIHF fetch and the Games in play", async () 
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
-  const { updatedAt, liveGames, days } = getPoolSchedule(edge, "a");
+  const { updatedAt, liveGames, days } = getSchedule(edge);
 
   expect(updatedAt).toEqual(new Date("2025-12-28T22:45:00Z"));
   expect(liveGames.map(({ number }) => number)).toEqual([10]);

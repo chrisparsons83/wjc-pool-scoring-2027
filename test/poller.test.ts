@@ -4,7 +4,7 @@ import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-sou
 import { createPoller, type Poller } from "../src/poller/poller.ts";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
-import { getPoolGame } from "../src/pools/pool-game.ts";
+import { getGameView } from "../src/pools/game-view.ts";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import {
@@ -328,10 +328,10 @@ test("a Game read and corrected before goals were stored is read once more, and 
       .run(fetched - 3600, fetched);
   });
   const run = { edge, poller: createPoller(edge, quiet) };
-  expect(getPoolGame(edge, "a", 1)).toMatchObject({ goals: [], updatedAt: new Date("2026-12-26T21:55:00Z") });
+  expect(getGameView(edge, 1)).toMatchObject({ goals: [], updatedAt: new Date("2026-12-26T21:55:00Z") });
 
   expect(await game1FetchesAt(run, "2026-12-26T22:00:00Z")).toEqual(only(GAME_1));
 
-  expect(getPoolGame(edge, "a", 1)!.goals!.map(({ time }) => time)).toEqual(["0:44", "18:02", "2:22"]);
+  expect(getGameView(edge, 1)!.goals!.map(({ time }) => time)).toEqual(["0:44", "18:02", "2:22"]);
   expect(await game1FetchesAt(run, "2026-12-26T23:00:00Z")).toEqual([]);
 });

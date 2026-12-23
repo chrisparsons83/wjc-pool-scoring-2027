@@ -1,4 +1,4 @@
-import type { GamePick } from "../pools/pool-game.ts";
+import type { ListedPick } from "../pools/listed-pick.ts";
 import { pickKey } from "../pools/pool.ts";
 import { plural } from "../ui/plural.ts";
 import { type Toast, type ToastBatch, toastBatch } from "./toast-batch.ts";
@@ -13,13 +13,16 @@ const NOUNS: Record<(typeof STATS)[number], string> = {
   shutouts: "shutout",
 };
 
-type Gain = { pick: GamePick; points: number; did: string };
+/** A Pick, with the Handle of the Manager who drafted it. */
+type DraftedPick = ListedPick & { handle: string };
+
+type Gain = { pick: DraftedPick; points: number; did: string };
 
 /**
  * A toast for everyone whose Picks gained points, the biggest gain for a Roster first. Null if nobody's
  * did. A Pick that has just been matched, or gone to another Player, isn't somebody scoring.
  */
-export function scoringToasts(before: GamePick[], after: GamePick[]): ToastBatch | null {
+export function scoringToasts(before: DraftedPick[], after: DraftedPick[]): ToastBatch | null {
   const was = new Map(before.map((pick) => [pickKey(pick), pick]));
   const gains = after.flatMap((pick): Gain[] => {
     const earlier = was.get(pickKey(pick));
@@ -41,7 +44,7 @@ export function scoringToasts(before: GamePick[], after: GamePick[]): ToastBatch
 }
 
 /** "goal", "win and shutout" or "2 goals and 1 assist": numbered once there's more than one of anything. */
-function whatTheyDid(before: GamePick, after: GamePick): string {
+function whatTheyDid(before: DraftedPick, after: DraftedPick): string {
   const added = STATS.map((stat) => ({ stat, count: (after[stat] ?? 0) - (before[stat] ?? 0) })).filter(
     ({ count }) => count > 0,
   );

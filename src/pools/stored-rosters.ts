@@ -4,8 +4,8 @@ import type { Edge } from "../edge.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
 import type { Pool } from "./pool.ts";
 
-/** Loads every Manager's Roster in a Pool, each Pick with who it scores from. */
-export type RosterReader = ReturnType<typeof rosterReader>;
+/** A Pick with who it scores from. */
+export type MatchedPick = ReturnType<ReturnType<typeof rosterReader>>[number]["picks"][number];
 
 /**
  * Reads what Picks are matched from, once, and gives back a function that loads every Manager's
