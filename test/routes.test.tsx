@@ -2,6 +2,8 @@ import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { CheckPageView } from "../src/checks/check-page-view.tsx";
 import { getCheckPage } from "../src/checks/check-page.ts";
+import { GamePage } from "../src/pools/game-page.tsx";
+import { getPoolGame } from "../src/pools/pool-game.ts";
 import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
@@ -85,6 +87,47 @@ test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", asyn
   // Before the Game, its start: the time alone when the date is the one the Game is listed under.
   expect(text).toMatch(/Czechia vs Norway 6:00 PM UTC/);
   expect(text).toMatch(/USA vs Germany Sun, Dec 27, 1:30 AM UTC/);
+});
+
+test("/pool/{p}/game/{n} renders a Game in play, with the Pool's Picks by Manager", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const html = renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />);
+  const text = readable(html);
+
+  expect(text).toContain("Group B");
+  expect(text).toContain("Finland 5–0 Latvia");
+  expect(text).toContain("● LIVE 2nd period");
+  expect(text).toContain("Finland Goaltending");
+  expect(text).toContain("No picks: 2slow, bobrovsky, nickfrompitt, tgmills");
+  // The switcher keeps the Game, and the tabs lead back to the schedule.
+  expect(links(html)).toEqual([
+    ...["a", "b", "c", "d", "e"].map((pool) => `/pool/${pool}/game/10`),
+    "/pool/a",
+    "/pool/a/schedule",
+  ]);
+});
+
+test("/pool/{p}/game/{n} renders an undecided Game", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+
+  const text = readable(renderToString(<GamePage page={getPoolGame(edge, "a", 21)!} />));
+
+  expect(text).toContain("Relegation game");
+  expect(text).toContain("A5 vs B5");
+  expect(text).toContain("Matchup not yet decided");
+});
+
+test("the leaderboard's LIVE chips link to the Pool's page for the Game", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "b")} />);
+
+  expect(links(html)).toContain("/pool/b/game/10");
 });
 
 test("the tabs and switcher keep the viewer on the same page type", async () => {

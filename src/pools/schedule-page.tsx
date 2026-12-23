@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import type { Stage } from "../games/game.ts";
-import { LiveChip, periodName } from "../ui/live-chips.tsx";
-import { LocalTime } from "../ui/local-time.tsx";
+import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { PoolHeader } from "./pool-header.tsx";
 import type { PoolSchedule, ScheduleDay, ScheduleGame } from "./pool-schedule.ts";
 import { gamePath, type Pool } from "./pool.ts";
@@ -55,16 +54,16 @@ function Day({ pool, day: { day, games } }: { pool: Pool; day: ScheduleDay }) {
 }
 
 function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleGame }) {
-  const { number, stage, status, home, guest, homeScore, guestScore, pickCount, points } = game;
+  const { number, stage, pickCount, points } = game;
   return (
     <li>
       <a href={gamePath(pool, number)}>
         <span className="stage">{STAGE_TAGS[stage]}</span>
         <span className="matchup">
-          {home} {status === "scheduled" ? "vs" : `${homeScore}–${guestScore}`} {guest}
+          <Matchup game={game} />
         </span>
         <span className="state">
-          <GameState day={day} game={game} />
+          <GameState game={game} listedUnder={day} />
         </span>
         <span className="figures">
           {pickCount ?? "–"} {pickCount === 1 ? "pick" : "picks"}
@@ -73,19 +72,4 @@ function GameRow({ pool, day, game }: { pool: Pool; day: string; game: ScheduleG
       </a>
     </li>
   );
-}
-
-function GameState({ day, game: { status, start, period, extraTime } }: { day: string; game: ScheduleGame }) {
-  switch (status) {
-    case "scheduled":
-      return <LocalTime at={start} listedUnder={day} />;
-    case "inPlay":
-      return (
-        <>
-          <LiveChip /> {period && periodName(period)}
-        </>
-      );
-    case "completed":
-      return <>Final{extraTime && ` (${extraTime})`}</>;
-  }
 }

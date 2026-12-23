@@ -1,14 +1,14 @@
-import { type Pool, poolPath, POOLS, type PoolView } from "./pool.ts";
+import { type Pool, POOLS } from "./pool.ts";
 
 /**
- * A B C D E, each to the same view of that Pool. Plain links, so each is loaded as the cached page it
+ * A B C D E, each to the same page of that Pool. Plain links, so each is loaded as the cached page it
  * is.
  */
-export function PoolSwitcher({ current, view }: { current: Pool; view: PoolView }) {
+export function PoolSwitcher({ current, pathIn }: { current: Pool; pathIn: (pool: Pool) => string }) {
   return (
     <nav className="switcher" aria-label="Pool">
       {POOLS.map((pool) => (
-        <a key={pool} href={poolPath(pool, view)} aria-current={pool === current ? "page" : undefined}>
+        <a key={pool} href={pathIn(pool)} aria-current={pool === current ? "page" : undefined}>
           {pool.toUpperCase()}
         </a>
       ))}
