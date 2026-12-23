@@ -57,7 +57,7 @@ test("a draft still running shows only the Picks made, whatever order they were 
   expect(poolE).toEqual(["cyperone", "goodleftundone", "sprx", "tomjane"]);
 });
 
-test("a drafted row with no Player, Draft Pick number or Owner isn't a Pick yet", async () => {
+test("a drafted row with no Player, Draft Pick number or Handle isn't a Pick yet", async () => {
   const edge = createHarness();
   let sheet = fixture("sheets/d.csv");
   sheet = editSheetRow(sheet, "Landon DuPont", { player: "" });
