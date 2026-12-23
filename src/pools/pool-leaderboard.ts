@@ -5,9 +5,11 @@ import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
 import { POSITIONS, type Pool } from "./pool.ts";
-import { getPoolRosters } from "./stored-rosters.ts";
+import { rosterReader } from "./stored-rosters.ts";
 
 export interface LeaderboardRow {
+  /** The Pool the Roster was drafted in. */
+  pool: Pool;
   /** "1", or "T-1" when shared. */
   rank: string;
   /** As this Pool's sheet spells it. */
@@ -22,9 +24,8 @@ export interface LeaderboardRow {
   roster: ListedPick[];
 }
 
-export interface PoolLeaderboard {
-  pool: Pool;
-  rows: LeaderboardRow[];
+/** What every standings page says about how current it is. */
+export interface Freshness {
   /** The last successful IIHF fetch. Null before the first. */
   updatedAt: Date | null;
   liveGames: LiveGame[];
@@ -32,30 +33,50 @@ export interface PoolLeaderboard {
   firstGameStart: Date | null;
 }
 
-export function getPoolLeaderboard(
-  { db, now, playerOverrides }: Pick<Edge, "db" | "now" | "playerOverrides">,
-  pool: Pool,
-): PoolLeaderboard {
-  const rosters = getPoolRosters({ db, playerOverrides }, pool);
+export interface PoolLeaderboard extends Freshness {
+  pool: Pool;
+  rows: LeaderboardRow[];
+}
 
-  const ranked = rankRosters(rosters, getScoringFacts({ db, now }));
-  const rows = ranked.map(({ rank, handle, goals, assists, wins, shutouts, today, total, picks: scoredPicks }) => ({
-    rank,
-    handle,
-    goals,
-    assists,
-    wins,
-    shutouts,
-    today,
-    total,
-    roster: scoredPicks.sort(byPosThenPoints).map(toListedPick),
-  }));
+type StandingsEdge = Pick<Edge, "db" | "now" | "playerOverrides">;
+
+export function getPoolLeaderboard(edge: StandingsEdge, pool: Pool): PoolLeaderboard {
+  return { pool, rows: rosterRanker(edge)([pool]), ...getFreshness(edge) };
+}
+
+export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
   return {
-    pool,
-    rows,
     updatedAt: getLastFetch({ db }),
     liveGames: getLiveGames({ db }),
     firstGameStart: getUpcomingFirstGameStart({ db, now }),
+  };
+}
+
+/**
+ * Reads what points are worked out from, once, and gives back a function that ranks the Rosters of
+ * any Pools together.
+ */
+export function rosterRanker({ db, now, playerOverrides }: StandingsEdge): (pools: readonly Pool[]) => LeaderboardRow[] {
+  const rostersIn = rosterReader({ db, playerOverrides });
+  const facts = getScoringFacts({ db, now });
+
+  return (pools) => {
+    const rosters = pools.flatMap(rostersIn);
+
+    return rankRosters(rosters, facts).map(
+      ({ rank, pool, handle, goals, assists, wins, shutouts, today, total, picks: scoredPicks }) => ({
+        rank,
+        pool,
+        handle,
+        goals,
+        assists,
+        wins,
+        shutouts,
+        today,
+        total,
+        roster: scoredPicks.sort(byPosThenPoints).map(toListedPick),
+      }),
+    );
   };
 }
 

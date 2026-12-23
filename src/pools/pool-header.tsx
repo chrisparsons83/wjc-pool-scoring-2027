@@ -1,6 +1,6 @@
-import { UpdatedAgo } from "../ui/local-time.tsx";
+import { PageTitle } from "../ui/page-title.tsx";
 import { PoolSwitcher } from "./pool-switcher.tsx";
-import { type Pool, poolPath, type PoolView } from "./pool.ts";
+import { type Pool, poolName, poolPath, type PoolView } from "./pool.ts";
 
 const TABS: { view: PoolView; name: string }[] = [
   { view: "standings", name: "Standings" },
@@ -36,12 +36,7 @@ export function PoolHeader({ pool, view, subpagePathIn, updatedAt }: Props) {
           </a>
         ))}
       </nav>
-      <h1>Pool {pool.toUpperCase()}</h1>
-      {updatedAt && (
-        <p className="quiet">
-          <UpdatedAgo at={updatedAt} />
-        </p>
-      )}
+      <PageTitle title={poolName(pool)} updatedAt={updatedAt} />
     </>
   );
 }

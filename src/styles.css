@@ -15,6 +15,8 @@ main {
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
+  /* The Rank column of every table of standings. */
+  --rank-width: 3rem;
 }
 
 table {
@@ -54,6 +56,11 @@ td {
   font-weight: 600;
   text-align: center;
   text-decoration: none;
+}
+
+.switcher .divider {
+  border-left: 1px solid var(--line);
+  margin-inline: 0.15rem;
 }
 
 .switcher a[aria-current="page"] {
@@ -173,6 +180,51 @@ h2 {
   text-align: right;
 }
 
+/* A heading that leads somewhere. */
+.format :is(h2, h3) a {
+  color: inherit;
+}
+
+.format h2 {
+  font-size: 1.25rem;
+}
+
+.format h3 {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+}
+
+/* The number columns are one width, so they line up from Pool to Pool. */
+.compact .rank {
+  width: var(--rank-width);
+  white-space: nowrap;
+}
+
+.compact .number {
+  width: 3.5rem;
+}
+
+.compact .name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.compact td.total {
+  font-weight: 700;
+}
+
+.pool-chip {
+  display: inline-block;
+  min-width: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
 .live-chip {
   margin-right: 0.25rem;
   color: var(--live);
@@ -190,7 +242,6 @@ h2 {
   /* Collapsed borders don't move with a pinned cell. */
   border-collapse: separate;
   border-spacing: 0;
-  --rank-width: 3rem;
 }
 
 /* Child selectors keep the leaderboard's own cell styles off the Roster nested inside it. */
@@ -286,6 +337,7 @@ h2 {
 @media (max-width: 30rem) {
   main {
     padding: 1rem 0.5rem;
+    --rank-width: 2.5rem;
   }
 
   th,
@@ -295,7 +347,6 @@ h2 {
 
   .leaderboard {
     font-size: 0.875rem;
-    --rank-width: 2.5rem;
   }
 
   .drill-in-panel {

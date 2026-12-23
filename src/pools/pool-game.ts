@@ -9,7 +9,7 @@ import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
 import { playingIn } from "./playing-in.ts";
 import { type Pool, POSITIONS } from "./pool.ts";
-import { getPoolRosters } from "./stored-rosters.ts";
+import { rosterReader } from "./stored-rosters.ts";
 
 /** A Pick playing in the Game, with what it has scored in it. */
 export interface GamePick extends ListedPick {
@@ -49,7 +49,7 @@ export function getPoolGame(
   const isPlaying = playingIn(game);
   if (!isPlaying) return { ...page, picks: null };
 
-  const rosters = getPoolRosters({ db, playerOverrides }, pool).map(({ handle, picks }) => ({
+  const rosters = rosterReader({ db, playerOverrides })(pool).map(({ handle, picks }) => ({
     handle,
     picks: picks.filter(({ pick }) => isPlaying(pick)),
   }));
