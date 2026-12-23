@@ -131,11 +131,15 @@ test("a Game page has toasts for what its Picks score", async () => {
   const page = getPoolGame(edge, "a", 10)!;
   const withPick = (goals: number) => ({
     ...page,
-    picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }],
+    // Of the second Country, whose list a phone starts with hidden.
+    picksByCountry: [
+      { country: "Finland", picks: [] },
+      { country: "Latvia", picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }] },
+    ],
   });
 
   expect(lines(gameChanges(withPick(0), withPick(1)))).toEqual(["Gavin McKenna goal, +1 for chrisp"]);
-  expect(lines(gameChanges({ ...page, picks: null }, withPick(1)))).toBeNull();
+  expect(lines(gameChanges({ ...page, picksByCountry: null }, withPick(1)))).toBeNull();
 });
 
 test("All Pools, the schedule and the draft board have no toasts", async () => {

@@ -158,11 +158,15 @@ test("a Game page highlights what its Picks score", async () => {
   const page = { ...getPoolGame(edge, "a", 10)!, liveGames: [] };
   const withPick = (goals: number) => ({
     ...page,
-    picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }],
+    // Of the second Country, whose list a phone starts with hidden.
+    picksByCountry: [
+      { country: "Finland", picks: [] },
+      { country: "Latvia", picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }] },
+    ],
   });
 
   expect(sorted(gameChanges(withPick(0), withPick(1)))).toEqual(["pick a 1 goals", "pick a 1 total"]);
-  expect(sorted(gameChanges({ ...page, picks: null }, withPick(1)))).toEqual([]);
+  expect(sorted(gameChanges({ ...page, picksByCountry: null }, withPick(1)))).toEqual([]);
 });
 
 test("the draft board highlights a Pick newly filled or replaced, and otherwise only changed points", async () => {

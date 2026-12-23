@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
-import { getPoolGame } from "../src/pools/pool-game.ts";
+import { getPoolGame, type PoolGame } from "../src/pools/pool-game.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { createHarness, type Harness, syncWithGame10InPlay } from "./harness.ts";
 
@@ -13,24 +13,30 @@ async function before2027(): Promise<Harness> {
   return edge;
 }
 
-test("before the start, Picks are listed F, D, G, then by draft number, each with its Manager", async () => {
+test("before the start, Picks are listed F, D, G, then by draft number, each with its Manager, a list for each Country", async () => {
   const edge = await before2027();
 
   // Czechia v Norway.
-  const { game, picks } = getPoolGame(edge, "a", 1)!;
+  const { game, picksByCountry } = getPoolGame(edge, "a", 1)!;
 
   expect(game).toMatchObject({ status: "scheduled", start: new Date("2026-12-26T18:00:00Z") });
-  expect(picks!.map(({ name, pos, handle, total }) => [name, pos, handle, total])).toEqual([
+  expect(picksByCountry!.map(({ country }) => country)).toEqual(["Czechia", "Norway"]);
+  const [czechia, norway] = picksByCountry!.map(({ picks }) =>
+    picks.map(({ name, pos, handle, total }) => [name, pos, handle, total]),
+  );
+  expect(czechia).toEqual([
     ["Adam Benák", "F", "tgmills", 0],
     ["Vojtěch Čihař", "F", "tgmills", 0],
     ["Adam Novotný", "F", "christhrowsrocks", 0],
     ["Václav Nestrašil", "F", "2slow", 0],
     ["Matouš Jan Kucharčík", "F", "sprx", 0],
-    ["Tinus Luc Koblar", "F", "2slow", 0],
-    ["Niklas Aaram-Olsen", "F", "nickfrompitt", 0],
     ["Vladimír Dravecký", "D", "sprx", 0],
     ["Radim Mrtka", "D", "bobrovsky", 0],
     ["Team G Czechia", "G", "bobrovsky", 0],
+  ]);
+  expect(norway).toEqual([
+    ["Tinus Luc Koblar", "F", "2slow", 0],
+    ["Niklas Aaram-Olsen", "F", "nickfrompitt", 0],
   ]);
 });
 
@@ -46,9 +52,9 @@ async function game10InPlay(): Promise<Harness> {
   return edge;
 }
 
-/** Pool A's Picks in Game 10, as listed. */
+/** Pool A's Picks in Game 10, as listed: Finland's, then Latvia's. */
 function picksOf(edge: Harness) {
-  return getPoolGame(edge, "a", 10)!.picks!;
+  return getPoolGame(edge, "a", 10)!.picksByCountry!.flatMap(({ picks }) => picks);
 }
 
 /** The first of them, down to the last with any points. */
@@ -110,8 +116,19 @@ test("a knockout Game still to be decided has nothing of the Pool's to list", as
 
   expect(getPoolGame(edge, "a", 21)).toMatchObject({
     game: { stage: "Relegation game", home: "A5", guest: "B5" },
-    picks: null,
+    picksByCountry: null,
   });
+});
+
+test("a Country nobody in the Pool drafted from still has its list, with nothing in it", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  await syncSchedule(edge);
+
+  // Pool B has nobody from Latvia but its Goaltending, and Pool D nobody at all.
+  const count = ({ picksByCountry }: PoolGame) => picksByCountry!.map(({ country, picks }) => [country, picks.length]);
+  expect(count(getPoolGame(edge, "b", 10)!)).toEqual([["Finland", 8], ["Latvia", 1]]);
+  expect(count(getPoolGame(edge, "d", 10)!)[1]).toEqual(["Latvia", 0]);
 });
 
 test("there's no page for a Game number that isn't on the schedule", async () => {

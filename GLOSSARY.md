@@ -75,6 +75,10 @@ _Avoid_: Team, nation
 One tournament match between two countries.
 _Avoid_: Match
 
+**Goal**:
+A goal scored in a game's regulation or overtime, with up to two assists. Shootout goals aren't goals, though a shootout adds one to its winner's score.
+_Avoid_: Scoring event, scoring play
+
 **Stage**:
 The part of the tournament a game belongs to: Group A, Group B, Relegation game, Quarterfinal, Semifinal, Bronze medal game, Gold medal game.
 _Avoid_: Round, phase

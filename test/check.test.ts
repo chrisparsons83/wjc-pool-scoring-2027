@@ -1,22 +1,15 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import BetterSqlite3 from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { CheckPageView } from "../src/checks/check-page-view.tsx";
 import { getCheckPage } from "../src/checks/check-page.ts";
-import { openDatabase } from "../src/db/database.ts";
 import { countryPlayersUrl } from "../src/iihf/score-source.ts";
 import { syncGame, syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import type { Pool } from "../src/pools/pool.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, editSheetRow, fixture, type Harness, readable } from "./harness.ts";
+import { createHarness, databaseUpgradedFrom, editSheetRow, fixture, type Harness, readable } from "./harness.ts";
 
 type RowChanges = Parameters<typeof editSheetRow>[2];
 
@@ -220,37 +213,17 @@ test("suggestions show birth date and club, as far as IIHF gives them", async ()
   expect(text).toContain("(Sebastian TESTAMAN)");
 });
 
-/**
- * A database file as it was before squads had birth dates and clubs, holding one Finn and the ETag
- * his squad was read with. Gives back its path.
- */
-function databaseWithoutBirthDates(etag: string): string {
-  const folder = mkdtempSync(join(tmpdir(), "wjc-"));
-  onTestFinished(() => rmSync(folder, { recursive: true }));
-  const migrations = join(folder, "drizzle");
-  cpSync("drizzle", migrations, { recursive: true });
-  const journalFile = join(migrations, "meta/_journal.json");
-  const journal = JSON.parse(readFileSync(journalFile, "utf8"));
-  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < 7);
-  writeFileSync(journalFile, JSON.stringify(journal));
-
-  const path = join(folder, "wjc.sqlite");
-  const client = new BetterSqlite3(path);
-  migrate(drizzle({ client }), { migrationsFolder: migrations });
-  client
-    .prepare("INSERT INTO iihf_players (id, country, family_name, given_name, pos) VALUES (?, ?, ?, ?, ?)")
-    .run("1", "Finland", "TESTAMAN", "Alexander", "F");
-  client
-    .prepare("INSERT INTO iihf_fetches (url, etag, fetched_at) VALUES (?, ?, ?)")
-    .run(countryPlayersUrl("FIN"), etag, 0);
-  client.close();
-  return path;
-}
-
 test("squads stored before birth dates and clubs were get them on the next sync", async () => {
   const edge = createHarness();
   const etag = '"as-stored"';
-  edge.db = openDatabase(databaseWithoutBirthDates(etag));
+  edge.db = databaseUpgradedFrom(7, (client) => {
+    client
+      .prepare("INSERT INTO iihf_players (id, country, family_name, given_name, pos) VALUES (?, ?, ?, ?, ?)")
+      .run("1", "Finland", "TESTAMAN", "Alexander", "F");
+    client
+      .prepare("INSERT INTO iihf_fetches (url, etag, fetched_at) VALUES (?, ?, ?)")
+      .run(countryPlayersUrl("FIN"), etag, 0);
+  });
   serveRows(edge, "a", [
     ["Michal Čapoš", { handle: "duck", draftPick: "101", drafted: "Yes", player: "Bo Testaman", country: "Finland" }],
   ]);

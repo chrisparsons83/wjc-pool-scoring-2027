@@ -1,7 +1,6 @@
 import { COUNTRIES, type CountryCode, isCountryCode } from "../games/country.ts";
 import { type GameDetails, type GameStatus, GAME_STATUSES, type Stage } from "../games/game.ts";
 import type { Position } from "../pools/pool.ts";
-import type { PlayerStatLine } from "../scoring/scoring.ts";
 
 /**
  * The IIHF Game Center API: undocumented, keyless, and without CORS, so only the server can call
@@ -53,6 +52,24 @@ export interface IihfPlayer {
   club: string | null;
 }
 
+export interface Goal {
+  gameNumber: number;
+  /** IIHF's own id for the event. */
+  id: number;
+  /** "1", "2", "3" or "OT". */
+  period: string;
+  /** How far into the Game it was scored. The clock runs on from one period to the next. */
+  gameSeconds: number;
+  /** A Country's name, or IIHF's placeholder text until it's decided. */
+  country: string;
+  /** Null until IIHF says who scored it. */
+  scorerId: string | null;
+  assistIds: string[];
+  /** The score once it was scored. */
+  homeScore: number;
+  guestScore: number;
+}
+
 export function readSchedule(source: ScoreSource): Promise<Answer<GameDetails[]>> {
   return read(source, SCHEDULE_URL, (payload: { games: ScheduleEntry[] }) =>
     payload.games.map((entry) => toGameDetails(entry, entry)),
@@ -66,10 +83,10 @@ export function readGame(source: ScoreSource, number: number): Promise<Answer<Ga
   }));
 }
 
-/** Everyone with a goal or an assist in one Game. */
-export function readPlayerStatLines(source: ScoreSource, number: number): Promise<Answer<PlayerStatLine[]>> {
+/** One Game's goals in regulation and overtime. */
+export function readGoals(source: ScoreSource, number: number): Promise<Answer<Goal[]>> {
   return read(source, gameUrls(number).events, (payload: { events: GameEvent[] }) =>
-    toPlayerStatLines(number, payload.events),
+    payload.events.filter(isGoal).map((event) => toGoal(number, event)),
   );
 }
 
@@ -128,8 +145,19 @@ type GamePayload = GameEntry & { state: GameState; periodScores: { period: strin
 interface GameEvent {
   type: string;
   code: string;
+}
+
+interface GoalEvent extends GameEvent {
+  id: number;
+  period: string;
+  /** As "34:06", which is 14:06 into the 2nd period. */
+  time: string;
+  teamCode: string;
+  /** A goal can be up before IIHF says who scored it. */
   playerId?: string;
   assistIds?: string[];
+  homeScore: number;
+  guestScore: number;
 }
 
 interface PlayerEntry {
@@ -189,18 +217,21 @@ function toCountry(code: string): string {
  * Shootout attempts arrive as `goalkeeperChange` events coded GWS, and the deciding one as `other`
  * coded GWG, so only a real goal has both this type and this code.
  */
-function toPlayerStatLines(gameNumber: number, events: GameEvent[]): PlayerStatLine[] {
-  const lines = new Map<string, PlayerStatLine>();
-  const add = (playerId: string, stat: "goals" | "assists") => {
-    const line = lines.get(playerId) ?? { gameNumber, playerId, goals: 0, assists: 0 };
-    line[stat] += 1;
-    lines.set(playerId, line);
+function isGoal(event: GameEvent): event is GoalEvent {
+  return event.type === "goal" && event.code === "GOL";
+}
+
+function toGoal(gameNumber: number, event: GoalEvent): Goal {
+  const [minutes, seconds] = event.time.split(":").map(Number) as [number, number];
+  return {
+    gameNumber,
+    id: event.id,
+    period: event.period,
+    gameSeconds: minutes * 60 + seconds,
+    country: toCountry(event.teamCode),
+    scorerId: event.playerId || null,
+    assistIds: event.assistIds ?? [],
+    homeScore: event.homeScore,
+    guestScore: event.guestScore,
   };
-  for (const { type, code, playerId, assistIds = [] } of events) {
-    if (type !== "goal" || code !== "GOL") continue;
-    // A goal can be up before IIHF says who scored it.
-    if (playerId) add(playerId, "goals");
-    for (const assistId of assistIds) add(assistId, "assists");
-  }
-  return [...lines.values()];
 }

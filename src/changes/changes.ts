@@ -3,7 +3,7 @@ import type { ManagerPage } from "../managers/manager-page.ts";
 import type { Overview, OverviewRow } from "../pools/all-pools.ts";
 import type { DraftBoard } from "../pools/draft-board.ts";
 import type { ListedPick } from "../pools/listed-pick.ts";
-import type { PoolGame } from "../pools/pool-game.ts";
+import type { GamePick, PoolGame } from "../pools/pool-game.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
 import type { PoolSchedule } from "../pools/pool-schedule.ts";
 import { type Pool, pickKey, rosterKey } from "../pools/pool.ts";
@@ -79,14 +79,19 @@ export function scheduleChanges(before: PoolSchedule, after: PoolSchedule): Chan
   return { highlights: changed(figures(before), figures(after)), toasts: null };
 }
 
+/** Both Countries' Picks, whichever of them a phone is showing. */
+function picksIn({ picksByCountry }: PoolGame): GamePick[] {
+  return (picksByCountry ?? []).flatMap(({ picks }) => picks);
+}
+
 export function gameChanges(before: PoolGame, after: PoolGame): Changes {
-  const figures = ({ game, picks, liveGames }: PoolGame): Figure[] => [
-    ...(picks ?? []).flatMap(pickFigures),
-    ...[...liveGames, game].map(scoreFigure),
+  const figures = (page: PoolGame): Figure[] => [
+    ...picksIn(page).flatMap(pickFigures),
+    ...[...page.liveGames, page.game].map(scoreFigure),
   ];
   return {
     highlights: changed(figures(before), figures(after)),
-    toasts: scoringToasts(before.picks ?? [], after.picks ?? []),
+    toasts: scoringToasts(picksIn(before), picksIn(after)),
   };
 }
 
