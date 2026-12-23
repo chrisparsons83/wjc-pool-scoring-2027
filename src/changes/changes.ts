@@ -8,7 +8,8 @@ import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
 import type { PoolSchedule } from "../pools/pool-schedule.ts";
 import { type Pool, pickKey, rosterKey } from "../pools/pool.ts";
 import { pickToasts } from "./pick-toasts.ts";
-import { scoringToasts, STATS, type ToastBatch } from "./scoring-toasts.ts";
+import { scoringToasts, STATS } from "./scoring-toasts.ts";
+import type { ToastBatch } from "./toast-batch.ts";
 
 /** What a new read of a page's data changed, against what the page was showing. */
 export interface Changes {

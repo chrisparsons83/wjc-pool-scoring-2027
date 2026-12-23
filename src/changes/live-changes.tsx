@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { LiveRead } from "../ui/use-live-refresh.ts";
 import type { Changes } from "./changes.ts";
-import type { ToastBatch } from "./scoring-toasts.ts";
+import type { ToastBatch } from "./toast-batch.ts";
 import { Toasts } from "./toasts.tsx";
 import { afterVisibleFor } from "./visible-time.ts";
 

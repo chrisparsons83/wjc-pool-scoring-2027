@@ -1,7 +1,7 @@
 import { isValidElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
-import type { ToastBatch } from "../src/changes/scoring-toasts.ts";
+import type { ToastBatch } from "../src/changes/toast-batch.ts";
 import { Toasts } from "../src/changes/toasts.tsx";
 import { readable } from "./harness.ts";
 
@@ -35,6 +35,12 @@ test("the list takes its label from what it announces", () => {
   expect(render({ label: "Picks made", shown, more: 0 })).toContain('<ul class="toasts" aria-label="Picks made">');
 });
 
+test("a Close button is named for whom its toast is about", () => {
+  const shown = [{ name: "Landon DuPont", text: "picked by duck, 1.02" }];
+
+  expect(readable(render({ label: "Picks made", shown, more: 0 }))).toMatch(/Close Landon DuPont (?!,)/);
+});
+
 test("two toasts with the same name both show and are both announced", () => {
   const shown = [
     { name: "Elias Pettersson", text: "picked by duck, 1.02" },
@@ -43,9 +49,11 @@ test("two toasts with the same name both show and are both announced", () => {
 
   const html = readable(render({ label: "Picks made", shown, more: 0 }));
 
-  // Once to be announced, and once in the list.
-  expect(html.match(/duck, 1\.02/g)).toHaveLength(2);
-  expect(html.match(/sprx, 1\.06/g)).toHaveLength(2);
+  // Announced, listed and in the name of its Close button, which has to say which of the two it closes.
+  expect(html.match(/duck, 1\.02/g)).toHaveLength(3);
+  expect(html.match(/sprx, 1\.06/g)).toHaveLength(3);
+  expect(html).toContain("Close Elias Pettersson, picked by duck, 1.02");
+  expect(html).toContain("Close Elias Pettersson, picked by sprx, 1.06");
 
   // Both the announcement and the list tell the two apart.
   const lists = siblingKeys({ label: "Picks made", shown, more: 0 });

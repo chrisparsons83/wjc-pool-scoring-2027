@@ -1,6 +1,6 @@
 import type { DraftBoard } from "../pools/draft-board.ts";
 import { pickNumber } from "../pools/draft-order.ts";
-import { type ToastBatch, toastBatch } from "./scoring-toasts.ts";
+import { type ToastBatch, toastBatch } from "./toast-batch.ts";
 
 /**
  * A toast for every Pick made: a cell of the draft board that had no Player, undrafted or in conflict,
@@ -8,13 +8,13 @@ import { type ToastBatch, toastBatch } from "./scoring-toasts.ts";
  * announced, as the site can't always tell a Replacement from a correction.
  */
 export function pickToasts(before: DraftBoard, after: DraftBoard): ToastBatch | null {
-  const empty = new Set(
+  const emptyBefore = new Set(
     before.rounds.flatMap((cells) => cells.filter(({ kind }) => kind !== "pick").map(({ draftPick }) => draftPick)),
   );
   const made = after.rounds
     .flatMap((cells) =>
       cells.flatMap((cell, column) => {
-        if (cell.kind !== "pick" || !empty.has(cell.draftPick)) return [];
+        if (cell.kind !== "pick" || !emptyBefore.has(cell.draftPick)) return [];
         // Where nobody else is named, the Pick is its column's Manager's.
         return [{ ...cell, handle: cell.pickedBy ?? after.managers[column]! }];
       }),

@@ -284,7 +284,7 @@ The draft board announces picks as they're made: "**Gavin McKenna** picked by ch
 
 Three show at most, then a line that counts the rest ("and 17 more"). A new batch takes the place of the one showing. A screen reader calls the list "Points scored" or "Picks made".
 
-They are flat teal boxes with ink text and a 2px ink border, along the bottom of the screen on phones and at the bottom right, 24rem wide, from 900px. They slide up, stay for 8 seconds and have a "Close" button each. Hovering over one, or focusing it, keeps them all open. They never take focus, and a screen reader is told of them politely. Highlights aren't announced.
+They are flat teal boxes with ink text and a 2px ink border, along the bottom of the screen on phones and at the bottom right, 24rem wide, from 900px. They slide up, stay for 8 seconds and have a "Close" button each, which a screen reader calls "Close Gavin McKenna", or with the rest of the toast too where two share a name. Hovering over one, or focusing it, keeps them all open. They never take focus, and a screen reader is told of them politely. Highlights aren't announced.
 
 ### Time and motion
 
