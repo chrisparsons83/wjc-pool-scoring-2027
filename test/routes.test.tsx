@@ -11,9 +11,11 @@ import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
 import { SchedulePage } from "../src/pools/schedule-page.tsx";
+import { SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, syncWithGame10InPlay } from "./harness.ts";
+import type { Edge } from "../src/edge.ts";
+import { createHarness, fixture, syncWithGame10InPlay } from "./harness.ts";
 
 test("/pool/{p} renders", async () => {
   const edge = createHarness();
@@ -204,4 +206,50 @@ test("/all/{format} renders each Roster with its Pool, and the Pool page's drill
   const onPoolPage = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "e")} />);
   expect(drillIn(html, "tomjane")).toContain("Goaltending");
   expect(drillIn(html, "tomjane")).toBe(drillIn(onPoolPage, "tomjane"));
+});
+
+/** Every standings page, rendered. */
+function standingsPages(edge: Edge): string[] {
+  return [
+    renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />),
+    renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />),
+    renderToString(<OverviewPage overview={getOverview(edge)} />),
+  ];
+}
+
+/** The column headings of a page's first table. */
+function headings(html: string): string[] {
+  const head = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
+  return [...head.matchAll(/<th [^>]*>([^<]*)</g)].map((match) => match[1]!);
+}
+
+test("standings pages add the Left column and Out tags once a Country is Eliminated", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+
+  const before = standingsPages(edge);
+  for (const html of before) expect(readable(html)).not.toMatch(/\bLeft\b|\bOut\b/);
+
+  // The Relegation game, finished, is the first Game anyone goes out in.
+  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
+  for (const game of schedule.games) {
+    if (game.number <= 21) Object.assign(game, { status: "completed", homeScore: 3, guestScore: 2 });
+    if (game.number === 21) Object.assign(game, { homeTeamCode: "GER", guestTeamCode: "LAT" });
+  }
+  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
+  await syncSchedule(edge);
+  const [pool, ranking, overview] = standingsPages(edge) as [string, string, string];
+
+  expect(headings(pool)).toEqual(["Rank", "Manager", "G", "A", "W", "SO", "Today", "Left", "Total"]);
+  expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "G", "A", "W", "SO", "Left", "Today", "Total"]);
+  expect(headings(overview)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
+  for (const html of [pool, ranking]) {
+    expect(readable(html)).toContain("Left = Picks whose Country is still playing");
+    expect(drillIn(html, "duck")).toContain(">Out</span>");
+    expect(drillIn(html, "sprx")).not.toContain(">Out</span>");
+  }
+  // The Roster still spans the whole table.
+  expect(pool).toContain(`colSpan="${headings(pool).length}"`);
 });

@@ -26,14 +26,18 @@ export function PickColumns() {
   );
 }
 
-/** `draftedBy` names the Manager under the Player, where the list isn't one Manager's Roster. */
-export function PickRow({ pick, draftedBy }: { pick: ListedPick; draftedBy?: string }) {
+/**
+ * `draftedBy` names the Manager under the Player, where the list isn't one Manager's Roster. A Pick
+ * given as `eliminated` is dimmed and tagged "Out".
+ */
+export function PickRow({ pick, draftedBy }: { pick: ListedPick & { eliminated?: boolean }; draftedBy?: string }) {
   // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
   const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (
-    <tr>
+    <tr className={pick.eliminated ? "eliminated" : undefined}>
       <td>
         {pick.name}
+        {pick.eliminated && <span className="out-tag">Out</span>}
         {draftedBy && <span className="drafted-by">{draftedBy}</span>}
         {pick.unmatched && <span className="not-matched">not matched</span>}
       </td>

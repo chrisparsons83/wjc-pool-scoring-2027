@@ -22,7 +22,7 @@ export function rosterReader({ db, playerOverrides }: Pick<Edge, "db" | "playerO
     return [...handles].map((handle) => ({
       pool,
       handle,
-      picks: (picksByHandle.get(handle) ?? []).map((pick) => ({ pick, match: matchPick(pick) })),
+      picks: (picksByHandle.get(handle) ?? []).map((pick) => ({ pick, match: matchPick(pick), country: pick.country })),
     }));
   };
 }

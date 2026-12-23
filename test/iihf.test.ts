@@ -24,7 +24,7 @@ function goaltending(edge: Harness, country: string) {
 
 /** What a Pick of one IIHF Player has scored, whether or not any sheet names them. */
 function skater(edge: Harness, playerId: string) {
-  const roster = { handle: "duck", picks: [{ match: { kind: "player" as const, playerId } }] };
+  const roster = { handle: "duck", picks: [{ match: { kind: "player" as const, playerId }, country: "Sweden" }] };
   const { goals, assists } = rankRosters([roster], getScoringFacts(edge))[0]!;
   return { goals, assists };
 }

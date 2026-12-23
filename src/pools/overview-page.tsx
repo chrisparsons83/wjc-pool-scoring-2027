@@ -33,6 +33,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
 }
 
 function CompactTable({ rows }: { rows: OverviewRow[] }) {
+  const showLeft = rows.some((row) => row.left !== null);
   return (
     <table className="compact">
       <thead>
@@ -41,6 +42,11 @@ function CompactTable({ rows }: { rows: OverviewRow[] }) {
             Rank
           </th>
           <th scope="col">Manager</th>
+          {showLeft && (
+            <th scope="col" className="number">
+              Left
+            </th>
+          )}
           <th scope="col" className="number">
             Today
           </th>
@@ -50,10 +56,11 @@ function CompactTable({ rows }: { rows: OverviewRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ rank, handle, today, total }) => (
+        {rows.map(({ rank, handle, left, today, total }) => (
           <tr key={handle}>
             <td className="rank">{rank}</td>
             <td className="name">{handle}</td>
+            {showLeft && <td className="number">{left}</td>}
             <td className="number">{today}</td>
             <td className="number total">{total}</td>
           </tr>
