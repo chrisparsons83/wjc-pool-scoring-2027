@@ -34,15 +34,17 @@ function Picks({ pool, picks }: { pool: Pool; picks: GamePick[] }) {
   const poolName = `Pool ${pool.toUpperCase()}`;
   if (picks.length === 0) return <p>No players from {poolName} in this game.</p>;
   return (
-    <table className="picks">
-      <thead>
-        <PickColumns />
-      </thead>
-      <tbody>
-        {picks.map((pick) => (
-          <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle}, ${poolName}`} />
-        ))}
-      </tbody>
-    </table>
+    <div className="scroller">
+      <table className="picks">
+        <thead>
+          <PickColumns />
+        </thead>
+        <tbody>
+          {picks.map((pick) => (
+            <PickRow key={pick.draftPick} pick={pick} draftedBy={`${pick.handle}, ${poolName}`} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

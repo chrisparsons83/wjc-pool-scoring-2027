@@ -50,37 +50,39 @@ export function OverviewPage({ overview }: { overview: Overview }) {
 function CompactTable({ rows }: { rows: OverviewRow[] }) {
   const showLeft = showsLeft(rows);
   return (
-    <table className="compact">
-      <thead>
-        <tr>
-          <th scope="col" className="rank">
-            Rank
-          </th>
-          <th scope="col">Manager</th>
-          {showLeft && (
-            <th scope="col" className="number">
-              Left
+    <div className="scroller">
+      <table className="compact">
+        <thead>
+          <tr>
+            <th scope="col" className="rank">
+              Rank
             </th>
-          )}
-          <th scope="col" className="number">
-            Today
-          </th>
-          <th scope="col" className="number total">
-            Total
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.handle} className={isLeader(row) ? "leader" : undefined}>
-            <td className="rank">{row.rank}</td>
-            <td className="name">{row.handle}</td>
-            {showLeft && <td className="number">{row.left}</td>}
-            <td className="number">{row.today}</td>
-            <td className="number total">{row.total}</td>
+            <th scope="col">Manager</th>
+            {showLeft && (
+              <th scope="col" className="number">
+                Left
+              </th>
+            )}
+            <th scope="col" className="number">
+              Today
+            </th>
+            <th scope="col" className="number total">
+              Total
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.handle} className={isLeader(row) ? "leader" : undefined}>
+              <td className="rank">{row.rank}</td>
+              <td className="name">{row.handle}</td>
+              {showLeft && <td className="number">{row.left}</td>}
+              <td className="number">{row.today}</td>
+              <td className="number total">{row.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -79,6 +79,12 @@ typography:
   pool-heading:
     fontFamily: "Archivo, Arial, sans-serif"
     fontSize: "1.3rem"
+  page-title:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "2rem"
+  page-title-phone:
+    fontFamily: "Archivo, Arial, sans-serif"
+    fontSize: "1.875rem"
   total-phone:
     fontFamily: "Archivo, Arial, sans-serif"
     fontSize: "1.2rem"
@@ -157,13 +163,15 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Full header title | 122% | 850 | 7.2rem (3.2rem), line height 0.86. "Pool" sits above the letter at half size |
 | Strip header title | 122% | 850 | 2.75rem (1.5rem) |
 | "8×8" and "10×10" on All Pools | 122% | 850 | 2.5rem (2rem) |
+| The roster panel's handle | 122% | 850 | 2.25rem |
+| Page not found, server error and `/check` titles | 122% | 850 | The browser's own for a top heading, 2rem (1.875rem) |
 | Other headings | 122% | 850 | 1rem to 1.6rem |
 | Total | 105% | 850 | 1.5rem (1.2rem). The leader's is 2.25rem (1.75rem) |
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
 | Matchups, "Also in", the header's date line, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
 | Numbers in columns | 78% | as body | Tabular figures, right-aligned |
-| Column headings | 75% (70%) | 500 | 0.8125rem (0.75rem), in aqua |
+| Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem |
 
 "Phones" means up to 40rem wide. Between 900px and 1199px, padding is tighter and All Pools drops to 0.9rem handles and 1.2rem totals (1.6rem for the leader), so three pools, or a table and a panel, still fit.
 
@@ -177,7 +185,7 @@ In CSS, `body` sets family, size and width one at a time. With the `font` shorth
 
 One column, at most 40rem, with a 1rem gutter (0.75rem on phones). Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
 
-A wide table scrolls inside its own box, so the page never scrolls sideways. Rank, Manager and Total stay pinned while the columns between them scroll. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned.
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's pick list scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
 ### From 900px
 
@@ -192,7 +200,7 @@ A wide table scrolls inside its own box, so the page never scrolls sideways. Ran
 | Manager | Rosters side by side. A single roster takes the full width |
 | `/check` | Only the tables get wider |
 
-The server's HTML is the same for everyone, so CSS alone chooses the layout. Each row has a button that expands it and a button that selects it, and the one not in use is `display: none`, which also hides it from keyboards and screen readers.
+The server's HTML is the same for everyone, so CSS alone chooses the layout. In pool standings and combined rankings, each row has a button that expands it and a button that selects it, and the one not in use is `display: none`, which also hides it from keyboards and screen readers. A manager's rows only expand, and All Pools rows do neither.
 
 ## Header and artwork
 
@@ -206,7 +214,7 @@ The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross,
 | Strip | as tall as its text | Schedule, game, manager, combined rankings |
 | None | | `/check`, page not found, server error |
 
-The browser icon, touch icon and link preview in `src/ui/icon/` use the same stripes and puck.
+The link preview in `src/ui/icon/` uses the same stripes and puck. The browser and touch icons are a simpler drawing of them: one red stripe, one aqua, and a puck outlined in ink with a teal top.
 
 ## Flags
 
@@ -227,8 +235,8 @@ From 900px, the selected row has a 3px ink frame, which stays visible on the lea
 ## Other parts
 
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
-- Borders are 3px ink under table headings and day names and around the panel, 2px around switcher buttons and pool chips, and 1px `--line` between rows.
-- The Live tag is ink on red, followed by the period. A live game in the bar links to that pool's game page.
+- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons and pool chips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
+- The Live tag is ink on red, followed by the period. On a pool's pages, a live game in the bar links to that pool's game page. Elsewhere it's plain text.
 - A pick shows its position in aqua before the player's name, then flag and code, then G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched".
 - The pool switcher is a row of boxed letters, with the current one filled ink. The current tab is filled with the ground colour.
 - Focus is a 3px aqua outline, 2px out from the control.
