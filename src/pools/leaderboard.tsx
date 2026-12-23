@@ -5,6 +5,13 @@ import { poolName, poolPath } from "./pool.ts";
 
 type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
 
+export const LEFT_LEGEND = "Left = Picks whose Country is still playing";
+
+/** Whether rows have a Left column: they do once any Country is Eliminated. */
+export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
+  return rows.some((row) => row.left !== null);
+}
+
 /** The figures that scroll sideways between Manager and Total. */
 function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
   const stats: Figure[] = [
@@ -24,7 +31,7 @@ function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
  * across Pools.
  */
 export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]; showPool?: boolean }) {
-  const showLeft = rows.some((row) => row.left !== null);
+  const showLeft = showsLeft(rows);
   const figures = figuresShown(showPool, showLeft);
   return (
     <>
@@ -57,7 +64,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
         </table>
       </div>
       <p className="legend">
-        G goals · A assists · W wins · SO shutouts{showLeft && " · Left = Picks whose Country is still playing"}
+        G goals · A assists · W wins · SO shutouts{showLeft && ` · ${LEFT_LEGEND}`}
       </p>
     </>
   );

@@ -76,6 +76,9 @@ Rosters ranked by total, equal totals sharing a rank. Each pool has its own.
 **Combined ranking**:
 The standings of every roster in one pool format, ranked together.
 
+**Left**:
+How many of a roster's picks aren't eliminated. It has no bearing on standings.
+
 **Unmatched**:
 A pick with no IIHF player found for it. It scores 0 until one is.
 _Avoid_: Missing
@@ -86,4 +89,4 @@ _Avoid_: Alias
 
 **Eliminated**:
 A country with no more games to play. A pick is eliminated when its country is.
-_Avoid_: Out, dead, knocked out
+_Avoid_: Out (except as the tag on an eliminated pick's row), dead, knocked out

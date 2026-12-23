@@ -1,7 +1,6 @@
 import type { Edge } from "../edge.ts";
 import { getLiveGames, getUpcomingFirstGameStart, type LiveGame } from "../games/stored-games.ts";
 import { getLastFetch } from "../iihf/last-fetch.ts";
-import { eliminatedCountries } from "../scoring/elimination.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
@@ -68,7 +67,6 @@ export function getFreshness({ db, now }: Pick<Edge, "db" | "now">): Freshness {
 export function rosterRanker({ db, now, playerOverrides }: StandingsEdge): (pools: readonly Pool[]) => LeaderboardRow[] {
   const rostersIn = rosterReader({ db, playerOverrides });
   const facts = getScoringFacts({ db, now });
-  const showLeft = eliminatedCountries(facts.games).size > 0;
 
   return (pools) => {
     const rosters = pools.flatMap(rostersIn);
@@ -84,7 +82,7 @@ export function rosterRanker({ db, now, playerOverrides }: StandingsEdge): (pool
         shutouts,
         today,
         total,
-        left: showLeft ? left : null,
+        left,
         roster: scoredPicks
           .sort(byPosThenPoints)
           .map((pick) => ({ ...toListedPick(pick), eliminated: pick.eliminated })),

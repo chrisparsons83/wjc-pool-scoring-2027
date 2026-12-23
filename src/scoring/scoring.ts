@@ -85,8 +85,8 @@ export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
   Tally & {
     /** "1", or "T-1" when shared. */
     rank: string;
-    /** How many Picks have a Country that isn't Eliminated. It has no bearing on rank. */
-    left: number;
+    /** How many Picks have a Country that isn't Eliminated. Null until any Country is. No bearing on rank. */
+    left: number | null;
     picks: (R["picks"][number] & Tally & { eliminated: boolean })[];
   };
 
@@ -111,7 +111,7 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
         ...tally(linePoints(pick.match, facts, completed), todays),
         eliminated: eliminated.has(pick.country),
       }));
-      const left = picks.filter((pick) => !pick.eliminated).length;
+      const left = eliminated.size > 0 ? picks.filter((pick) => !pick.eliminated).length : null;
       return { ...roster, ...sum(picks), left, picks };
     })
     .sort((a, b) => b.total - a.total || byName(a.handle, b.handle));

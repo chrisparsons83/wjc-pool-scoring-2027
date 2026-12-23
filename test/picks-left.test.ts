@@ -1,11 +1,9 @@
 import { expect, test } from "vitest";
-import { SCHEDULE_URL } from "../src/iihf/score-source.ts";
-import { syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { POOLS } from "../src/pools/pool.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, fixture, type Harness } from "./harness.ts";
+import { createHarness, type Harness, serveResults } from "./harness.ts";
 
 /**
  * All five Pools on 2 January 2027: the group Games are over and IIHF has named the Relegation game,
@@ -16,34 +14,6 @@ async function afterGroupGames(): Promise<Harness> {
   await syncSheets(edge);
   await serveResults(edge, 20);
   return edge;
-}
-
-/**
- * Syncs the 2027 schedule with Games 1 to `played` completed, each won by its home side. Knockout
- * Games not yet reached keep IIHF's placeholders.
- */
-async function serveResults(edge: Harness, played: number): Promise<void> {
-  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
-  const countries: Record<number, [string, string]> = {
-    21: ["GER", "LAT"],
-    22: ["SWE", "SUI"],
-    23: ["CAN", "SVK"],
-    24: ["USA", "NOR"],
-    25: ["CZE", "FIN"],
-    26: ["SWE", "CZE"],
-    27: ["CAN", "USA"],
-    28: ["CZE", "USA"],
-    29: ["SWE", "CAN"],
-  };
-  for (const game of schedule.games) {
-    if (game.number <= 21 || game.number <= played) {
-      const [home, guest] = countries[game.number] ?? [game.homeTeamCode, game.guestTeamCode];
-      Object.assign(game, { homeTeamCode: home, guestTeamCode: guest });
-    }
-    if (game.number <= played) Object.assign(game, { status: "completed", homeScore: 3, guestScore: 2 });
-  }
-  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
-  await syncSchedule(edge);
 }
 
 /** Every standings view model's rows. */

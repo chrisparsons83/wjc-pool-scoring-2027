@@ -27,10 +27,10 @@ function isStillPlaying(country: string, games: GameDetails[]): boolean {
   if (knockouts.some(({ stage }) => stage === "Bronze medal game" || stage === "Gold medal game")) return false;
   // A Semifinal's loser won a Quarterfinal, so is still playing until the Bronze medal game.
   return knockouts.some(
-    (won) =>
-      (won.stage === "Quarterfinal" || won.stage === "Semifinal") &&
-      winner(won) === country &&
-      unfinished.some((game) => isLater(game.stage, won.stage)),
+    (played) =>
+      (played.stage === "Quarterfinal" || played.stage === "Semifinal") &&
+      winner(played) === country &&
+      unfinished.some((game) => isLater(game.stage, played.stage)),
   );
 }
 

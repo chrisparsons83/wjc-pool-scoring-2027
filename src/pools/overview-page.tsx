@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { Overview, OverviewRow } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
+import { LEFT_LEGEND, showsLeft } from "./leaderboard.tsx";
 import { formatName, poolName, standingsPath } from "./pool.ts";
 import { StandingsStatus } from "./standings-status.tsx";
 
@@ -28,12 +29,15 @@ export function OverviewPage({ overview }: { overview: Overview }) {
           ))}
         </section>
       ))}
+      {formats.some(({ pools }) => pools.some(({ rows }) => showsLeft(rows))) && (
+        <p className="legend">{LEFT_LEGEND}</p>
+      )}
     </main>
   );
 }
 
 function CompactTable({ rows }: { rows: OverviewRow[] }) {
-  const showLeft = rows.some((row) => row.left !== null);
+  const showLeft = showsLeft(rows);
   return (
     <table className="compact">
       <thead>

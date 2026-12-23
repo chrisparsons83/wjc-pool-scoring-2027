@@ -1,4 +1,5 @@
 import type { ListedPick } from "./listed-pick.ts";
+import type { RosterPick } from "./pool-leaderboard.ts";
 
 /** The column headings over a list of Picks. */
 export function PickColumns() {
@@ -30,7 +31,13 @@ export function PickColumns() {
  * `draftedBy` names the Manager under the Player, where the list isn't one Manager's Roster. A Pick
  * given as `eliminated` is dimmed and tagged "Out".
  */
-export function PickRow({ pick, draftedBy }: { pick: ListedPick & { eliminated?: boolean }; draftedBy?: string }) {
+export function PickRow({
+  pick,
+  draftedBy,
+}: {
+  pick: ListedPick & Partial<Pick<RosterPick, "eliminated">>;
+  draftedBy?: string;
+}) {
   // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
   const formatStat = (value: number | null) => (value === null ? "–" : pick.unmatched ? "—" : value);
   return (
