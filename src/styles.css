@@ -1,235 +1,439 @@
+/*
+ * "Programme, night": a 1970s-80s World Championship programme on a dark ground, for every viewer.
+ * --red means happening now. Outside the artwork it's only for a Live tag and today's date.
+ * --red and --teal are too dim on the ground for text. They're fills, with --ink on top.
+ */
+
+/* What the site's text is written in: Latin, and Latin Extended for Players' names. */
+@font-face {
+  font-family: Archivo;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: Archivo;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  color-scheme: light dark;
-  --line: light-dark(#d8dde3, #333b44);
-  --quiet: light-dark(#5a6572, #9aa6b2);
-  --drill-in: light-dark(#f4f6f8, #1b2026);
-  --live: light-dark(#c4161c, #ff6b6f);
-}
-
-body {
-  margin: 0;
-  font: 16px/1.4 system-ui, sans-serif;
-}
-
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1rem;
+  color-scheme: dark;
+  --ground: #10292f;
+  --ink: #fff6f6;
+  --red: #db1a1a;
+  --aqua: #8cc7c4;
+  --teal: #2c687b;
+  /* Secondary text. */
+  --quiet: var(--aqua);
+  --line: #3d6974;
+  --drill-in: color-mix(in srgb, var(--teal) 22%, var(--ground));
+  --dimmed: color-mix(in srgb, var(--ink) 68%, var(--ground));
+  --gutter: 1rem;
   /* The Rank column of every table of standings. */
   --rank-width: 3rem;
 }
 
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  /* Not the `font` shorthand: the build folds the width into it, where a percentage isn't valid. */
+  font-family: Archivo, Arial, sans-serif;
+  font-size: 1rem;
+  font-stretch: 88%;
+  font-weight: 450;
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+h1,
+h2,
+h3,
+.switcher,
+.tabs {
+  font-stretch: 122%;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 1.5rem 0 0;
+  font-size: 1.1rem;
+}
+
+h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+
+main,
+.column {
+  width: 100%;
+  max-width: calc(40rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+main {
+  padding-block: 1rem 2.5rem;
+}
+
+/* The top of every page. */
+
+.page-header {
+  position: relative;
+  overflow: clip;
+}
+
+.page-header .column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 0.75rem;
+}
+
+.artwork {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: max(55%, 17.5rem);
+  height: 100%;
+}
+
+.track {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 26;
+}
+
+.track.red {
+  stroke: var(--red);
+}
+
+.track .aqua {
+  stroke: var(--aqua);
+}
+
+.puck {
+  fill: #05161b;
+}
+
+.puck-top {
+  fill: #1f4a56;
+}
+
+/* Text that reaches the artwork covers it rather than being printed over it. */
+.page-header :is(h1, .edition) {
+  padding-right: 0.5rem;
+  background: var(--ground);
+}
+
+.full .column {
+  min-height: 20.625rem;
+}
+
+.full h1 {
+  margin-top: auto;
+  font-size: 7.2rem;
+  line-height: 0.86;
+}
+
+.full h1 span {
+  display: block;
+  font-size: 0.5em;
+}
+
+.strip h1 {
+  margin-top: 0.75rem;
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.edition {
+  margin: 0;
+  padding-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.switcher {
+  display: flex;
+  font-size: 1.15rem;
+}
+
+.switcher a {
+  display: grid;
+  place-items: center;
+  min-width: 3rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  border: 2px solid var(--ink);
+  background: var(--ground);
+  text-decoration: none;
+}
+
+.switcher a + a {
+  margin-left: -2px;
+}
+
+.switcher a:focus-visible {
+  z-index: 1;
+}
+
+.switcher a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.bar {
+  min-height: 0.5rem;
+  background: var(--teal);
+}
+
+.bar .column {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.bar p {
+  margin: 0;
+  padding-block: 0.6rem;
+}
+
+.tabs {
+  display: flex;
+}
+
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  background: var(--ground);
+}
+
+.live-games {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-games li > * {
+  display: block;
+  padding-block: 0.6rem;
+}
+
+.live-games a {
+  text-decoration: none;
+}
+
+.live-games a:hover {
+  text-decoration: underline;
+}
+
+.live-tag {
+  margin-right: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  background: var(--red);
+  color: var(--ink);
+  font-weight: 750;
+}
+
+/* Countries. */
+
+.side {
+  position: relative;
+  white-space: nowrap;
+}
+
+/* Sets the second side's flag off from the score. */
+.score {
+  margin-right: 0.2em;
+}
+
+.flag {
+  display: inline-block;
+  width: 1.125rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  background-size: cover;
+  vertical-align: -1px;
+}
+
+.flag-CAN {
+  background-image: url("./ui/flags/CAN.svg");
+}
+
+.flag-CZE {
+  background-image: url("./ui/flags/CZE.svg");
+}
+
+.flag-FIN {
+  background-image: url("./ui/flags/FIN.svg");
+}
+
+.flag-GER {
+  background-image: url("./ui/flags/GER.svg");
+}
+
+.flag-LAT {
+  background-image: url("./ui/flags/LAT.svg");
+}
+
+.flag-NOR {
+  background-image: url("./ui/flags/NOR.svg");
+}
+
+.flag-SUI {
+  background-image: url("./ui/flags/SUI.svg");
+}
+
+.flag-SVK {
+  background-image: url("./ui/flags/SVK.svg");
+}
+
+.flag-SWE {
+  background-image: url("./ui/flags/SWE.svg");
+}
+
+.flag-USA {
+  background-image: url("./ui/flags/USA.svg");
+}
+
+/* Tables. */
+
 table {
   width: 100%;
-  border-collapse: collapse;
+  /* Collapsed borders don't move with a pinned cell. */
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 th {
   color: var(--quiet);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
+  font-stretch: 75%;
+  font-weight: 500;
   text-align: left;
 }
 
 th,
 td {
-  padding: 0.6rem 0.5rem;
+  padding: 0.65rem 0.5rem;
   border-bottom: 1px solid var(--line);
 }
 
 .number {
-  text-align: right;
+  font-stretch: 78%;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
-.switcher,
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.switcher a {
-  flex: 1;
-  padding: 0.5rem 0;
-  border: 1px solid var(--line);
-  border-radius: 0.4rem;
-  color: inherit;
-  font-weight: 600;
-  text-align: center;
-  text-decoration: none;
-}
-
-.switcher .divider {
-  border-left: 1px solid var(--line);
-  margin-inline: 0.15rem;
-}
-
-.switcher a[aria-current="page"] {
-  background: CanvasText;
-  color: Canvas;
-}
-
-.tabs {
-  margin-top: 0.5rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs a {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 3px solid transparent;
-  color: var(--quiet);
-  text-decoration: none;
-}
-
-.tabs a[aria-current] {
-  border-bottom-color: CanvasText;
-  color: inherit;
-  font-weight: 600;
-}
-
-h1 {
-  margin-bottom: 0.25rem;
-}
-
-.quiet,
 .legend {
   color: var(--quiet);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
-.quiet {
-  margin-top: 0;
+/* Child selectors keep the standings' own cell styles off the Roster nested inside them. */
+:is(.leaderboard, .compact) > thead th {
+  border-bottom: 3px solid var(--ink);
+  white-space: nowrap;
 }
 
-.live-games {
-  padding: 0;
-  list-style: none;
-}
-
-.live-games a {
-  display: block;
-  padding: 0.25rem 0;
-  color: inherit;
-}
-
-.game-summary h2 {
-  font-size: 1.25rem;
-}
-
-.game-summary p {
-  margin: 0.25rem 0;
-}
-
-.drafted-by {
-  display: block;
-  color: var(--quiet);
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-}
-
-/* Told apart from the Handle above it. */
-.drafted-by + .not-matched {
-  font-style: italic;
-}
-
-h2 {
-  margin: 1.25rem 0 0;
-  font-size: 1rem;
-}
-
-.schedule {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The matchup and the Game's state on the first line, the Stage and the Pool's figures under them. */
-.schedule a {
-  display: grid;
-  grid-template:
-    "matchup state" auto
-    "stage figures" auto / 1fr auto;
-  gap: 0.15rem 0.75rem;
-  padding: 0.6rem 0.25rem;
-  border-bottom: 1px solid var(--line);
-  color: inherit;
-  text-decoration: none;
-}
-
-.matchup {
-  grid-area: matchup;
-  font-weight: 600;
-}
-
-.state {
-  grid-area: state;
-  font-size: 0.85rem;
-  text-align: right;
-}
-
-.stage {
-  grid-area: stage;
-  justify-self: start;
-  color: var(--quiet);
-  font-size: 0.8rem;
-}
-
-.figures {
-  grid-area: figures;
-  color: var(--quiet);
-  font-size: 0.8rem;
-  text-align: right;
-}
-
-/* A heading that leads somewhere. */
-.format :is(h2, h3) a {
-  color: inherit;
-}
-
-.format h2 {
-  font-size: 1.25rem;
-}
-
-.format h3 {
-  margin: 0.75rem 0 0;
-  font-size: 1rem;
-}
-
-/* The number columns are one width, so they line up from Pool to Pool. */
-.compact .rank {
+:is(.leaderboard, .compact) .rank {
   width: var(--rank-width);
   white-space: nowrap;
 }
 
+:is(.leaderboard, .compact) td.rank {
+  font-weight: 700;
+}
+
+:is(.leaderboard, .compact) td.name {
+  font-size: 1.1rem;
+  font-weight: 720;
+}
+
+:is(.leaderboard, .compact) > tbody > tr > .total {
+  font-size: 1.5rem;
+  font-stretch: 105%;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+:is(.leaderboard, .compact) > tbody > .leader > td {
+  padding-block: 0.9rem;
+  border-bottom-color: var(--ground);
+  background: var(--teal);
+}
+
+:is(.leaderboard, .compact) > tbody > .leader > .total {
+  font-size: 2.25rem;
+}
+
+/* The number columns are one width, so they line up from Pool to Pool. */
 .compact .number {
   width: 3.5rem;
 }
 
+.compact .total {
+  width: 5rem;
+}
+
 .compact .name {
   overflow-wrap: anywhere;
-  font-weight: 600;
-}
-
-.compact td.total {
-  font-weight: 700;
-}
-
-.pool-chip {
-  display: inline-block;
-  min-width: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  color: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-align: center;
-  text-decoration: none;
-}
-
-.live-chip {
-  margin-right: 0.25rem;
-  color: var(--live);
-  font-size: 0.8rem;
-  font-weight: 700;
 }
 
 /* Rank and Manager are pinned to the left and Total to the right; the columns between scroll. */
@@ -238,35 +442,24 @@ h2 {
   container-type: inline-size;
 }
 
-.leaderboard {
-  /* Collapsed borders don't move with a pinned cell. */
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-/* Child selectors keep the leaderboard's own cell styles off the Roster nested inside it. */
-.leaderboard > thead th {
-  white-space: nowrap;
-}
-
-.leaderboard :is(.rank, .name, .total) {
+.leaderboard > * > tr > :is(.rank, .name, .total) {
   position: sticky;
   z-index: 1;
-  background: Canvas;
+  background: var(--ground);
 }
 
-.leaderboard .rank {
+.leaderboard > * > tr > .rank {
   left: 0;
-  box-sizing: border-box;
-  width: var(--rank-width);
   min-width: var(--rank-width);
   max-width: var(--rank-width);
-  white-space: nowrap;
 }
 
-.leaderboard .name {
+.leaderboard > * > tr > .name {
   left: var(--rank-width);
-  border-right: 1px solid var(--line);
+}
+
+.leaderboard > * > tr > .total {
+  right: 0;
 }
 
 /* A Handle stays on one line until it would crowd out the columns that scroll. */
@@ -274,12 +467,6 @@ h2 {
   width: max-content;
   max-width: min(12rem, 40vw);
   overflow-wrap: anywhere;
-}
-
-.leaderboard .total {
-  right: 0;
-  border-left: 1px solid var(--line);
-  font-weight: 700;
 }
 
 .manager {
@@ -292,18 +479,37 @@ h2 {
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 
+/* A triangle, pointing down once the Roster is open. */
 .manager button::after {
-  content: " ▸";
-  color: var(--quiet);
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.55em;
+  margin-left: 0.4em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .manager button[aria-expanded="true"]::after {
-  content: " ▾";
+  rotate: 90deg;
+}
+
+.pool-chip {
+  display: inline-block;
+  min-width: 1.75rem;
+  border: 2px solid var(--line);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.leader .pool-chip {
+  border-color: var(--ink);
 }
 
 .drill-in {
@@ -315,9 +521,7 @@ h2 {
 .drill-in-panel {
   position: sticky;
   left: 0;
-  box-sizing: border-box;
   width: 100cqw;
-  padding: 0 0.5rem;
 }
 
 /* Set widths, so the figures line up from one of a Manager's Rosters to the next. */
@@ -325,72 +529,240 @@ h2 {
   width: 3.5rem;
 }
 
+.roster-section .leaderboard > * > tr > .total {
+  width: 5rem;
+}
+
 .roster-section .leaderboard > * > tr > .name {
   width: 100%;
 }
 
-.roster-section h2 a {
-  color: inherit;
-}
-
 .also-in {
   margin: 0;
-  padding: 0.5rem 0;
-  font-size: 0.85rem;
-}
-
-.also-in a {
-  color: inherit;
-}
-
-.picks {
+  padding: 0.65rem 0.5rem;
+  border-top: 1px solid var(--line);
   font-size: 0.9rem;
 }
 
-.not-matched {
-  display: block;
+/* A list of Picks. */
+
+.picks .pos {
+  display: inline-block;
+  width: 1.1em;
   color: var(--quiet);
-  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.picks .total {
+  font-weight: 800;
+}
+
+.picks .country {
+  width: 1%;
 }
 
 .picks .eliminated td {
-  color: var(--quiet);
+  color: var(--dimmed);
 }
 
 .eliminated-tag {
   margin-left: 0.35rem;
-  padding: 0 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.25rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  white-space: nowrap;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
-.picks tr:last-child td {
+/* Under the Player's name, and in line with it. */
+.drafted-by,
+.not-matched {
+  display: block;
+  padding-left: 1.55em;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+/* Told apart from the Handle above it. */
+.drafted-by + .not-matched {
+  font-style: italic;
+}
+
+.drill-in .picks tr:last-child td {
   border-bottom: 0;
 }
 
-@media (max-width: 30rem) {
-  main {
-    padding: 1rem 0.5rem;
-    --rank-width: 2.5rem;
+/* All Pools. */
+
+.format h2 {
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+/* A heading that leads somewhere. */
+.format h3 a {
+  display: block;
+  padding: 0.5rem;
+  background: var(--teal);
+  font-size: 1.3rem;
+}
+
+/* The schedule. */
+
+.schedule {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+section[id^="day-"] h2 {
+  padding-block: 0.5rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+section[id^="day-"] h2[aria-current="date"] {
+  padding-inline: 0.5rem;
+  border-color: var(--red);
+  background: var(--red);
+}
+
+/* The matchup and the Game's state on the first line, the Stage and the Pool's figures under them. */
+.schedule a {
+  display: grid;
+  grid-template:
+    "matchup state" auto
+    "stage figures" auto / 1fr auto;
+  gap: 0.2rem 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.schedule a:hover .matchup {
+  text-decoration: underline;
+}
+
+.matchup {
+  grid-area: matchup;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.state {
+  grid-area: state;
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.stage,
+.figures {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.stage {
+  grid-area: stage;
+}
+
+.figures {
+  grid-area: figures;
+  text-align: right;
+}
+
+/* A Game. */
+
+.game-summary {
+  margin-bottom: 1rem;
+}
+
+.game-summary h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.game-summary p {
+  margin: 0.25rem 0;
+}
+
+.game-summary .stage {
+  font-size: 0.875rem;
+}
+
+/* The organiser's own page, in the site's font and colours. */
+
+.check td {
+  vertical-align: top;
+}
+
+.check :is(ul, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 0.75rem;
+    --rank-width: 2.4rem;
+  }
+
+  body {
+    font-size: 0.9375rem;
+  }
+
+  /* Starts where the lines under the page's name end, and runs off the right edge if it has to. */
+  .artwork {
+    right: auto;
+    left: 8.75rem;
+    width: max(100% - 8.75rem, 17.5rem);
+  }
+
+  .full .column {
+    min-height: 12.4rem;
+  }
+
+  .full h1 {
+    font-size: 3.2rem;
+  }
+
+  .strip h1 {
+    font-size: 1.5rem;
+  }
+
+  .game-summary h2 {
+    font-size: 1.35rem;
+  }
+
+  .switcher {
+    font-size: 1.05rem;
+  }
+
+  .switcher a {
+    min-width: 2.65rem;
   }
 
   th,
   td {
-    padding-inline: 0.15rem;
+    padding-inline: 0.25rem;
   }
 
-  .leaderboard {
-    font-size: 0.875rem;
+  :is(.leaderboard, .compact) td.name {
+    font-size: 1rem;
   }
 
-  .drill-in-panel {
-    padding: 0;
+  :is(.leaderboard, .compact) > tbody > tr > .total {
+    font-size: 1.2rem;
   }
 
-  .picks {
-    font-size: 0.8rem;
+  :is(.leaderboard, .compact) > tbody > .leader > .total {
+    font-size: 1.75rem;
+  }
+
+  .format h2 {
+    font-size: 2rem;
   }
 }

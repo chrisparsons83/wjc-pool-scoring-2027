@@ -2,37 +2,46 @@ import { useEffect } from "react";
 import type { Overview, OverviewRow } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
+import { isLeader } from "./leader.ts";
 import { LEFT_LEGEND, showsLeft } from "./leaderboard.tsx";
 import { formatName, poolName, standingsPath } from "./pool.ts";
-import { StandingsStatus } from "./standings-status.tsx";
 
 export function OverviewPage({ overview }: { overview: Overview }) {
-  const { formats, updatedAt } = overview;
+  const { formats } = overview;
   useEffect(() => rememberStandings("all"), []);
 
   return (
-    <main>
-      <AllHeader page="all" title="All Pools" updatedAt={updatedAt} />
-      <StandingsStatus {...overview} />
-      {formats.map(({ format, pools }) => (
-        <section key={format} className="format">
-          <h2>
-            <a href={standingsPath(format)}>{formatName(format)}</a>
-          </h2>
-          {pools.map(({ pool, rows }) => (
-            <section key={pool}>
-              <h3>
-                <a href={standingsPath(pool)}>{poolName(pool)}</a>
-              </h3>
-              {rows.length === 0 ? <p>No Managers yet.</p> : <CompactTable rows={rows} />}
-            </section>
-          ))}
-        </section>
-      ))}
-      {formats.some(({ pools }) => pools.some(({ rows }) => showsLeft(rows))) && (
-        <p className="legend">{LEFT_LEGEND}</p>
-      )}
-    </main>
+    <>
+      <AllHeader
+        page="all"
+        title={
+          <>
+            All <span>Pools</span>
+          </>
+        }
+        freshness={overview}
+      />
+      <main>
+        {formats.map(({ format, pools }) => (
+          <section key={format} className="format">
+            <h2>
+              <a href={standingsPath(format)}>{formatName(format)}</a>
+            </h2>
+            {pools.map(({ pool, rows }) => (
+              <section key={pool}>
+                <h3>
+                  <a href={standingsPath(pool)}>{poolName(pool)}</a>
+                </h3>
+                {rows.length === 0 ? <p>No Managers yet.</p> : <CompactTable rows={rows} />}
+              </section>
+            ))}
+          </section>
+        ))}
+        {formats.some(({ pools }) => pools.some(({ rows }) => showsLeft(rows))) && (
+          <p className="legend">{LEFT_LEGEND}</p>
+        )}
+      </main>
+    </>
   );
 }
 
@@ -60,13 +69,13 @@ function CompactTable({ rows }: { rows: OverviewRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ rank, handle, left, today, total }) => (
-          <tr key={handle}>
-            <td className="rank">{rank}</td>
-            <td className="name">{handle}</td>
-            {showLeft && <td className="number">{left}</td>}
-            <td className="number">{today}</td>
-            <td className="number total">{total}</td>
+        {rows.map((row) => (
+          <tr key={row.handle} className={isLeader(row) ? "leader" : undefined}>
+            <td className="rank">{row.rank}</td>
+            <td className="name">{row.handle}</td>
+            {showLeft && <td className="number">{row.left}</td>}
+            <td className="number">{row.today}</td>
+            <td className="number total">{row.total}</td>
           </tr>
         ))}
       </tbody>

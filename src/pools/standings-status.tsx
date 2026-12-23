@@ -1,4 +1,4 @@
-import { LiveChips } from "../ui/live-chips.tsx";
+import { LiveGames } from "../ui/live-games.tsx";
 import { LocalTime } from "../ui/local-time.tsx";
 import type { Freshness } from "./pool-leaderboard.ts";
 import type { Pool } from "./pool.ts";
@@ -12,9 +12,9 @@ type Props = Pick<Freshness, "liveGames" | "firstGameStart"> & {
 export function StandingsStatus({ pool, liveGames, firstGameStart }: Props) {
   return (
     <>
-      <LiveChips pool={pool} games={liveGames} />
+      <LiveGames pool={pool} games={liveGames} />
       {firstGameStart && (
-        <p>
+        <p className="first-game">
           No Games yet. The first one starts <LocalTime at={firstGameStart} />.
         </p>
       )}

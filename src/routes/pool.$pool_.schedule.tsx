@@ -5,6 +5,7 @@ import { getPoolSchedule } from "../pools/pool-schedule.ts";
 import { SchedulePage } from "../pools/schedule-page.tsx";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadSchedule = createServerFn({ method: "GET" })
@@ -19,7 +20,7 @@ const load = (pool: string) => loadSchedule({ data: pool, fetch: fetchPastBrowse
 
 export const Route = createFileRoute("/pool/$pool_/schedule")({
   loader: ({ params }) => load(params.pool),
-  head: ({ params }) => ({ meta: [{ title: `Pool ${params.pool.toUpperCase()} schedule · WJC 2027` }] }),
+  head: ({ params }) => ({ meta: pageMeta(`Pool ${params.pool.toUpperCase()} schedule`) }),
   component: ScheduleRoute,
 });
 

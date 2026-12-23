@@ -6,19 +6,21 @@ import { gamePath, type Pool } from "./pool.ts";
 
 export function GamePage({ page: { pool, game, picks, updatedAt } }: { page: PoolGame }) {
   return (
-    <main>
+    <>
       <PoolHeader pool={pool} view="schedule" subpagePathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt} />
-      <section className="game-summary">
-        <p className="quiet">{game.stage}</p>
-        <h2>
-          <Matchup game={game} />
-        </h2>
-        <p>
-          <GameState game={game} />
-        </p>
-      </section>
-      {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
-    </main>
+      <main>
+        <section className="game-summary">
+          <p className="stage">{game.stage}</p>
+          <h2>
+            <Matchup game={game} />
+          </h2>
+          <p>
+            <GameState game={game} />
+          </p>
+        </section>
+        {picks ? <Picks pool={pool} picks={picks} /> : <p>Matchup not yet decided.</p>}
+      </main>
+    </>
   );
 }
 

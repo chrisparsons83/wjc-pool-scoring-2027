@@ -5,6 +5,7 @@ import { FormatRankingPage } from "../pools/format-ranking-page.tsx";
 import { formatName, isPoolFormat } from "../pools/pool.ts";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 import { fetchPastBrowserCache, useLiveRefresh } from "../ui/use-live-refresh.ts";
 
 const loadRanking = createServerFn({ method: "GET" })
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/all_/$format")({
   loader: ({ params }) => load(params.format),
   head: ({ params: { format } }) => ({
     // An unknown format gets a 404, which keeps the site's own title.
-    meta: isPoolFormat(format) ? [{ title: `${formatName(format)} ranking · WJC 2027` }] : [],
+    meta: isPoolFormat(format) ? pageMeta(`${formatName(format)} ranking`) : [],
   }),
   component: FormatRankingRoute,
 });

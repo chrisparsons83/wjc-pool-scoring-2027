@@ -5,6 +5,7 @@ import { CheckPageView } from "../checks/check-page-view.tsx";
 import { siteDatabase } from "../db/site-database.ts";
 import playerOverrides from "../matching/player-overrides.json";
 import { uncachedFailures } from "../uncached-failures.ts";
+import { pageMeta } from "../ui/page-meta.ts";
 
 /** Unlisted: no page links here. It's for the organiser, and is kept out of search engines. */
 const loadCheckPage = createServerFn({ method: "GET" })
@@ -14,7 +15,7 @@ const loadCheckPage = createServerFn({ method: "GET" })
 export const Route = createFileRoute("/check")({
   loader: () => loadCheckPage(),
   head: () => ({
-    meta: [{ title: "Check · WJC 2027" }, { name: "robots", content: "noindex" }],
+    meta: [...pageMeta("Check"), { name: "robots", content: "noindex" }],
   }),
   component: () => <CheckPageView page={Route.useLoaderData()} />,
 });

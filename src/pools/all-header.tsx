@@ -1,28 +1,32 @@
-import { PageTitle } from "../ui/page-title.tsx";
+import type { ReactNode } from "react";
+import { PageHeader } from "../ui/page-header.tsx";
 import { PoolSwitcher } from "./pool-switcher.tsx";
+import type { Freshness } from "./pool-leaderboard.ts";
 import { type AllPage, formatName, POOL_FORMATS, standingsPath } from "./pool.ts";
+import { StandingsStatus } from "./standings-status.tsx";
 
 const TABS: { page: AllPage; name: string }[] = [
   { page: "all", name: "Pools" },
   ...POOL_FORMATS.map((format) => ({ page: format, name: formatName(format) })),
 ];
 
-/**
- * The top of every All page: the switcher, the All pages' own tabs under it, its name and how fresh
- * the page is.
- */
+/** The top of every All page, with the All pages' own tabs and what's happening now. */
 export function AllHeader({
   page,
   title,
-  updatedAt,
+  freshness,
 }: {
   page: AllPage;
-  title: string;
-  updatedAt: Date | null;
+  title: ReactNode;
+  freshness: Freshness;
 }) {
   return (
-    <>
-      <PoolSwitcher current="all" pathIn={standingsPath} />
+    <PageHeader
+      size={page === "all" ? "full" : "strip"}
+      title={title}
+      switcher={<PoolSwitcher current="all" pathIn={standingsPath} />}
+      updatedAt={freshness.updatedAt}
+    >
       <nav className="tabs" aria-label="View">
         {TABS.map((tab) => (
           <a key={tab.page} href={standingsPath(tab.page)} aria-current={tab.page === page ? "page" : undefined}>
@@ -30,7 +34,7 @@ export function AllHeader({
           </a>
         ))}
       </nav>
-      <PageTitle title={title} updatedAt={updatedAt} />
-    </>
+      <StandingsStatus {...freshness} />
+    </PageHeader>
   );
 }

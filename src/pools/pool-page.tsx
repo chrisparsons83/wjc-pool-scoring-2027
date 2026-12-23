@@ -10,10 +10,13 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
   useEffect(() => rememberStandings(pool), [pool]);
 
   return (
-    <main>
-      <PoolHeader pool={pool} view="standings" updatedAt={updatedAt} />
-      <StandingsStatus {...leaderboard} />
-      {rows.length === 0 ? <p>No Managers yet.</p> : <Leaderboard rows={rows} />}
-    </main>
+    <>
+      <PoolHeader pool={pool} view="standings" updatedAt={updatedAt}>
+        <StandingsStatus {...leaderboard} />
+      </PoolHeader>
+      <main>
+        {rows.length === 0 ? <p>No Managers yet.</p> : <Leaderboard rows={rows} />}
+      </main>
+    </>
   );
 }

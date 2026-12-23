@@ -1,3 +1,4 @@
+import { SideCode } from "../ui/country.tsx";
 import type { ListedPick } from "./listed-pick.ts";
 import type { RosterPick } from "./pool-leaderboard.ts";
 
@@ -6,8 +7,9 @@ export function PickColumns() {
   return (
     <tr>
       <th scope="col">Player</th>
-      <th scope="col">Pos</th>
-      <th scope="col">Country</th>
+      <th scope="col">
+        <span className="visually-hidden">Country</span>
+      </th>
       <th scope="col" className="number">
         G
       </th>
@@ -43,18 +45,19 @@ export function PickRow({
   return (
     <tr className={pick.eliminated ? "eliminated" : undefined}>
       <td>
-        {pick.name}
+        <span className="pos">{pick.pos}</span> {pick.name}
         {pick.eliminated && <span className="eliminated-tag">Out</span>}
         {draftedBy && <span className="drafted-by">{draftedBy}</span>}
         {pick.unmatched && <span className="not-matched">not matched</span>}
       </td>
-      <td>{pick.pos}</td>
-      <td>{pick.country}</td>
+      <td className="country">
+        <SideCode side={pick.country} />
+      </td>
       <td className="number">{formatStat(pick.goals)}</td>
       <td className="number">{formatStat(pick.assists)}</td>
       <td className="number">{formatStat(pick.wins)}</td>
       <td className="number">{formatStat(pick.shutouts)}</td>
-      <td className="number">{formatStat(pick.total)}</td>
+      <td className="number total">{formatStat(pick.total)}</td>
     </tr>
   );
 }
