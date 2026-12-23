@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 
-const FORMAT = {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
+const TIME = {
   hour: "numeric",
   minute: "2-digit",
   timeZoneName: "short",
+} as const;
+
+const DATE_AND_TIME = {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  ...TIME,
 } as const;
 
 /**
@@ -25,11 +29,16 @@ function useClientNow(everyMs?: number): Date | null {
   return now;
 }
 
-/** An instant in the viewer's local time. The server writes it in UTC, which the browser replaces. */
-export function LocalTime({ at }: { at: Date }) {
-  const format = useClientNow()
-    ? new Intl.DateTimeFormat(undefined, FORMAT)
-    : new Intl.DateTimeFormat("en-US", { ...FORMAT, timeZone: "UTC" });
+/**
+ * An instant in the viewer's local time. The server writes it in UTC, which the browser replaces.
+ * `listedUnder` is a day already written beside it, as "2026-12-26": the date is left out when it's
+ * that one.
+ */
+export function LocalTime({ at, listedUnder }: { at: Date; listedUnder?: string }) {
+  const [locale, timeZone] = useClientNow() ? [] : ["en-US", "UTC"];
+  const localDay = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone }).format(at);
+  const parts = localDay === listedUnder ? TIME : DATE_AND_TIME;
+  const format = new Intl.DateTimeFormat(locale, { ...parts, timeZone });
   return <time dateTime={at.toISOString()}>{format.format(at)}</time>;
 }
 

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckRouteImport } from './routes/check'
 import { Route as PoolPoolRouteImport } from './routes/pool.$pool'
+import { Route as PoolPoolScheduleRouteImport } from './routes/pool.$pool_.schedule'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const PoolPoolRoute = PoolPoolRouteImport.update({
   path: '/pool/$pool',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PoolPoolScheduleRoute = PoolPoolScheduleRouteImport.update({
+  id: '/pool/$pool_/schedule',
+  path: '/pool/$pool/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
+  '/pool/$pool/schedule': typeof PoolPoolScheduleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
+  '/pool/$pool/schedule': typeof PoolPoolScheduleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/check': typeof CheckRoute
   '/pool/$pool': typeof PoolPoolRoute
+  '/pool/$pool_/schedule': typeof PoolPoolScheduleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/check' | '/pool/$pool'
+  fullPaths: '/' | '/check' | '/pool/$pool' | '/pool/$pool/schedule'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/check' | '/pool/$pool'
-  id: '__root__' | '/' | '/check' | '/pool/$pool'
+  to: '/' | '/check' | '/pool/$pool' | '/pool/$pool/schedule'
+  id: '__root__' | '/' | '/check' | '/pool/$pool' | '/pool/$pool_/schedule'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CheckRoute: typeof CheckRoute
   PoolPoolRoute: typeof PoolPoolRoute
+  PoolPoolScheduleRoute: typeof PoolPoolScheduleRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PoolPoolRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pool/$pool_/schedule': {
+      id: '/pool/$pool_/schedule'
+      path: '/pool/$pool/schedule'
+      fullPath: '/pool/$pool/schedule'
+      preLoaderRoute: typeof PoolPoolScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CheckRoute: CheckRoute,
   PoolPoolRoute: PoolPoolRoute,
+  PoolPoolScheduleRoute: PoolPoolScheduleRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

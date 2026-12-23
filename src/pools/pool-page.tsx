@@ -3,7 +3,7 @@ import { LiveChips } from "../ui/live-chips.tsx";
 import { LocalTime, UpdatedAgo } from "../ui/local-time.tsx";
 import { rememberPool } from "./last-pool.ts";
 import type { LeaderboardRow, PoolLeaderboard, RosterPick } from "./pool-leaderboard.ts";
-import { PoolSwitcher } from "./pool-switcher.tsx";
+import { PoolNav } from "./pool-nav.tsx";
 
 export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
   const { pool, rows, updatedAt, liveGames, firstGameStart } = leaderboard;
@@ -11,7 +11,7 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
 
   return (
     <main>
-      <PoolSwitcher current={pool} />
+      <PoolNav pool={pool} view="standings" />
       <h1>Pool {pool.toUpperCase()}</h1>
       {updatedAt && (
         <p className="quiet">
