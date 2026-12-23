@@ -1,4 +1,5 @@
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { EXTRA_TIMES, GAME_STATUSES, STAGES } from "../games/game.ts";
 import { POOLS, POSITIONS } from "../pools/pool.ts";
 
 /** Every Manager's Handle in each Pool, whether or not they have a Pick yet. Every sync replaces them all. */
@@ -25,3 +26,53 @@ export const picks = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.pool, table.draftPick] })],
 );
+
+/** The tournament's Games, as IIHF last had them. */
+export const games = sqliteTable("games", {
+  number: integer().primaryKey(),
+  stage: text({ enum: STAGES }).notNull(),
+  status: text({ enum: GAME_STATUSES }).notNull(),
+  start: integer({ mode: "timestamp" }).notNull(),
+  /** A Country's name, or IIHF's placeholder text until it's decided. */
+  home: text().notNull(),
+  guest: text().notNull(),
+  homeScore: integer("home_score").notNull(),
+  guestScore: integer("guest_score").notNull(),
+  extraTime: text("extra_time", { enum: EXTRA_TIMES }),
+  /** As IIHF names it: "1", "2", "3", "OT" or "GWS" (the shootout). Only a Game's own payload says. */
+  period: text(),
+  /** Whether this came from the Game's own payload. The schedule no longer changes it once it has. */
+  synced: integer({ mode: "boolean" }).notNull(),
+});
+
+/** Goals and assists per IIHF Player per Game, for those with any. Shootout goals are left out. */
+export const playerStatLines = sqliteTable(
+  "player_stat_lines",
+  {
+    gameNumber: integer("game_number").notNull(),
+    /** IIHF's own id. */
+    playerId: text("player_id").notNull(),
+    goals: integer().notNull(),
+    assists: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameNumber, table.playerId] })],
+);
+
+/** Both Countries' Goaltending results from each completed Game. */
+export const goaltendingStatLines = sqliteTable(
+  "goaltending_stat_lines",
+  {
+    gameNumber: integer("game_number").notNull(),
+    country: text().notNull(),
+    win: integer({ mode: "boolean" }).notNull(),
+    shutout: integer({ mode: "boolean" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameNumber, table.country] })],
+);
+
+/** The last successful fetch of each IIHF URL. */
+export const iihfFetches = sqliteTable("iihf_fetches", {
+  url: text().primaryKey(),
+  etag: text(),
+  fetchedAt: integer("fetched_at", { mode: "timestamp" }).notNull(),
+});

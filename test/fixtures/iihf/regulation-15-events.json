@@ -1,0 +1,167 @@
+{
+  "tournamentId": 37,
+  "number": 15,
+  "status": "completed",
+  "homeTeamCode": "SUI",
+  "guestTeamCode": "GER",
+  "sequence": 1809388,
+  "events": [
+    {
+      "id": 1809094,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "GER",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_IN",
+      "playerId": "3137060",
+      "assistIds": [],
+      "detail": "GOL_KPRI"
+    },
+    {
+      "id": 1809098,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "SUI",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_IN",
+      "playerId": "3135048",
+      "assistIds": [],
+      "detail": "GOL_KPRI"
+    },
+    {
+      "id": 1809106,
+      "period": "1",
+      "teamCode": "GER",
+      "type": "shot",
+      "code": "SHOT",
+      "playerId": "3137066",
+      "assistIds": [],
+      "shot": {
+        "x": 0.908,
+        "y": 0.477
+      },
+      "detail": "SSG"
+    },
+    {
+      "id": 1809101,
+      "period": "1",
+      "time": "00:00",
+      "teamCode": "GER",
+      "type": "faceoff",
+      "code": "FaceOff",
+      "playerId": "3134637",
+      "assistIds": []
+    },
+    {
+      "id": 1809105,
+      "period": "1",
+      "time": "02:40",
+      "teamCode": "GER",
+      "type": "penalty",
+      "code": "PTY",
+      "playerId": "3135240",
+      "assistIds": [],
+      "penaltyMinutes": 2,
+      "penaltyReason": "Tripping"
+    },
+    {
+      "id": 1809137,
+      "period": "1",
+      "time": "11:42",
+      "teamCode": "SUI",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3137884",
+      "assistIds": [
+        "3137858",
+        "3137854"
+      ],
+      "homeScore": 1,
+      "guestScore": 0,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.091,
+        "y": 0.543
+      }
+    },
+    {
+      "id": 1809148,
+      "period": "1",
+      "time": "13:10",
+      "teamCode": "SUI",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3135100",
+      "assistIds": [
+        "3135087",
+        "3137875"
+      ],
+      "homeScore": 2,
+      "guestScore": 0,
+      "situation": "PP1",
+      "shot": {
+        "x": 0.124,
+        "y": 0.385
+      }
+    },
+    {
+      "id": 1809184,
+      "period": "2",
+      "time": "21:08",
+      "teamCode": "SUI",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3137884",
+      "assistIds": [],
+      "homeScore": 3,
+      "guestScore": 0,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.898,
+        "y": 0.538
+      }
+    },
+    {
+      "id": 1809205,
+      "period": "2",
+      "time": "26:10",
+      "teamCode": "SUI",
+      "type": "goal",
+      "code": "GOL",
+      "playerId": "3137856",
+      "assistIds": [
+        "3137860",
+        "3137876"
+      ],
+      "homeScore": 4,
+      "guestScore": 0,
+      "situation": "EQ",
+      "shot": {
+        "x": 0.787,
+        "y": 0.116
+      }
+    },
+    {
+      "id": 1809328,
+      "period": "3",
+      "time": "60:00",
+      "teamCode": "SUI",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_OUT",
+      "playerId": "3135048",
+      "assistIds": [],
+      "detail": "GOL_KPRO"
+    },
+    {
+      "id": 1809329,
+      "period": "3",
+      "time": "60:00",
+      "teamCode": "GER",
+      "type": "goalkeeperChange",
+      "code": "GOL_KPR_OUT",
+      "playerId": "3137060",
+      "assistIds": [],
+      "detail": "GOL_KPRO"
+    }
+  ]
+}

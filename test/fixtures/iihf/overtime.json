@@ -1,0 +1,43 @@
+{
+  "tournamentId": 37,
+  "number": 6,
+  "dateTime": "2025-12-27T15:30:00-06:00",
+  "dateToBeDecided": false,
+  "stage": "Preliminary Round",
+  "group": "B",
+  "venue": "Minneapolis / 3M Arena at Mariucci",
+  "homeTeamCode": "LAT",
+  "guestTeamCode": "CAN",
+  "state": {
+    "status": "completed",
+    "statusText": "Game Completed",
+    "homeScore": 1,
+    "guestScore": 2,
+    "overtime": true,
+    "shootout": false,
+    "sequence": 1882227
+  },
+  "periodScores": [
+    {
+      "period": "1",
+      "home": 0,
+      "guest": 0
+    },
+    {
+      "period": "2",
+      "home": 0,
+      "guest": 1
+    },
+    {
+      "period": "3",
+      "home": 1,
+      "guest": 0
+    },
+    {
+      "period": "OT",
+      "home": 0,
+      "guest": 1
+    }
+  ],
+  "officials": []
+}

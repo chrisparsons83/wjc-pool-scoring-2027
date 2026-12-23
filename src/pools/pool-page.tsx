@@ -14,6 +14,15 @@ export function PoolPage({ leaderboard }: { leaderboard: PoolLeaderboard }) {
               <th scope="col">Rank</th>
               <th scope="col">Manager</th>
               <th scope="col" className="number">
+                W
+              </th>
+              <th scope="col" className="number">
+                SO
+              </th>
+              <th scope="col" className="number">
+                Today
+              </th>
+              <th scope="col" className="number">
                 Total
               </th>
             </tr>
@@ -43,10 +52,13 @@ function ManagerRow({ row }: { row: LeaderboardRow }) {
             {row.handle}
           </button>
         </td>
+        <td className="number">{row.wins}</td>
+        <td className="number">{row.shutouts}</td>
+        <td className="number">{row.today}</td>
         <td className="number">{row.total}</td>
       </tr>
       <tr id={rosterId} hidden={!expanded}>
-        <td colSpan={3} className="drill-in">
+        <td colSpan={6} className="drill-in">
           <Roster picks={row.roster} />
         </td>
       </tr>
@@ -63,6 +75,15 @@ function Roster({ picks }: { picks: RosterPick[] }) {
           <th scope="col">Player</th>
           <th scope="col">Pos</th>
           <th scope="col">Country</th>
+          <th scope="col" className="number">
+            W
+          </th>
+          <th scope="col" className="number">
+            SO
+          </th>
+          <th scope="col" className="number">
+            Pts
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -71,6 +92,9 @@ function Roster({ picks }: { picks: RosterPick[] }) {
             <td>{pick.name}</td>
             <td>{pick.pos}</td>
             <td>{pick.country}</td>
+            <td className="number">{pick.wins ?? "–"}</td>
+            <td className="number">{pick.shutouts ?? "–"}</td>
+            <td className="number">{pick.total ?? "–"}</td>
           </tr>
         ))}
       </tbody>

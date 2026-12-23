@@ -1,0 +1,20 @@
+{
+  "tournamentId": 781,
+  "number": 1,
+  "dateTime": "2026-12-26T12:00:00-06:00",
+  "dateToBeDecided": false,
+  "stage": "Preliminary Round",
+  "group": "B",
+  "venue": "Edmonton / Rogers Place",
+  "homeTeamCode": "CZE",
+  "guestTeamCode": "NOR",
+  "state": {
+    "status": "scheduled",
+    "homeScore": 0,
+    "guestScore": 0,
+    "overtime": false,
+    "shootout": false
+  },
+  "periodScores": [],
+  "officials": []
+}

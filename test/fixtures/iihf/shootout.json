@@ -1,0 +1,47 @@
+{
+  "tournamentId": 37,
+  "number": 26,
+  "dateTime": "2026-01-04T15:30:00-06:00",
+  "dateToBeDecided": false,
+  "stage": "Semifinals",
+  "venue": "St. Paul / Grand Casino Arena",
+  "homeTeamCode": "SWE",
+  "guestTeamCode": "FIN",
+  "state": {
+    "status": "completed",
+    "statusText": "Game Completed",
+    "homeScore": 4,
+    "guestScore": 3,
+    "overtime": true,
+    "shootout": true,
+    "sequence": 1812481
+  },
+  "periodScores": [
+    {
+      "period": "1",
+      "home": 1,
+      "guest": 1
+    },
+    {
+      "period": "2",
+      "home": 2,
+      "guest": 1
+    },
+    {
+      "period": "3",
+      "home": 0,
+      "guest": 1
+    },
+    {
+      "period": "OT",
+      "home": 0,
+      "guest": 0
+    },
+    {
+      "period": "GWS",
+      "home": 1,
+      "guest": 0
+    }
+  ],
+  "officials": []
+}

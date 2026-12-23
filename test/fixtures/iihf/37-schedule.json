@@ -1,0 +1,69 @@
+{
+  "tournamentId": 37,
+  "phase": "completed",
+  "games": [
+    {
+      "number": 6,
+      "dateTime": "2025-12-27T15:30:00-06:00",
+      "dateToBeDecided": false,
+      "stage": "Preliminary Round",
+      "group": "B",
+      "venue": "Minneapolis / 3M Arena at Mariucci",
+      "homeTeamCode": "LAT",
+      "guestTeamCode": "CAN",
+      "status": "completed",
+      "statusText": "Game Completed",
+      "homeScore": 1,
+      "guestScore": 2,
+      "overtime": true,
+      "shootout": false
+    },
+    {
+      "number": 10,
+      "dateTime": "2025-12-28T15:30:00-06:00",
+      "dateToBeDecided": false,
+      "stage": "Preliminary Round",
+      "group": "B",
+      "venue": "Minneapolis / 3M Arena at Mariucci",
+      "homeTeamCode": "FIN",
+      "guestTeamCode": "LAT",
+      "status": "completed",
+      "statusText": "Game Completed",
+      "homeScore": 8,
+      "guestScore": 0,
+      "overtime": false,
+      "shootout": false
+    },
+    {
+      "number": 15,
+      "dateTime": "2025-12-30T13:00:00-06:00",
+      "dateToBeDecided": false,
+      "stage": "Preliminary Round",
+      "group": "A",
+      "venue": "St. Paul / Grand Casino Arena",
+      "homeTeamCode": "SUI",
+      "guestTeamCode": "GER",
+      "status": "completed",
+      "statusText": "Game Completed",
+      "homeScore": 4,
+      "guestScore": 0,
+      "overtime": false,
+      "shootout": false
+    },
+    {
+      "number": 26,
+      "dateTime": "2026-01-04T15:30:00-06:00",
+      "dateToBeDecided": false,
+      "stage": "Semifinals",
+      "venue": "St. Paul / Grand Casino Arena",
+      "homeTeamCode": "SWE",
+      "guestTeamCode": "FIN",
+      "status": "completed",
+      "statusText": "Game Completed",
+      "homeScore": 4,
+      "guestScore": 3,
+      "overtime": true,
+      "shootout": true
+    }
+  ]
+}

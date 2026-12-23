@@ -15,6 +15,13 @@
       "when": 1797986151037,
       "tag": "0001_pool_handles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797993928488,
+      "tag": "0002_iihf_results",
+      "breakpoints": true
     }
   ]
 }
