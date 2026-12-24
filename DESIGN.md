@@ -152,7 +152,7 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--ground` | `#10292f` | The page and pinned table cells |
 | `--ink` | `#fff6f6` | Text, heavy rules, the current pool in the switcher, the frames of the panel and the selected row |
 | `--red` | `#db1a1a` | Things happening now, and one set of stripes in the artwork |
-| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, the underlines of the two sides in a link to a game page, a stripe in the artwork, and the fill behind a figure that has just changed |
+| `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, the underlines of the two sides in a link to a game page, a stripe in the artwork, the fill behind a figure that has just changed, and the fill of a ticked checkbox |
 | `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts |
 | `--line` | `#3d6974` | Lines between rows |
 | `--drill-in` | teal 22% over ground | An expanded roster |
@@ -306,7 +306,7 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
   - From 900px, each pool's column has the manager's handle with the pick number under it, or a dash (–) where nobody has the player. Its heading is the letter, and screen readers get "Pool A".
   - A country nobody drafted from says "No players drafted from Latvia."
 - The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, and the scorer (weight 720). The second, in aqua at 0.875rem, has the period, the time into it and any assists. It names no managers. A shootout's winner is a line of its own at the top, with the country's full name and no flag. New goals aren't highlighted.
-- The country buttons share the full width, joined like the pool switcher's boxes, with the chosen one filled ink. They have the flag and full name, in body type at weight 700, and are at least 2.75rem tall. The "Show managers" row under them is as tall, and its box is 1.25rem with an aqua fill when ticked.
+- The country buttons share the full width, joined like the pool switcher's boxes, with the chosen one filled ink. They have the flag and full name, in body type at weight 700, and are at least 2.75rem tall. The "Show managers" row under them is as tall, and its box is 1.25rem and square, with an ink outline, or an aqua fill and a ground-coloured tick when ticked.
 - Goaltending is listed as "Team G Canada", with the full country name.
 - A draft board cell has the pick number, then the player's name. Its last line has flag, code and position letter on the left and points on the right, and sits on the cell's bottom edge however tall the row is. Cells are 3px apart. One without a fill has a 1px `--line` outline.
   - Not picked yet: outlined, with only its pick number.

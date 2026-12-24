@@ -93,8 +93,13 @@ function playersIn({ countries }: GameView): DraftedPlayer[] {
 }
 
 export function gameChanges(before: GameView, after: GameView): Changes {
+  // A sheet can respell a matched Player, so their row before goes by the name it has now.
+  const idNow = new Map(playersIn(after).flatMap(({ matchedTo, id }) => (matchedTo ? [[matchedTo, id]] : [])));
+  const rowId = ({ matchedTo, id }: DraftedPlayer) => (matchedTo && idNow.get(matchedTo)) || id;
   const figures = (page: GameView): Figure[] => [
-    ...playersIn(page).flatMap((player) => statFigures(player, (figure) => playerFigure(player, figure))),
+    ...playersIn(page).flatMap((player) =>
+      statFigures(player, (figure) => playerFigure({ id: rowId(player) }, figure)),
+    ),
     ...[...page.liveGames, page.game].map(scoreFigure),
   ];
   // By Pick, as who a Pick is of can change while the rest of a Player's row stands.

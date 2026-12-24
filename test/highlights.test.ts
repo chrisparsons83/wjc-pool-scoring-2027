@@ -206,3 +206,16 @@ test("nothing is highlighted when nothing has changed", () => {
 
   expect(sorted(standingsChanges(page, structuredClone(page)))).toEqual([]);
 });
+
+test("a matched Player's row highlights a goal that arrives as a sheet respells them", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const before = getGameView(edge, 10)!;
+  const player = before.countries![0]!.players.find(({ pos }) => pos !== "G")!;
+  player.matchedTo = "player 900";
+  const after = structuredClone(before);
+  const respelt = after.countries![0]!.players.find(({ id }) => id === player.id)!;
+  Object.assign(respelt, { id: "Finland|respelt", name: "Respelt", goals: 1, total: 1 });
+
+  expect(sorted(gameChanges(before, after))).toEqual(["player Finland|respelt goals", "player Finland|respelt total"]);
+});
