@@ -6,31 +6,18 @@ import { refreshFromOf } from "../games/stored-games.ts";
 import { matchKey } from "../matching/player-matcher.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
+import { type DraftedPlayer, inGamePageOrder } from "./drafted-player.ts";
 import { type ListedGoal, listGoals } from "./listed-goal.ts";
-import { type ListedPick, type ListedPlayer, type ScoredPick, toListedPick } from "./listed-pick.ts";
+import { type ScoredPick, toListedPick } from "./listed-pick.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
 import { playingIn } from "./playing-in.ts";
-import { POOLS, POSITIONS } from "./pool.ts";
+import { POOLS } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
-
-/** One Pool's Pick of a Player, and the Manager who made it, as that Pool's sheet spells them. */
-export type PoolPick = Pick<ListedPick, "pool" | "draftPick"> & { handle: string };
-
-/**
- * A Player drafted in any Pool, or a Country's Goaltending, with what they have scored in one Game.
- * Where sheets spell the name differently, it's as the first Pool to draft them has it.
- */
-export interface DraftedPlayer extends ListedPlayer {
-  /** Tells this Player from every other on the page, and stays the same once they're matched. */
-  id: string;
-  /** Who drafted them, in Pool order. */
-  picks: PoolPick[];
-}
 
 /** One Country's side of a Game. */
 export interface CountryPlayers {
   country: string;
-  /** In the order `byPointsThenPos` gives. */
+  /** In the order `inGamePageOrder` gives. */
   players: DraftedPlayer[];
 }
 
@@ -76,7 +63,7 @@ export function getGameView(
       goaltendingLines: facts.goaltendingLines.filter(ofThisGame),
     },
   );
-  const players = toDraftedPlayers(scored.flatMap(({ picks }) => picks)).sort(byPointsThenPos);
+  const players = toDraftedPlayers(scored.flatMap(({ picks }) => picks)).sort(inGamePageOrder);
 
   return {
     ...page,
@@ -111,21 +98,4 @@ function toDraftedPlayers(scored: ScoredPick[]): DraftedPlayer[] {
       picks: theirs.map(({ listed, handle }) => ({ pool: listed.pool, draftPick: listed.draftPick, handle })),
     };
   });
-}
-
-const byName = new Intl.Collator("en").compare;
-
-/** Orders one Game's Players: by points in it, then F, D, G, then how many Pools drafted them, then name. */
-export function byPointsThenPos(a: DraftedPlayer, b: DraftedPlayer): number {
-  return (
-    b.total - a.total ||
-    POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) ||
-    poolCount(b) - poolCount(a) ||
-    byName(a.name, b.name)
-  );
-}
-
-/** A Pool whose sheet has one Player under two names can have two Picks of them. */
-function poolCount({ picks }: DraftedPlayer): number {
-  return new Set(picks.map(({ pool }) => pool)).size;
 }

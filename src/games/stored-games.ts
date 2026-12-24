@@ -13,6 +13,11 @@ export interface LiveGame {
   period: ShownGame["period"];
 }
 
+/** Whether the schedule has a Game by that number. */
+export function isGame({ db }: Pick<Edge, "db">, number: number): boolean {
+  return db.select({ number: games.number }).from(games).where(eq(games.number, number)).get() !== undefined;
+}
+
 /** The Games in play, the earliest started first. */
 export function getLiveGames({ db }: Pick<Edge, "db">): LiveGame[] {
   return db

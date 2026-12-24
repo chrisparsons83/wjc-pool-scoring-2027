@@ -36,7 +36,7 @@ export function PickRow({ pick }: { pick: RosterPick }) {
   );
 }
 
-/** The headings over `PlayerCells`, for any list of Picks. */
+/** The headings over `PlayerCells`, for any list of Picks or Players. */
 export function PlayerColumns() {
   return (
     <>
@@ -62,7 +62,7 @@ export function PlayerCells({ player, children }: { player: ListedPlayer; childr
   );
 }
 
-/** The headings over `StatCells`, for any list of Picks. */
+/** The headings over `StatCells`, for any list of Picks or Players. */
 export function StatColumns() {
   return ["G", "A", "W", "SO", "Pts"].map((heading) => (
     <th key={heading} scope="col" className="number">

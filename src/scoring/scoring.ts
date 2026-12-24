@@ -1,3 +1,4 @@
+import { byName } from "../by-name.ts";
 import { type GameDetails, tournamentDay } from "../games/game.ts";
 import { eliminatedCountries } from "./elimination.ts";
 
@@ -93,8 +94,6 @@ export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
   };
 
 const NOTHING: Tally = { goals: 0, assists: 0, wins: 0, shutouts: 0, today: 0, total: 0 };
-
-const byName = new Intl.Collator("en").compare;
 
 /**
  * Scores every Pick and Roster, and ranks the Rosters by total with competition ranking (1, T-2,

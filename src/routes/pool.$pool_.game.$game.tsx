@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getGameView } from "../pools/game-view.ts";
+import { isGame } from "../games/stored-games.ts";
 import { gameNumberIn, isPool } from "../pools/pool.ts";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
@@ -11,7 +11,7 @@ const checkGame = createServerFn({ method: "GET" })
   .validator((params: { pool: string; game: string }) => params)
   .handler(({ data: { pool, game } }) => {
     const number = gameNumberIn(game);
-    if (!isPool(pool) || !number || !getGameView(siteEdge(), number)) throw notFound();
+    if (!isPool(pool) || !number || !isGame(siteEdge(), number)) throw notFound();
   });
 
 /** Each Pool once had a page of its own for a Game. Links to those lead to the one page there is now. */

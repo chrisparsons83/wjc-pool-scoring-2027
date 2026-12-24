@@ -2,7 +2,8 @@ import type { LiveGame } from "../games/stored-games.ts";
 import type { ManagerPage } from "../managers/manager-page.ts";
 import type { Overview, OverviewRow } from "../pools/all-pools.ts";
 import type { DraftBoard } from "../pools/draft-board.ts";
-import { byPointsThenPos, type DraftedPlayer, type GameView } from "../pools/game-view.ts";
+import { type DraftedPlayer, inGamePageOrder } from "../pools/drafted-player.ts";
+import type { GameView } from "../pools/game-view.ts";
 import type { ListedPick, ListedPlayer } from "../pools/listed-pick.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
 import { type Pool, pickKey, rosterKey } from "../pools/pool.ts";
@@ -89,7 +90,7 @@ export function scheduleChanges(before: Schedule, after: Schedule): Changes {
  * equal gains go by it and only the first few show.
  */
 function playersIn({ countries }: GameView): DraftedPlayer[] {
-  return (countries ?? []).flatMap(({ players }) => players).sort(byPointsThenPos);
+  return (countries ?? []).flatMap(({ players }) => players).sort(inGamePageOrder);
 }
 
 export function gameChanges(before: GameView, after: GameView): Changes {

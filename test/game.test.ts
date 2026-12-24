@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
-import { type DraftedPlayer, getGameView } from "../src/pools/game-view.ts";
+import type { DraftedPlayer } from "../src/pools/drafted-player.ts";
+import { getGameView } from "../src/pools/game-view.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { createHarness, editSheetRow, fixture, type Harness, syncWithGame10InPlay } from "./harness.ts";
 

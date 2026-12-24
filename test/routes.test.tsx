@@ -341,7 +341,7 @@ test("/game/{n} has a list of Players and a button for each Country, the first c
     ["true", "Finland"],
     ["false", "Latvia"],
   ]);
-  const lists = [...html.matchAll(/<section[^>]*class="country-picks[^"]*".*?<\/section>/gs)].map(([list]) => list);
+  const lists = [...html.matchAll(/<section[^>]*class="country-players[^"]*".*?<\/section>/gs)].map(([list]) => list);
   expect(lists.map((list) => /<h2[^>]*>(.*?)<\/h2>/.exec(list)![1]).map((heading) => label(heading!))).toEqual([
     "Finland",
     "Latvia",

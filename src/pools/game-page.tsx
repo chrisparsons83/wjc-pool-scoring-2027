@@ -5,7 +5,8 @@ import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
 import { AllHeader } from "./all-header.tsx";
 import { pickNumber } from "./draft-order.ts";
-import type { CountryPlayers, DraftedPlayer, GameView, PoolPick } from "./game-view.ts";
+import type { DraftedPlayer, PoolPick } from "./drafted-player.ts";
+import type { CountryPlayers, GameView } from "./game-view.ts";
 import { GoalList } from "./goal-list.tsx";
 import { PlayerCells, PlayerColumns, StatCells, StatColumns } from "./pick-table.tsx";
 import { type Pool, POOLS } from "./pool.ts";
@@ -89,7 +90,7 @@ function CountryTable({
 }) {
   const headingId = `${id}-heading`;
   return (
-    <section id={id} className={chosen ? "country-picks chosen" : "country-picks"} aria-labelledby={headingId}>
+    <section id={id} className={chosen ? "country-players chosen" : "country-players"} aria-labelledby={headingId}>
       <h2 id={headingId}>
         <SideName side={country} />
       </h2>

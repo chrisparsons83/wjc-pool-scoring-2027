@@ -11,7 +11,8 @@ import {
 import { syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { type DraftBoard, getDraftBoard } from "../src/pools/draft-board.ts";
-import { type DraftedPlayer, type GameView, getGameView } from "../src/pools/game-view.ts";
+import type { DraftedPlayer } from "../src/pools/drafted-player.ts";
+import { type GameView, getGameView } from "../src/pools/game-view.ts";
 import type { LeaderboardRow, RosterPick } from "../src/pools/pool-leaderboard.ts";
 import { getSchedule } from "../src/pools/schedule.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";

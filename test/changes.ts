@@ -1,4 +1,4 @@
-import type { DraftedPlayer, PoolPick } from "../src/pools/game-view.ts";
+import type { DraftedPlayer, PoolPick } from "../src/pools/drafted-player.ts";
 import type { ListedPick } from "../src/pools/listed-pick.ts";
 import type { LeaderboardRow, RosterPick } from "../src/pools/pool-leaderboard.ts";
 

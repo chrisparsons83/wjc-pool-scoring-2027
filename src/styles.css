@@ -1011,8 +1011,8 @@ section[id^="day-"] h2[aria-current="date"] {
 }
 
 /* The chosen button says what the heading would. */
-.country-picks:not(.chosen),
-.country-picks h2 {
+.country-players:not(.chosen),
+.country-players h2 {
   display: none;
 }
 
@@ -1305,8 +1305,8 @@ code {
     display: none;
   }
 
-  .country-picks:not(.chosen),
-  .country-picks h2 {
+  .country-players:not(.chosen),
+  .country-players h2 {
     display: block;
   }
 
@@ -1318,7 +1318,7 @@ code {
   }
 
   /* Set widths, so the figures line up from one Country's table to the other's. */
-  .country-picks :is(th, td).number {
+  .country-players :is(th, td).number {
     width: 3.25rem;
   }
 
@@ -1357,11 +1357,11 @@ code {
   }
 
   /* Handles stay whole, however many Pools drafted the Player. */
-  .country-picks :is(th, td) {
+  .country-players :is(th, td) {
     padding-inline: 0.25rem;
   }
 
-  .country-picks :is(th, td).number {
+  .country-players :is(th, td).number {
     width: 2rem;
   }
 

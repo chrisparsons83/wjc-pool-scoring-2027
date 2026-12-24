@@ -2,10 +2,15 @@ import { eq } from "drizzle-orm";
 import { picks, poolHandles } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { getPickMatcher } from "../matching/stored-players.ts";
+import type { PickMatch } from "../scoring/scoring.ts";
 import type { Pool } from "./pool.ts";
 
 /** A Pick with who it scores from. */
-export type MatchedPick = ReturnType<ReturnType<typeof rosterReader>>[number]["picks"][number];
+export interface MatchedPick {
+  pick: typeof picks.$inferSelect;
+  match: PickMatch;
+  country: string;
+}
 
 /**
  * Reads what Picks are matched from, once, and gives back a function that loads every Manager's
@@ -25,7 +30,7 @@ export function rosterReader({ db, playerOverrides }: Pick<Edge, "db" | "playerO
     return [...handles].map((handle) => ({
       pool,
       handle,
-      picks: (picksByHandle.get(handle) ?? []).map((pick) => ({ pick, match: matchPick(pick), country: pick.country })),
+      picks: (picksByHandle.get(handle) ?? []).map((pick): MatchedPick => ({ pick, match: matchPick(pick), country: pick.country })),
     }));
   };
 }
