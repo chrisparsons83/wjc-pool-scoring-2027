@@ -8,9 +8,10 @@ import { rememberStandings } from "./last-standings.ts";
 import { isLeader } from "./leader.ts";
 import { showsLeft } from "./leaderboard.tsx";
 import { formatName, type Pool, poolName, standingsPath } from "./pool.ts";
+import { StandingsStatus } from "./standings-status.tsx";
 
 export function OverviewPage({ overview }: { overview: Overview }) {
-  const { formats } = overview;
+  const { formats, updatedAt } = overview;
   useEffect(() => rememberStandings("all"), []);
 
   return (
@@ -22,8 +23,10 @@ export function OverviewPage({ overview }: { overview: Overview }) {
             All <span>Pools</span>
           </>
         }
-        freshness={overview}
-      />
+        updatedAt={updatedAt}
+      >
+        <StandingsStatus {...overview} />
+      </AllHeader>
       <main>
         {formats.map(({ format, pools }) => (
           <section key={format} className="format">

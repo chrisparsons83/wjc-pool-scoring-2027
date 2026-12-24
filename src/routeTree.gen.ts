@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AllRouteImport } from './routes/all'
 import { Route as CheckRouteImport } from './routes/check'
+import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as AllFormatRouteImport } from './routes/all_.$format'
+import { Route as GameGameRouteImport } from './routes/game.$game'
 import { Route as ManagerSlugRouteImport } from './routes/manager.$slug'
 import { Route as PoolPoolRouteImport } from './routes/pool.$pool'
 import { Route as PoolPoolDraftRouteImport } from './routes/pool.$pool_.draft'
@@ -34,9 +36,19 @@ const CheckRoute = CheckRouteImport.update({
   path: '/check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScheduleRoute = ScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AllFormatRoute = AllFormatRouteImport.update({
   id: '/all_/$format',
   path: '/all/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameGameRoute = GameGameRouteImport.update({
+  id: '/game/$game',
+  path: '/game/$game',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManagerSlugRoute = ManagerSlugRouteImport.update({
@@ -69,7 +81,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/schedule': typeof ScheduleRoute
   '/all/$format': typeof AllFormatRoute
+  '/game/$game': typeof GameGameRoute
   '/manager/$slug': typeof ManagerSlugRoute
   '/pool/$pool': typeof PoolPoolRoute
   '/pool/$pool/draft': typeof PoolPoolDraftRoute
@@ -80,7 +94,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/schedule': typeof ScheduleRoute
   '/all/$format': typeof AllFormatRoute
+  '/game/$game': typeof GameGameRoute
   '/manager/$slug': typeof ManagerSlugRoute
   '/pool/$pool': typeof PoolPoolRoute
   '/pool/$pool/draft': typeof PoolPoolDraftRoute
@@ -92,7 +108,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/schedule': typeof ScheduleRoute
   '/all_/$format': typeof AllFormatRoute
+  '/game/$game': typeof GameGameRoute
   '/manager/$slug': typeof ManagerSlugRoute
   '/pool/$pool': typeof PoolPoolRoute
   '/pool/$pool_/draft': typeof PoolPoolDraftRoute
@@ -105,7 +123,9 @@ export interface FileRouteTypes {
     | '/'
     | '/all'
     | '/check'
+    | '/schedule'
     | '/all/$format'
+    | '/game/$game'
     | '/manager/$slug'
     | '/pool/$pool'
     | '/pool/$pool/draft'
@@ -116,7 +136,9 @@ export interface FileRouteTypes {
     | '/'
     | '/all'
     | '/check'
+    | '/schedule'
     | '/all/$format'
+    | '/game/$game'
     | '/manager/$slug'
     | '/pool/$pool'
     | '/pool/$pool/draft'
@@ -127,7 +149,9 @@ export interface FileRouteTypes {
     | '/'
     | '/all'
     | '/check'
+    | '/schedule'
     | '/all_/$format'
+    | '/game/$game'
     | '/manager/$slug'
     | '/pool/$pool'
     | '/pool/$pool_/draft'
@@ -139,7 +163,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AllRoute: typeof AllRoute
   CheckRoute: typeof CheckRoute
+  ScheduleRoute: typeof ScheduleRoute
   AllFormatRoute: typeof AllFormatRoute
+  GameGameRoute: typeof GameGameRoute
   ManagerSlugRoute: typeof ManagerSlugRoute
   PoolPoolRoute: typeof PoolPoolRoute
   PoolPoolDraftRoute: typeof PoolPoolDraftRoute
@@ -170,11 +196,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schedule': {
+      id: '/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof ScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/all_/$format': {
       id: '/all_/$format'
       path: '/all/$format'
       fullPath: '/all/$format'
       preLoaderRoute: typeof AllFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game/$game': {
+      id: '/game/$game'
+      path: '/game/$game'
+      fullPath: '/game/$game'
+      preLoaderRoute: typeof GameGameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manager/$slug': {
@@ -219,7 +259,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AllRoute: AllRoute,
   CheckRoute: CheckRoute,
+  ScheduleRoute: ScheduleRoute,
   AllFormatRoute: AllFormatRoute,
+  GameGameRoute: GameGameRoute,
   ManagerSlugRoute: ManagerSlugRoute,
   PoolPoolRoute: PoolPoolRoute,
   PoolPoolDraftRoute: PoolPoolDraftRoute,

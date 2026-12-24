@@ -10,11 +10,11 @@ import {
 import type { LiveGame } from "../src/games/stored-games.ts";
 import { getOverview } from "../src/pools/all-pools.ts";
 import { type DraftCell, getDraftBoard } from "../src/pools/draft-board.ts";
-import { getPoolGame, type PoolGame } from "../src/pools/pool-game.ts";
+import { type GameView, getGameView } from "../src/pools/game-view.ts";
 import type { LeaderboardRow } from "../src/pools/pool-leaderboard.ts";
-import { getPoolSchedule, type PoolSchedule } from "../src/pools/pool-schedule.ts";
+import { getSchedule, type Schedule } from "../src/pools/schedule.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { goaltending, roster, skater } from "./changes.ts";
+import { drafted, goaltending, roster, skater } from "./changes.ts";
 import { createHarness, syncWithGame10InPlay } from "./harness.ts";
 
 const standings = (...rows: LeaderboardRow[]) => ({ rows, liveGames: [] as LiveGame[] });
@@ -130,8 +130,8 @@ test("a Game's score is highlighted, but not its period or the Game coming into 
 test("the schedule and the Game page highlight a score, starting from 0–0 before the Game starts", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
-  const schedule = getPoolSchedule(edge, "a");
-  const page = getPoolGame(edge, "a", 10)!;
+  const schedule = getSchedule(edge);
+  const page = getGameView(edge, 10)!;
   const asIt = (homeScore: number, status: "scheduled" | "inPlay") => {
     const change = { homeScore, guestScore: 0, status };
     const days = schedule.days.map((day) => ({
@@ -139,8 +139,8 @@ test("the schedule and the Game page highlight a score, starting from 0–0 befo
       games: day.games.map((game) => (game.number === 10 ? { ...game, ...change } : game)),
     }));
     return [
-      { ...schedule, liveGames: [], days } satisfies PoolSchedule,
-      { ...page, liveGames: [], game: { ...page.game, ...change } } satisfies PoolGame,
+      { ...schedule, liveGames: [], days } satisfies Schedule,
+      { ...page, liveGames: [], game: { ...page.game, ...change } } satisfies GameView,
     ] as const;
   };
   const changes = (before: ReturnType<typeof asIt>, after: ReturnType<typeof asIt>) => [
@@ -152,21 +152,30 @@ test("the schedule and the Game page highlight a score, starting from 0–0 befo
   expect(changes(asIt(0, "scheduled"), asIt(1, "inPlay"))).toEqual([["game 10 score"], ["game 10 score"]]);
 });
 
-test("a Game page highlights what its Picks score", async () => {
+test("a Game page highlights a Player's row once, however many Pools drafted them and wherever it moves", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
-  const page = { ...getPoolGame(edge, "a", 10)!, liveGames: [] };
-  const withPick = (goals: number) => ({
+  const page = { ...getGameView(edge, 10)!, liveGames: [] };
+  const other = drafted(skater("Someone Else"), [{ pool: "a", handle: "duck", draftPick: 1 }]);
+  const mckenna = (goals: number) =>
+    drafted(skater("Gavin McKenna", { goals }), [
+      { pool: "b", handle: "chrisp", draftPick: 1 },
+      { pool: "e", handle: "tgmills", draftPick: 7 },
+    ]);
+  // Of the second Country, whose list a phone starts with hidden.
+  const withPlayers = (...players: ReturnType<typeof drafted>[]) => ({
     ...page,
-    // Of the second Country, whose list a phone starts with hidden.
-    picksByCountry: [
-      { country: "Finland", picks: [] },
-      { country: "Latvia", picks: [{ ...skater("Gavin McKenna", { goals }), handle: "chrisp" }] },
+    countries: [
+      { country: "Finland", players: [] },
+      { country: "Canada", players },
     ],
   });
 
-  expect(sorted(gameChanges(withPick(0), withPick(1)))).toEqual(["pick a 1 goals", "pick a 1 total"]);
-  expect(sorted(gameChanges({ ...page, picksByCountry: null }, withPick(1)))).toEqual([]);
+  expect(sorted(gameChanges(withPlayers(other, mckenna(0)), withPlayers(mckenna(1), other)))).toEqual([
+    "player Canada|Gavin McKenna goals",
+    "player Canada|Gavin McKenna total",
+  ]);
+  expect(sorted(gameChanges({ ...page, countries: null }, withPlayers(mckenna(1))))).toEqual([]);
 });
 
 test("the draft board highlights a Pick newly filled or replaced, and otherwise only changed points", async () => {
@@ -196,4 +205,17 @@ test("nothing is highlighted when nothing has changed", () => {
   const page = standings(roster("chrisp", [skater("Gavin McKenna", { goals: 1 })]));
 
   expect(sorted(standingsChanges(page, structuredClone(page)))).toEqual([]);
+});
+
+test("a matched Player's row highlights a goal that arrives as a sheet respells them", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const before = getGameView(edge, 10)!;
+  const player = before.countries![0]!.players.find(({ pos }) => pos !== "G")!;
+  player.matchedTo = "player 900";
+  const after = structuredClone(before);
+  const respelt = after.countries![0]!.players.find(({ id }) => id === player.id)!;
+  Object.assign(respelt, { id: "Finland|respelt", name: "Respelt", goals: 1, total: 1 });
+
+  expect(sorted(gameChanges(before, after))).toEqual(["player Finland|respelt goals", "player Finland|respelt total"]);
 });

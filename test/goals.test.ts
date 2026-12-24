@@ -1,13 +1,12 @@
 import { expect, test } from "vitest";
 import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
-import { getPoolGame } from "../src/pools/pool-game.ts";
-import type { Pool } from "../src/pools/pool.ts";
+import { getGameView } from "../src/pools/game-view.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { createHarness, editSheetRow, fixture, type Harness, recordedGame, syncWithGame10InPlay } from "./harness.ts";
 
-/** One Game's goals as Pool A's page has them, each as its score, period, time and Country. */
+/** One Game's goals as its page has them, each as its score, period, time and Country. */
 function goalsOf(edge: Harness, number: number) {
-  return getPoolGame(edge, "a", number)!.goals?.map(({ homeScore, guestScore, period, time, country }) => [
+  return getGameView(edge, number)!.goals?.map(({ homeScore, guestScore, period, time, country }) => [
     `${homeScore}–${guestScore}`,
     period,
     time,
@@ -61,49 +60,37 @@ test("a goal that IIHF corrects or takes away is corrected or gone after the nex
     ["1–2", "OT", "0:44", "Canada"],
     ["0–1", "2", "3:05", "Canada"],
   ]);
-  expect(getPoolGame(edge, "a", 6)!.goals![1]!.assists).toEqual([]);
+  expect(getGameView(edge, 6)!.goals![1]!.assists).toEqual([]);
 });
 
 /** The goal that made it 1–0 in Finland v Latvia, scored by 3135998 and assisted by 3140097. */
-function firstGoal(edge: Harness, pool: Pool) {
-  const { scorer, assists } = getPoolGame(edge, pool, 10)!.goals!.at(-1)!;
+function firstGoal(edge: Harness) {
+  const { scorer, assists } = getGameView(edge, 10)!.goals!.at(-1)!;
   return { scorer, assists };
 }
 
-test("a Player drafted in the Pool has that Pool's Handle, and no other Pool's", async () => {
+test("a name is as the first Pool to draft the Player spells it, whichever Pool that is, and no Manager is named", async () => {
   const edge = createHarness();
   edge.playerOverrides = [
-    { country: "Finland", sheetName: "Luca Santala", iihfPlayerId: "3135998" }, // Pool A only
+    { country: "Finland", sheetName: "Paavo Fugleberg", iihfPlayerId: "3135998" }, // Pool B only
     { country: "Finland", sheetName: "Oliver Suvanto", iihfPlayerId: "3140097" },
   ];
+  // Drafted in Pools A, B and C, each with its own spelling. Pool A's has a note beside the name.
+  edge.serveSheet("a", editSheetRow(fixture("sheets/a.csv"), "Oliver Suvanto", { player: "Olivér Suvanto (inj)" }));
+  edge.serveSheet("b", editSheetRow(fixture("sheets/b.csv"), "Oliver Suvanto", { player: "OLIVER SUVANTO" }));
   await syncWithGame10InPlay(edge);
 
-  expect(firstGoal(edge, "a")).toEqual({
-    scorer: { name: "Luca Santala", handle: "duck" },
-    assists: [{ name: "Oliver Suvanto", handle: "sprx" }],
-  });
-  expect(firstGoal(edge, "b")).toEqual({
-    scorer: { name: "Luca Santala", handle: null },
-    assists: [{ name: "Oliver Suvanto", handle: "juno" }],
-  });
+  expect(firstGoal(edge)).toEqual({ scorer: "Paavo Fugleberg", assists: ["Olivér Suvanto"] });
 });
 
-test("a name is this Pool's spelling, then another Pool's, then IIHF's, and failing those unknown", async () => {
+test("a Player nobody drafted has IIHF's name, and failing that is unknown", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
-  expect(firstGoal(edge, "a").scorer).toEqual({ name: "Unknown player", handle: null });
+  expect(firstGoal(edge).scorer).toBe("Unknown player");
 
   edge.servePlayers("FIN", [{ id: "3135998", givenName: "Jean-Luc", familyName: "O'SANTALA-MÄKI", position: "F" }]);
   await syncPlayers(edge);
-  expect(firstGoal(edge, "a").scorer).toEqual({ name: "Jean-Luc O'Santala-Mäki", handle: null });
-
-  // Drafted in Pool B, whose sheet has a note beside the name.
-  edge.playerOverrides = [{ country: "Finland", sheetName: "Juho Piiparinen", iihfPlayerId: "3135998" }];
-  edge.serveSheet("b", editSheetRow(fixture("sheets/b.csv"), "Juho Piiparinen", { player: "Juho Piiparinen (inj)" }));
-  edge.serveSheet("c", editSheetRow(fixture("sheets/c.csv"), "Juho Piiparinen", { player: "Juho  PIIPARINEN" }));
-  await syncSheets(edge);
-  expect(firstGoal(edge, "a").scorer).toEqual({ name: "Juho Piiparinen", handle: null });
-  expect(firstGoal(edge, "c").scorer).toEqual({ name: "Juho  PIIPARINEN", handle: "mr email" });
+  expect(firstGoal(edge).scorer).toBe("Jean-Luc O'Santala-Mäki");
 });
 
 test("a goal is listed before IIHF says who scored it, and filled in later", async () => {
@@ -115,9 +102,9 @@ test("a goal is listed before IIHF says who scored it, and filled in later", asy
   await syncWithGame10InPlay(edge);
   edge.serveGame(10, early);
   await syncGame(edge, 10);
-  expect(firstGoal(edge, "a")).toEqual({ scorer: null, assists: [] });
+  expect(firstGoal(edge)).toEqual({ scorer: null, assists: [] });
 
   edge.serveGame(10, "in-play");
   await syncGame(edge, 10);
-  expect(firstGoal(edge, "a")).toMatchObject({ scorer: { name: "Unknown player" }, assists: [{}] });
+  expect(firstGoal(edge)).toEqual({ scorer: "Unknown player", assists: ["Unknown player"] });
 });

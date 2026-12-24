@@ -13,7 +13,7 @@ export function DraftPage({ board }: { board: DraftBoard }) {
   return (
     <>
       <PoolHeader pool={pool} view="draft" updatedAt={updatedAt}>
-        <LiveGames pool={pool} games={liveGames} />
+        <LiveGames games={liveGames} />
       </PoolHeader>
       <main>{rounds.length === 0 ? <p>No draft order yet.</p> : <Board board={board} />}</main>
     </>

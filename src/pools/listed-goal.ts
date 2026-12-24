@@ -2,18 +2,9 @@ import { desc, eq } from "drizzle-orm";
 import { goals, iihfPlayers } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { inOrdinaryCase, withoutNotes } from "../matching/player-name.ts";
-import { listedName } from "./listed-pick.ts";
-import { type Pool, POOLS } from "./pool.ts";
-import type { RosterReader } from "./stored-rosters.ts";
+import type { MatchedPick } from "./stored-rosters.ts";
 
-/** A Player who scored a goal or assisted one. */
-export interface GoalPlayer {
-  name: string;
-  /** The Manager who drafted them in this Pool, as its sheet spells it. Null if nobody did. */
-  handle: string | null;
-}
-
-/** A goal as a Pool's page for its Game lists it. */
+/** A goal as its Game's page lists it. */
 export interface ListedGoal {
   /** IIHF's own id for the event. */
   id: number;
@@ -25,18 +16,25 @@ export interface ListedGoal {
   period: string;
   /** Into the period, as "14:06". */
   time: string;
-  /** Null until IIHF says who scored it. */
-  scorer: GoalPlayer | null;
-  assists: GoalPlayer[];
+  /** The Player's name. Null until IIHF says who scored it. */
+  scorer: string | null;
+  /** The names of the Players who assisted. */
+  assists: string[];
 }
 
-/** One Game's goals, newest first, with the names and Handles one Pool's viewers know the Players by. */
+/**
+ * One Game's goals, newest first. A Player goes by the first name for them in `drafted`, or IIHF's if
+ * they aren't there.
+ */
 export function listGoals(
   { db }: Pick<Edge, "db">,
-  { pool, gameNumber, readRosters }: { pool: Pool; gameNumber: number; readRosters: RosterReader },
+  { gameNumber, drafted }: { gameNumber: number; drafted: MatchedPick[] },
 ): ListedGoal[] {
-  const drafted = draftedIn(readRosters, pool);
-  const draftedElsewhere = POOLS.filter((other) => other !== pool).map((other) => draftedIn(readRosters, other));
+  const sheetNames = new Map<string, string>();
+  for (const { pick, match } of drafted) {
+    if (match.kind !== "player" || sheetNames.has(match.playerId)) continue;
+    sheetNames.set(match.playerId, withoutNotes(pick.player));
+  }
   const iihfNames = new Map(
     db
       .select()
@@ -45,13 +43,7 @@ export function listGoals(
       .map(({ id, givenName, familyName }) => [id, inOrdinaryCase(`${givenName} ${familyName}`)]),
   );
 
-  const toPlayer = (playerId: string): GoalPlayer => {
-    const here = drafted.get(playerId);
-    if (here) return here;
-    const elsewhere = draftedElsewhere.find((players) => players.has(playerId))?.get(playerId);
-    const name = elsewhere ? withoutNotes(elsewhere.name) : iihfNames.get(playerId);
-    return { name: name ?? "Unknown player", handle: null };
-  };
+  const nameOf = (playerId: string) => sheetNames.get(playerId) ?? iihfNames.get(playerId) ?? "Unknown player";
 
   return db
     .select()
@@ -66,20 +58,9 @@ export function listGoals(
       guestScore,
       period,
       time: timeIntoPeriod(period, gameSeconds),
-      scorer: scorerId === null ? null : toPlayer(scorerId),
-      assists: assistIds.map(toPlayer),
+      scorer: scorerId === null ? null : nameOf(scorerId),
+      assists: assistIds.map(nameOf),
     }));
-}
-
-/** The matched skaters drafted in a Pool, by IIHF's id, as its lists of Picks name them. */
-function draftedIn(readRosters: RosterReader, pool: Pool): Map<string, GoalPlayer> {
-  return new Map(
-    readRosters(pool).flatMap(({ handle, picks }) =>
-      picks.flatMap(({ pick, match }) =>
-        match.kind === "player" ? [[match.playerId, { name: listedName(pick), handle }] as const] : [],
-      ),
-    ),
-  );
 }
 
 const PERIOD_SECONDS = 20 * 60;

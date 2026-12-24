@@ -1,0 +1,34 @@
+import { byName } from "../by-name.ts";
+import type { ListedPick, ListedPlayer } from "./listed-pick.ts";
+import { POSITIONS } from "./pool.ts";
+
+// Apart from `game-view.ts`, as the browser sorts these too and mustn't load the database's code.
+
+/** One Pool's Pick of a Player, and the Manager who made it, as that Pool's sheet spells them. */
+export type PoolPick = Pick<ListedPick, "pool" | "draftPick"> & { handle: string };
+
+/**
+ * A Player drafted in any Pool, or a Country's Goaltending, with what they have scored in one Game.
+ * Where sheets spell the name differently, it's as the first Pool to draft them has it.
+ */
+export interface DraftedPlayer extends ListedPlayer {
+  /** Tells this Player from every other on the page, and stays the same once they're matched. */
+  id: string;
+  /** Who drafted them, in Pool order. */
+  picks: PoolPick[];
+}
+
+/** Orders one Game's Players: by points in it, then F, D, G, then how many Pools drafted them, then name. */
+export function inGamePageOrder(a: DraftedPlayer, b: DraftedPlayer): number {
+  return (
+    b.total - a.total ||
+    POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) ||
+    poolCount(b) - poolCount(a) ||
+    byName(a.name, b.name)
+  );
+}
+
+/** A Pool whose sheet has one Player under two names can have two Picks of them. */
+function poolCount({ picks }: DraftedPlayer): number {
+  return new Set(picks.map(({ pool }) => pool)).size;
+}

@@ -610,8 +610,11 @@ td {
 /* A list of Picks. */
 
 .picks .pos {
-  display: inline-block;
-  width: 1.1em;
+  width: 1%;
+  text-align: center;
+}
+
+.picks td.pos {
   color: var(--quiet);
   font-weight: 700;
 }
@@ -643,19 +646,32 @@ td {
   font-weight: 700;
 }
 
-/* Under the Player's name, and in line with it. */
+/* Under the Player's name. */
 .drafted-by,
 .not-matched {
   display: block;
-  padding-left: 1.55em;
   color: var(--quiet);
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 
-/* Told apart from the Handle above it. */
-.drafted-by + .not-matched {
-  font-style: italic;
+/* Who has the Player in one Pool. The line breaks between these, and inside one only if it has to. */
+.drafted-by .entry {
+  display: inline-block;
+}
+
+.drafted-by strong {
+  font-weight: 800;
+}
+
+/* The checkbox has said so. */
+.hide-managers .drafted-by {
+  display: none;
+}
+
+/* A Pool's column on a Game page. Wide screens only, in place of the line above. */
+.picks .in-pool {
+  display: none;
 }
 
 .drill-in .picks tr:last-child td,
@@ -854,12 +870,12 @@ section[id^="day-"] h2[aria-current="date"] {
   background: var(--red);
 }
 
-/* The matchup and the Game's state on the first line, the Stage and the Pool's figures under them. */
+/* The matchup and the Game's state on the first line, the Stage under them. */
 .schedule a {
   display: grid;
   grid-template:
     "matchup state" auto
-    "stage figures" auto / 1fr auto;
+    "stage stage" auto / 1fr auto;
   gap: 0.2rem 0.75rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--line);
@@ -877,19 +893,10 @@ section[id^="day-"] h2[aria-current="date"] {
   text-align: right;
 }
 
-.stage,
-.figures {
-  color: var(--quiet);
-  font-size: 0.8125rem;
-}
-
 .stage {
   grid-area: stage;
-}
-
-.figures {
-  grid-area: figures;
-  text-align: right;
+  color: var(--quiet);
+  font-size: 0.8125rem;
 }
 
 /* A Game. */
@@ -949,7 +956,7 @@ section[id^="day-"] h2[aria-current="date"] {
   font-size: 0.875rem;
 }
 
-/* One Country's Picks at a time, chosen by a pair of buttons, until there's room for both. */
+/* One Country's Players at a time, chosen by a pair of buttons, until there's room for both. */
 .country-choice {
   display: flex;
   margin-block: 1.5rem 0.5rem;
@@ -967,9 +974,45 @@ section[id^="day-"] h2[aria-current="date"] {
   cursor: pointer;
 }
 
+.show-managers {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.show-managers input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  /* The browser's own box has round corners. */
+  appearance: none;
+  border: 2px solid var(--ink);
+  cursor: inherit;
+}
+
+.show-managers input:checked {
+  border-color: var(--aqua);
+  background: var(--aqua);
+}
+
+/* The tick. A border still shows in forced colours, where a background wouldn't. */
+.show-managers input:checked::before {
+  content: "";
+  display: block;
+  width: 0.3rem;
+  height: 0.65rem;
+  margin: 0 auto;
+  border: solid var(--ground);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
 /* The chosen button says what the heading would. */
-.country-picks:not(.chosen),
-.country-picks h2 {
+.country-players:not(.chosen),
+.country-players h2 {
   display: none;
 }
 
@@ -993,12 +1036,10 @@ section[id^="day-"] h2[aria-current="date"] {
     grid-template:
       "matchup" auto
       "state" auto
-      "stage" auto
-      "figures" auto / 1fr;
+      "stage" auto / 1fr;
   }
 
-  .state,
-  .figures {
+  .state {
     text-align: left;
   }
 }
@@ -1245,35 +1286,51 @@ code {
 
   .days .schedule a {
     grid-template:
-      "stage figures" auto
-      "matchup matchup" auto
-      "state state" auto / auto 1fr;
+      "stage" auto
+      "matchup" auto
+      "state" auto / 1fr;
   }
 
   .days .state {
     text-align: left;
   }
 
-  /* A Game: both Countries' Picks side by side, whichever was chosen on a narrower screen. */
-  .country-choice {
+  /*
+   * A Game: both Countries' tables, one above the other, with a column for each Pool, whatever was
+   * chosen on a narrower screen.
+   */
+  .country-choice,
+  .show-managers,
+  .drafted-by {
     display: none;
   }
 
-  .picks-by-country {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
-    align-items: start;
-    margin-top: 1.5rem;
-  }
-
-  .picks-by-country .country-picks,
-  .country-picks h2 {
+  .country-players:not(.chosen),
+  .country-players h2 {
     display: block;
   }
 
-  .country-picks h2 {
-    margin: 0;
+  .picks .in-pool {
+    display: table-cell;
+    width: 12%;
+    padding-left: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Set widths, so the figures line up from one Country's table to the other's. */
+  .country-players :is(th, td).number {
+    width: 3.25rem;
+  }
+
+  .pool-pick,
+  .pool-pick .number {
+    display: block;
+    text-align: left;
+  }
+
+  .pool-pick .number {
+    color: var(--quiet);
+    font-size: 0.8125rem;
   }
 
   /* A Manager: their Rosters side by side, and one Roster has the whole width. */
@@ -1297,6 +1354,25 @@ code {
 
   .split .leaderboard {
     --rank-width: 2.4rem;
+  }
+
+  /* Handles stay whole, however many Pools drafted the Player. */
+  .country-players :is(th, td) {
+    padding-inline: 0.25rem;
+  }
+
+  .country-players :is(th, td).number {
+    width: 2rem;
+  }
+
+  .picks .in-pool {
+    width: 12.5%;
+    padding-left: 0.75rem;
+  }
+
+  .picks td.in-pool {
+    font-size: 0.875rem;
+    font-stretch: 78%;
   }
 
   .pools {

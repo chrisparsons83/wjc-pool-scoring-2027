@@ -10,14 +10,15 @@ import { OverviewPage } from "../src/pools/overview-page.tsx";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { DraftPage } from "../src/pools/draft-page.tsx";
 import { GamePage } from "../src/pools/game-page.tsx";
-import { getPoolGame } from "../src/pools/pool-game.ts";
+import { getGameView } from "../src/pools/game-view.ts";
 import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
-import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
+import { getSchedule } from "../src/pools/schedule.ts";
 import { SchedulePage } from "../src/pools/schedule-page.tsx";
 import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { pageMeta } from "../src/ui/page-meta.ts";
+import { POOLS } from "../src/pools/pool.ts";
 import type { Edge } from "../src/edge.ts";
 import { createHarness, readable, recordedGame, serveResults, syncWithGame10InPlay } from "./harness.ts";
 
@@ -33,7 +34,7 @@ test("/pool/{p} renders", async () => {
 /** The cells of one Player's row in each list of Picks in a page. */
 function pickRows(html: string, name: string): string[] {
   return (html.match(/<tr[^>]*>.*?<\/tr>/g) ?? [])
-    .filter((row) => row.includes('class="pos"') && row.includes(name))
+    .filter((row) => /<td class="[^"]*\bpos\b/.test(row) && row.includes(name))
     .map((row) => readable(row).trim());
 }
 
@@ -42,7 +43,7 @@ function pickPages(edge: Edge): string[] {
   return [
     renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />),
     renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />),
-    renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
+    renderToString(<GamePage page={getGameView(edge, 10)!} />),
     renderToString(<ManagerPageView page={getManagerPage(edge, "barrill")!} />),
   ];
 }
@@ -56,7 +57,7 @@ test("every page that lists Picks shows 0s for one awaiting its squad, and \"not
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row).not.toContain("not matched");
-      expect(row).toMatch(/0 0 – – 0$/);
+      expect(row).toMatch(/ 0 0 – – 0\b/);
     }
   }
 
@@ -65,8 +66,8 @@ test("every page that lists Picks shows 0s for one awaiting its squad, and \"not
 
   for (const html of pickPages(edge)) {
     for (const row of pickRows(html, "Lasse Boelius")) {
-      expect(row).toContain("not matched");
-      expect(row).toMatch(/— — – – —$/);
+      expect(row.match(/not matched/g)).toHaveLength(1);
+      expect(row).toMatch(/ — — – – —( |$)/);
     }
   }
 });
@@ -105,14 +106,38 @@ test("/pool/{p}/schedule renders each Game's state, with its row linking to the 
   await syncWithGame10InPlay(edge);
   await syncGame(edge, 26);
 
-  const html = renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />);
+  const html = renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />);
   const rows = readable(html).split("\n");
   const row = (matchup: string) => rows.find((text) => text.includes(matchup) && !text.includes("World Juniors"))!;
 
-  expect(row("Finland 5–0 Latvia")).toMatch(/Group B .*Live 2nd period .*8 picks, \+0 pts/);
-  expect(row("Sweden 4–3 Finland")).toMatch(/SF .*Final \(SO\) .*17 picks, \+1 pt\b/);
+  expect(row("Finland 5–0 Latvia")).toMatch(/Group B .*Live 2nd period $/);
+  expect(row("Sweden 4–3 Finland")).toMatch(/SF .*Final \(SO\) $/);
   expect(row("Latvia 1–2 Canada")).toContain("Final (OT)");
-  expect(links(html)).toContain("/pool/a/game/10");
+  expect(links(html)).toContain("/game/10");
+  expect(links(html).filter((href) => /\/pool\/.\/game/.test(href))).toEqual([]);
+});
+
+test("/schedule and every Pool's schedule list the same Games, with nothing about anyone's Picks", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const main = (html: string) => /<main>.*<\/main>/s.exec(html)![0];
+
+  const all = renderToString(<SchedulePage schedule={getSchedule(edge)} />);
+
+  expect(readable(main(all))).toContain("Finland 5–0 Latvia");
+  expect(readable(main(all))).not.toMatch(/\bpicks?\b|\bpts?\b/);
+  for (const pool of POOLS) {
+    expect(main(renderToString(<SchedulePage schedule={getSchedule(edge)} pool={pool} />))).toBe(main(all));
+  }
+});
+
+test("/schedule is headed Schedule, under All's tabs and switcher", () => {
+  const html = renderToString(<SchedulePage schedule={getSchedule(createHarness())} />);
+
+  expect(html).toContain("<h1>Schedule</h1>");
+  expect(links(html)).toEqual([...switcher(""), ...subTabs]);
+  expect(html).toContain('<a href="/schedule" aria-current="page">Schedule</a>');
+  expect(html).toContain('<a href="/all" aria-current="page">All</a>');
 });
 
 test("/pool/{p}/schedule marks today's date, on a day with Games", async () => {
@@ -120,7 +145,7 @@ test("/pool/{p}/schedule marks today's date, on a day with Games", async () => {
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
   const marked = () => {
-    const html = renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />);
+    const html = renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />);
     return [...html.matchAll(/aria-current="date"[^>]*>([^<]+)/g)].map((match) => match[1]);
   };
 
@@ -136,71 +161,96 @@ test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", asyn
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
 
-  const text = readable(renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />));
+  const text = readable(renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />));
 
-  // Nothing to count until both sides are known.
   expect(text).toMatch(/Relegation game A5 vs B5/);
-  expect(text.split("\n").find((row) => row.includes("A5 vs B5"))).not.toContain("picks");
   expect(text).toContain("Saturday, December 26");
   // Before the Game, its start: the time alone when the date is the one the Game is listed under.
   expect(text).toMatch(/Czechia vs Norway 6:00 PM UTC/);
   expect(text).toMatch(/USA vs Germany Sun, Dec 27, 1:30 AM UTC/);
 });
 
-test("/pool/{p}/game/{n} renders a Game in play, with each of the Pool's Picks and its Manager", async () => {
+test("/game/{n} renders a Game in play, under All's header with the Schedule tab lit", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
-  const html = renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />);
+  const html = renderToString(<GamePage page={getGameView(edge, 10)!} />);
   const text = readable(html);
 
+  expect(readable(/<h1>.*?<\/h1>/.exec(html)![0]).trim()).toBe("Game 10");
   expect(text).toContain("Group B");
   expect(text).toContain("Finland 5–0 Latvia");
   expect(text).toContain("Live 2nd period");
   // The Stage follows the matchup, so it isn't a label over the heading.
   expect(text.indexOf("Group B")).toBeGreaterThan(text.indexOf("Finland 5–0 Latvia"));
-  expect(text).toContain("Team G Finland barrill, Pool A");
-  // Managers with nothing in the Game aren't listed. The header names tgmills, so only look below it.
-  expect(readable(/<main>.*<\/main>/s.exec(html)![0])).not.toContain("tgmills");
-  // The switcher keeps the Game, and the tabs lead back to the schedule.
-  expect(links(html)).toEqual([
-    ...["a", "b", "c", "d", "e"].map((pool) => `/pool/${pool}/game/10`),
-    "/all",
-    "/pool/a",
-    "/pool/a/schedule",
-    "/pool/a/draft",
-  ]);
+  // The switcher leads to standings, and the lit tab back to the schedule.
+  expect(links(html)).toEqual([...switcher(""), ...subTabs]);
+  expect(html).toContain('<a href="/schedule" aria-current="true">Schedule</a>');
 });
 
-test("/pool/{p}/game/{n} links to the other Games in play, and not to its own", async () => {
+/** Each Country's table on a Game page. */
+function countryTables(html: string): string[] {
+  return [...html.matchAll(/<table class="picks">.*?<\/table>/gs)].map(([table]) => table);
+}
+
+test("/game/{n} gives each Player's Managers and Pick numbers in a line for phones, and by Pool in columns", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const [finland] = countryTables(renderToString(<GamePage page={getGameView(edge, 10)!} />));
+  const row = pickRows(finland!, "Juho Piiparinen");
+
+  expect(row).toHaveLength(1);
+  // Overall picks 50 and 26, in Pools of 8.
+  expect(row[0]!.replace(/ ,/g, ",")).toBe(
+    "D Juho Piiparinen B goodleftundone 7.02, C mr email 4.02 0 0 – – 0 – goodleftundone 7.02 mr email 4.02 – –",
+  );
+  // Overall pick 8, in a Pool of 10.
+  expect(pickRows(finland!, "Lasse Boelius")[0]).toMatch(/D barrill 1\.08 0 0/);
+  expect(readable(finland!)).toMatch(/Pos Player G A W SO Pts Pool A Pool B Pool C Pool D Pool E /);
+});
+
+test("/game/{n} starts with managers shown, and a checkbox to hide them", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+
+  const html = renderToString(<GamePage page={getGameView(edge, 10)!} />);
+
+  const [label] = /<label[^>]*>.*?<\/label>/.exec(html)!;
+  expect(readable(label).trim()).toBe("Show managers");
+  expect(label).toMatch(/type="checkbox"[^>]*checked=""/);
+  expect(html).not.toContain("hide-managers");
+});
+
+test("/game/{n} links to the other Games in play, and not to its own", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
   const gameLinks = (number: number) => {
-    const html = renderToString(<GamePage page={getPoolGame(edge, "a", number)!} />);
+    const html = renderToString(<GamePage page={getGameView(edge, number)!} />);
     return links(/<div class="bar">.*?<main>/s.exec(html)![0]).filter((href) => href.includes("/game/"));
   };
 
-  expect(gameLinks(15)).toEqual(["/pool/a/game/10"]);
+  expect(gameLinks(15)).toEqual(["/game/10"]);
   expect(gameLinks(10)).toEqual([]);
 });
 
-test("/pool/{p}/game/{n} says so for a Country the Pool has no Players from", async () => {
+test("/game/{n} says so for a Country nobody drafted from", async () => {
   const edge = createHarness();
   // No sheet is synced, so nobody has a Pick.
   await syncSchedule(edge);
 
-  const text = readable(renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />));
+  const text = readable(renderToString(<GamePage page={getGameView(edge, 10)!} />));
 
-  expect(text).toContain("No players from Pool A on Finland.");
-  expect(text).toContain("No players from Pool A on Latvia.");
+  expect(text).toContain("No players drafted from Finland.");
+  expect(text).toContain("No players drafted from Latvia.");
 });
 
-test("/pool/{p}/game/{n} renders an undecided Game", async () => {
+test("/game/{n} renders an undecided Game", async () => {
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
 
-  const html = renderToString(<GamePage page={getPoolGame(edge, "a", 21)!} />);
+  const html = renderToString(<GamePage page={getGameView(edge, 21)!} />);
   const text = readable(html);
 
   expect(text).toContain("Relegation game");
@@ -210,13 +260,13 @@ test("/pool/{p}/game/{n} renders an undecided Game", async () => {
   expect(text).not.toContain("Goals");
 });
 
-/** A Game page's text for Pool A, below its header. */
+/** A Game page's text, below its header. */
 function gameText(edge: Edge, number: number): string {
-  const html = renderToString(<GamePage page={getPoolGame(edge, "a", number)!} />);
+  const html = renderToString(<GamePage page={getGameView(edge, number)!} />);
   return readable(/<main>.*<\/main>/s.exec(html)![0]);
 }
 
-test("/pool/{p}/game/{n} lists each goal, with its scorer, assisters and their Managers", async () => {
+test("/game/{n} lists each goal, with its scorer and assisters and no Managers", async () => {
   const edge = createHarness();
   edge.playerOverrides = [
     { country: "Finland", sheetName: "Luca Santala", iihfPlayerId: "3135998" },
@@ -240,14 +290,14 @@ test("/pool/{p}/game/{n} lists each goal, with its scorer, assisters and their M
   const lines = text.slice(text.indexOf("Goals"), text.lastIndexOf("\n")).split("\n").map((line) => line.trim());
   expect(lines).toHaveLength(5);
   expect(lines[1]).toMatch(
-    /^4–0 FIN Finland Luca Santala \(duck\) 2nd period, 1:37\. Assists: Oliver Suvanto \(sprx\), Aatu Testaman$/,
+    /^4–0 FIN Finland Luca Santala 2nd period, 1:37\. Assists: Oliver Suvanto, Aatu Testaman$/,
   );
   expect(lines[2]).toMatch(/^3–0 FIN Finland Scorer not announced yet 1st period, 19:16$/);
   expect(lines[3]).toMatch(/^2–0 FIN Finland Unknown player 1st period, 14:19$/);
-  expect(lines[4]).toMatch(/1st period, 4:11\. Assist: Oliver Suvanto \(sprx\)$/);
+  expect(lines[4]).toMatch(/1st period, 4:11\. Assist: Oliver Suvanto$/);
 });
 
-test("/pool/{p}/game/{n} says who won a shootout above the goals, and when there are none yet", async () => {
+test("/game/{n} says who won a shootout above the goals, and when there are none yet", async () => {
   const edge = createHarness();
   await syncGame(edge, 26);
   expect(gameText(edge, 26)).toMatch(/Goals Sweden won the shootout\s+3–3 FIN/);
@@ -268,7 +318,7 @@ test("/pool/{p}/game/{n} says who won a shootout above the goals, and when there
   expect(gameText(edge, 26)).not.toContain("won the shootout");
 });
 
-test("/pool/{p}/game/{n} has no Goals section before the start, and none of overtime's goals as a shootout", async () => {
+test("/game/{n} has no Goals section before the start, and none of overtime's goals as a shootout", async () => {
   const edge = createHarness();
   await syncGame(edge, 6);
   expect(gameText(edge, 6)).toMatch(/Goals\s+1–2 CAN .*Overtime, 0:44/);
@@ -279,46 +329,49 @@ test("/pool/{p}/game/{n} has no Goals section before the start, and none of over
   expect(gameText(edge, 1)).not.toContain("Goals");
 });
 
-test("/pool/{p}/game/{n} has a list of Picks and a button for each Country, the first chosen", async () => {
+test("/game/{n} has a list of Players and a button for each Country, the first chosen", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
-  const html = renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />);
+  const html = renderToString(<GamePage page={getGameView(edge, 10)!} />);
 
-  // The Country's name is in an element of its own, so `readable` puts a space after it.
-  const label = (part: string) => readable(part).trim().replace(" ,", ",");
+  const label = (part: string) => readable(part).trim();
   const buttons = [...html.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>(.*?)<\/button>/g)];
   expect(buttons.map(([, pressed, content]) => [pressed, label(content!)])).toEqual([
-    ["true", "Finland, 7 picks"],
-    ["false", "Latvia, 1 pick"],
+    ["true", "Finland"],
+    ["false", "Latvia"],
   ]);
-  const lists = [...html.matchAll(/<section[^>]*class="country-picks[^"]*".*?<\/section>/gs)].map(([list]) => list);
+  const lists = [...html.matchAll(/<section[^>]*class="country-players[^"]*".*?<\/section>/gs)].map(([list]) => list);
   expect(lists.map((list) => /<h2[^>]*>(.*?)<\/h2>/.exec(list)![1]).map((heading) => label(heading!))).toEqual([
-    "Finland, 7 picks",
-    "Latvia, 1 pick",
+    "Finland",
+    "Latvia",
   ]);
-  // Every row would repeat it, so neither list has a Country column.
-  for (const list of lists) expect(headings(list)).toEqual(["Pick", "Player", "G", "A", "W", "SO", "Pts"]);
-  expect(readable(lists[1]!)).toContain("Rudolfs Berzkalns barrill, Pool A");
+  expect(readable(lists[1]!)).toContain("Rudolfs Berzkalns");
 });
 
-test("the leaderboard's Live lines link to the Pool's page for the Game", async () => {
+test("a Game in play links to its page from every page that shows it", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
-  const html = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "b")} />);
+  const pages = [
+    ...standingsPages(edge),
+    renderToString(<SchedulePage schedule={getSchedule(edge)} pool="b" />),
+    renderToString(<SchedulePage schedule={getSchedule(edge)} />),
+    renderToString(<DraftPage board={getDraftBoard(edge, "b")} />),
+    renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />),
+  ];
 
-  expect(links(html)).toContain("/pool/b/game/10");
+  for (const html of pages) expect(links(/<div class="bar">.*?<main>/s.exec(html)![0])).toContain("/game/10");
 });
 
 const switcher = (view: "" | "/schedule" | "/draft") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
-const subTabs = ["/all", "/all/8x8", "/all/10x10"];
+const subTabs = ["/all", "/all/8x8", "/all/10x10", "/schedule"];
 
 test("the tabs and switcher keep the viewer on the same page type", async () => {
   const edge = createHarness();
 
   const standings = links(renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "b")} />));
-  const schedule = links(renderToString(<SchedulePage schedule={getPoolSchedule(edge, "b")} />));
+  const schedule = links(renderToString(<SchedulePage schedule={getSchedule(edge)} pool="b" />));
 
   const draft = links(renderToString(<DraftPage board={getDraftBoard(edge, "b")} />));
 
@@ -335,9 +388,10 @@ test("/all renders each Pool's table under its format, linking to the Pools and 
   const html = renderToString(<OverviewPage overview={getOverview(edge)} />);
 
   expect(links(html)).toEqual([
-    // The switcher leads to each Pool's standings, and the sub-tabs have no Schedule among them.
+    // The switcher leads to each Pool's standings.
     ...switcher(""),
     ...subTabs,
+    "/game/10",
     "/all/8x8",
     "/pool/a",
     "/pool/b",
@@ -375,7 +429,7 @@ test("/all/{format} renders each Roster with its Pool, and the Pool page's drill
   expect(drillIn(html, "tomjane")).toBe(drillIn(onPoolPage, "tomjane"));
 });
 
-test("every list of Picks starts with a Pick column, giving each Pick's number", async () => {
+test("every Roster starts with a Pick column, giving each Pick's number, then has Pos before the Player", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
 
@@ -383,14 +437,13 @@ test("every list of Picks starts with a Pick column, giving each Pick's number",
     renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "a")} />),
     renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "8x8")} />),
     renderToString(<ManagerPageView page={getManagerPage(edge, "barrill")!} />),
-    renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
   ];
 
   for (const html of pages) {
     const lists = [...html.matchAll(/<table class="picks">.*?<\/table>/gs)].map(([list]) => list);
     expect(lists.length).toBeGreaterThan(0);
     for (const list of lists) {
-      expect(readable(list)).toMatch(/^\s*Pick Player /);
+      expect(readable(list)).toMatch(/^\s*Pick Pos Player /);
       const rows = [...list.matchAll(/<tr[^>]*><td[^>]*>([^<]*)</g)].map(([, first]) => first);
       for (const first of rows) expect(first).toMatch(/^\d+\.\d\d$/);
     }
@@ -491,8 +544,8 @@ test("every page with a header names the site for tgmills, as text and not a lin
 
   const pages = [
     ...standingsPages(edge),
-    renderToString(<SchedulePage schedule={getPoolSchedule(edge, "a")} />),
-    renderToString(<GamePage page={getPoolGame(edge, "a", 10)!} />),
+    renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />),
+    renderToString(<GamePage page={getGameView(edge, 10)!} />),
     renderToString(<DraftPage board={getDraftBoard(edge, "a")} />),
     renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />),
   ];

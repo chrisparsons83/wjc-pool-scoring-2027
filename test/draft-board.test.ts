@@ -4,9 +4,9 @@ import { poolHandles } from "../src/db/schema.ts";
 import { getManagerPage } from "../src/managers/manager-page.ts";
 import { getFormatRanking, getOverview } from "../src/pools/all-pools.ts";
 import { type DraftBoard, getDraftBoard } from "../src/pools/draft-board.ts";
-import { getPoolGame } from "../src/pools/pool-game.ts";
+import { getGameView } from "../src/pools/game-view.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
-import { getPoolSchedule } from "../src/pools/pool-schedule.ts";
+import { getSchedule } from "../src/pools/schedule.ts";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
@@ -226,8 +226,8 @@ test("every other page is still as old as the IIHF data", async () => {
 
   const others = [
     getPoolLeaderboard(edge, "a"),
-    getPoolSchedule(edge, "a"),
-    getPoolGame(edge, "a", 1)!,
+    getSchedule(edge),
+    getGameView(edge, 1)!,
     getOverview(edge),
     getFormatRanking(edge, "8x8"),
     getManagerPage(edge, "christhrowsrocks")!,

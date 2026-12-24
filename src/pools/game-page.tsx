@@ -1,25 +1,23 @@
 import { useId, useState } from "react";
+import { playerFigure } from "../changes/changes.ts";
 import { SideName } from "../ui/country.tsx";
 import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
-import { plural } from "../ui/plural.ts";
+import { AllHeader } from "./all-header.tsx";
+import { pickNumber } from "./draft-order.ts";
+import type { DraftedPlayer, PoolPick } from "./drafted-player.ts";
+import type { CountryPlayers, GameView } from "./game-view.ts";
 import { GoalList } from "./goal-list.tsx";
-import { PickColumns, PickRow } from "./pick-table.tsx";
-import type { CountryPicks, PoolGame } from "./pool-game.ts";
-import { PoolHeader } from "./pool-header.tsx";
-import { gamePath, poolName, type Pool } from "./pool.ts";
+import { PlayerCells, PlayerColumns, StatCells, StatColumns } from "./pick-table.tsx";
+import { type Pool, POOLS } from "./pool.ts";
 
-export function GamePage({
-  page: { pool, game, goals, picksByCountry, updatedAt, liveGames },
-}: {
-  page: PoolGame;
-}) {
+export function GamePage({ page: { game, goals, countries, updatedAt, liveGames } }: { page: GameView }) {
   return (
     <>
-      <PoolHeader pool={pool} view="schedule" subpagePathIn={(other) => gamePath(other, game.number)} updatedAt={updatedAt}>
+      <AllHeader page="schedule" isSubpage title={`Game ${game.number}`} updatedAt={updatedAt}>
         {/* This Game's own score is right below. */}
-        <LiveGames pool={pool} games={liveGames.filter(({ number }) => number !== game.number)} />
-      </PoolHeader>
+        <LiveGames games={liveGames.filter(({ number }) => number !== game.number)} />
+      </AllHeader>
       <main>
         <section className="game-summary">
           <h2>
@@ -31,85 +29,91 @@ export function GamePage({
           <p className="stage">{game.stage}</p>
         </section>
         {goals && <GoalList game={game} goals={goals} />}
-        {picksByCountry ? (
-          <PicksByCountry pool={pool} picksByCountry={picksByCountry} />
-        ) : (
-          <p>Matchup not yet decided.</p>
-        )}
+        {countries ? <DraftedPlayers countries={countries} /> : <p>Matchup not yet decided.</p>}
       </main>
     </>
   );
 }
 
 /**
- * On a narrow screen a pair of buttons chooses which Country's Picks show. A wide one has both lists
- * side by side and no buttons. The server's HTML is the same for every viewer, so the stylesheet
- * picks one.
+ * On a narrow screen a pair of buttons chooses which Country's Players show, and a checkbox whether
+ * each has a line of who drafted them. A wide one has both tables, with a column for each Pool instead.
+ * The server's HTML is the same for every viewer, so the stylesheet picks one.
  */
-function PicksByCountry({ pool, picksByCountry }: { pool: Pool; picksByCountry: CountryPicks[] }) {
+function DraftedPlayers({ countries }: { countries: CountryPlayers[] }) {
   const [chosen, setChosen] = useState(0);
+  const [showManagers, setShowManagers] = useState(true);
   const id = useId();
   const listId = (index: number) => `${id}-${index}`;
   return (
     <>
       <div className="country-choice" role="group" aria-label="Country">
-        {picksByCountry.map((side, index) => (
+        {countries.map(({ country }, index) => (
           <button
-            key={side.country}
+            key={country}
             type="button"
             aria-pressed={index === chosen}
             aria-controls={listId(index)}
             onClick={() => setChosen(index)}
           >
-            <PickCount {...side} />
+            <SideName side={country} />
           </button>
         ))}
       </div>
-      <div className="picks-by-country">
-        {picksByCountry.map((side, index) => (
-          <CountryList key={side.country} id={listId(index)} pool={pool} side={side} chosen={index === chosen} />
+      <label className="show-managers">
+        {/* Without autocomplete off, Firefox brings back an unticked box on a reload. */}
+        <input
+          type="checkbox"
+          autoComplete="off"
+          checked={showManagers}
+          onChange={(event) => setShowManagers(event.target.checked)}
+        />
+        Show managers
+      </label>
+      <div className={showManagers ? undefined : "hide-managers"}>
+        {countries.map((side, index) => (
+          <CountryTable key={side.country} id={listId(index)} side={side} chosen={index === chosen} />
         ))}
       </div>
     </>
   );
 }
 
-function CountryList({
+function CountryTable({
   id,
-  pool,
-  side: { country, picks },
+  side: { country, players },
   chosen,
 }: {
   id: string;
-  pool: Pool;
-  side: CountryPicks;
+  side: CountryPlayers;
   chosen: boolean;
 }) {
-  const inPool = poolName(pool);
   const headingId = `${id}-heading`;
   return (
-    <section id={id} className={chosen ? "country-picks chosen" : "country-picks"} aria-labelledby={headingId}>
+    <section id={id} className={chosen ? "country-players chosen" : "country-players"} aria-labelledby={headingId}>
       <h2 id={headingId}>
-        <PickCount country={country} picks={picks} />
+        <SideName side={country} />
       </h2>
-      {picks.length === 0 ? (
-        <p>
-          No players from {inPool} on {country}.
-        </p>
+      {players.length === 0 ? (
+        <p>No players drafted from {country}.</p>
       ) : (
         <div className="scroller">
           <table className="picks">
             <thead>
-              <PickColumns showCountry={false} />
+              <tr>
+                <PlayerColumns />
+                <StatColumns />
+                {POOLS.map((pool) => (
+                  <th key={pool} scope="col" className="in-pool">
+                    <span className="visually-hidden">Pool </span>
+                    {pool.toUpperCase()}
+                  </th>
+                ))}
+              </tr>
             </thead>
             <tbody>
-              {picks.map((pick) => (
-                <PickRow
-                  key={pick.draftPick}
-                  pick={pick}
-                  draftedBy={`${pick.handle}, ${inPool}`}
-                  showCountry={false}
-                />
+              {players.map((player) => (
+                <PlayerRow key={player.id} player={player} />
               ))}
             </tbody>
           </table>
@@ -119,11 +123,50 @@ function CountryList({
   );
 }
 
-/** "Canada, 5 picks", with the flag. */
-function PickCount({ country, picks }: CountryPicks) {
+function PlayerRow({ player }: { player: DraftedPlayer }) {
+  const { picks } = player;
   return (
-    <>
-      <SideName side={country} />, {picks.length} {plural(picks.length, "pick")}
-    </>
+    <tr>
+      <PlayerCells player={player}>
+        <DraftedBy picks={picks} />
+      </PlayerCells>
+      <StatCells player={player} figureName={(figure) => playerFigure(player, figure)} />
+      {POOLS.map((pool) => (
+        <PoolCell key={pool} pool={pool} picks={picks} />
+      ))}
+    </tr>
+  );
+}
+
+/** "A tgmills 1.08, B zodiac 2.01", for a narrow screen. */
+function DraftedBy({ picks }: { picks: PoolPick[] }) {
+  return (
+    <span className="drafted-by">
+      {picks.map(({ pool, handle, draftPick }, index) => (
+        // The space is between the entries, so that a line breaks there first.
+        <span key={`${pool} ${draftPick}`}>
+          <span className="entry">
+            <strong>{pool.toUpperCase()}</strong> {handle} {pickNumber(pool, draftPick)}
+            {index < picks.length - 1 && ","}
+          </span>{" "}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Who has the Player in one Pool, for a wide screen. */
+function PoolCell({ pool, picks }: { pool: Pool; picks: PoolPick[] }) {
+  const here = picks.filter((pick) => pick.pool === pool);
+  return (
+    <td className="in-pool">
+      {here.length === 0
+        ? "–"
+        : here.map(({ handle, draftPick }) => (
+            <span key={draftPick} className="pool-pick">
+              {handle} <span className="number">{pickNumber(pool, draftPick)}</span>
+            </span>
+          ))}
+    </td>
   );
 }

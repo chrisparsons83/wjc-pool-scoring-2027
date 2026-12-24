@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { scheduleChanges } from "../changes/changes.ts";
 import { LiveChanges } from "../changes/live-changes.tsx";
 import { isPool } from "../pools/pool.ts";
-import { getPoolSchedule } from "../pools/pool-schedule.ts";
+import { getSchedule } from "../pools/schedule.ts";
 import { SchedulePage } from "../pools/schedule-page.tsx";
 import { siteEdge } from "../site-edge.ts";
 import { uncachedFailures } from "../uncached-failures.ts";
@@ -15,7 +15,7 @@ const loadSchedule = createServerFn({ method: "GET" })
   .validator((pool: string) => pool)
   .handler(({ data: pool }) => {
     if (!isPool(pool)) throw notFound();
-    return getPoolSchedule(siteEdge(), pool);
+    return { pool, ...getSchedule(siteEdge()) };
   });
 
 const load = (pool: string) => loadSchedule({ data: pool, fetch: fetchPastBrowserCache });
@@ -32,7 +32,7 @@ function ScheduleRoute() {
   // Keyed, so another Pool's schedule opens at its day again.
   return (
     <LiveChanges key={live.data.pool} live={live} changesIn={scheduleChanges}>
-      <SchedulePage schedule={live.data} />
+      <SchedulePage schedule={live.data} pool={live.data.pool} />
     </LiveChanges>
   );
 }

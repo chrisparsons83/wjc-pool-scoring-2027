@@ -1,3 +1,4 @@
+import type { DraftedPlayer, PoolPick } from "../src/pools/drafted-player.ts";
 import type { ListedPick } from "../src/pools/listed-pick.ts";
 import type { LeaderboardRow, RosterPick } from "../src/pools/pool-leaderboard.ts";
 
@@ -35,6 +36,12 @@ export function goaltending(country: string, given: Partial<RosterPick> = {}): R
     total: (given.wins ?? 0) + (given.shutouts ?? 0),
     ...given,
   };
+}
+
+/** A Player's row on a Game page, from what a Pick of them has scored in it. */
+export function drafted(of: ListedPick, picks: PoolPick[]): DraftedPlayer {
+  const { pool, draftPick, ...player } = of;
+  return { ...player, id: `${player.country}|${player.name}`, picks };
 }
 
 /** A Roster's row in Pool A, its figures added up from its Picks. */

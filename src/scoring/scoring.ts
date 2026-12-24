@@ -1,3 +1,4 @@
+import { byName } from "../by-name.ts";
 import { type GameDetails, tournamentDay } from "../games/game.ts";
 import { eliminatedCountries } from "./elimination.ts";
 
@@ -94,8 +95,6 @@ export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
 
 const NOTHING: Tally = { goals: 0, assists: 0, wins: 0, shutouts: 0, today: 0, total: 0 };
 
-const byName = new Intl.Collator("en").compare;
-
 /**
  * Scores every Pick and Roster, and ranks the Rosters by total with competition ranking (1, T-2,
  * T-2, 4). Those level on total are listed alphabetically by Handle. The Rosters may come from
@@ -123,19 +122,6 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
     const shared = scored.filter((other) => other.total === roster.total).length > 1;
     return { ...roster, rank: shared ? `T-${place}` : `${place}` };
   });
-}
-
-/** What Picks have scored between them in each Game, for the Games they've scored in. */
-export function pointsByGame(matches: PickMatch[], facts: ScoringFacts): Map<number, number> {
-  const completed = gameNumbers(facts.games, (game) => game.status === "completed");
-  const lines = matches.flatMap((match) => linePoints(match, facts, completed));
-  return new Map(
-    [...Map.groupBy(lines, (line) => line.gameNumber)].map(([number, gameLines]) => [
-      number,
-      // Which Games are today's makes no difference to a Game's own total.
-      tally(gameLines, new Set()).total,
-    ]),
-  );
 }
 
 function gameNumbers(games: GameDetails[], wanted: (game: GameDetails) => boolean): Set<number> {

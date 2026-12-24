@@ -11,22 +11,14 @@ const TABS: { view: PoolView; name: string }[] = [
 
 interface Props {
   pool: Pool;
-  /** The tab the page belongs under. */
   view: PoolView;
-  /**
-   * For a page under the tab, like a Game's: where the switcher finds it in another Pool. Left out on
-   * the tab's own page.
-   */
-  subpagePathIn?: (pool: Pool) => string;
   updatedAt: Date | null;
   /** What's happening now, for beside the tabs. */
   children?: ReactNode;
 }
 
 /** The top of every Pool page, with the Pool's tabs. */
-export function PoolHeader({ pool, view, subpagePathIn, updatedAt, children }: Props) {
-  // A page under a tab marks the tab without claiming to be it.
-  const current = subpagePathIn ? "true" : "page";
+export function PoolHeader({ pool, view, updatedAt, children }: Props) {
   return (
     <PageHeader
       size={view === "standings" ? "full" : "strip"}
@@ -35,12 +27,12 @@ export function PoolHeader({ pool, view, subpagePathIn, updatedAt, children }: P
           <span>Pool</span> {pool.toUpperCase()}
         </>
       }
-      switcher={<PoolSwitcher current={pool} pathIn={subpagePathIn ?? ((other) => poolPath(other, view))} />}
+      switcher={<PoolSwitcher current={pool} pathIn={(other) => poolPath(other, view)} />}
       updatedAt={updatedAt}
     >
       <nav className="tabs" aria-label="View">
         {TABS.map((tab) => (
-          <a key={tab.view} href={poolPath(pool, tab.view)} aria-current={tab.view === view ? current : undefined}>
+          <a key={tab.view} href={poolPath(pool, tab.view)} aria-current={tab.view === view ? "page" : undefined}>
             {tab.name}
           </a>
         ))}

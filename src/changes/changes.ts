@@ -2,11 +2,12 @@ import type { LiveGame } from "../games/stored-games.ts";
 import type { ManagerPage } from "../managers/manager-page.ts";
 import type { Overview, OverviewRow } from "../pools/all-pools.ts";
 import type { DraftBoard } from "../pools/draft-board.ts";
-import { byPointsThenPos, type ListedPick } from "../pools/listed-pick.ts";
-import type { GamePick, PoolGame } from "../pools/pool-game.ts";
+import { type DraftedPlayer, inGamePageOrder } from "../pools/drafted-player.ts";
+import type { GameView } from "../pools/game-view.ts";
+import type { ListedPick, ListedPlayer } from "../pools/listed-pick.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
-import type { PoolSchedule } from "../pools/pool-schedule.ts";
 import { type Pool, pickKey, rosterKey } from "../pools/pool.ts";
+import type { Schedule } from "../pools/schedule.ts";
 import { pickToasts } from "./pick-toasts.ts";
 import { scoringToasts, STATS } from "./scoring-toasts.ts";
 import type { ToastBatch } from "./toast-batch.ts";
@@ -21,7 +22,7 @@ export interface Changes {
 
 /** The figures a list of Picks has a column for, in order. */
 export const STAT_FIGURES = [...STATS, "total"] as const;
-type StatFigure = (typeof STAT_FIGURES)[number];
+export type StatFigure = (typeof STAT_FIGURES)[number];
 
 /** Names one figure in a Roster's row. */
 export const rosterFigure = (roster: { pool: Pool; handle: string }, figure: string) =>
@@ -29,6 +30,9 @@ export const rosterFigure = (roster: { pool: Pool; handle: string }, figure: str
 
 /** Names one figure of a Pick, wherever it's listed. */
 export const pickFigure = (pick: PickPlace, figure: StatFigure) => `pick ${pickKey(pick)} ${figure}`;
+
+/** Names one figure in a Player's row on a Game page, which is every Pool's Pick of them. */
+export const playerFigure = ({ id }: Pick<DraftedPlayer, "id">, figure: StatFigure) => `player ${id} ${figure}`;
 
 /** Names a Pick's whole cell on the draft board. */
 export const filledPick = (pick: PickPlace) => `pick ${pickKey(pick)} filled`;
@@ -75,28 +79,36 @@ export function overviewChanges(before: Overview, after: Overview): Changes {
   return { highlights: withoutTodayAlone(changed(figures(before), figures(after)), rosters(after)), toasts: null };
 }
 
-export function scheduleChanges(before: PoolSchedule, after: PoolSchedule): Changes {
-  const figures = ({ days, liveGames }: PoolSchedule): Figure[] =>
+export function scheduleChanges(before: Schedule, after: Schedule): Changes {
+  const figures = ({ days, liveGames }: Schedule): Figure[] =>
     [...days.flatMap(({ games }) => games), ...liveGames].map(scoreFigure);
   return { highlights: changed(figures(before), figures(after)), toasts: null };
 }
 
 /**
- * Both Countries' Picks, whichever of them a phone is showing. They're in one order, as toasts for
+ * Both Countries' Players, whichever of them a phone is showing. They're in one order, as toasts for
  * equal gains go by it and only the first few show.
  */
-function picksIn({ picksByCountry }: PoolGame): GamePick[] {
-  return (picksByCountry ?? []).flatMap(({ picks }) => picks).sort(byPointsThenPos);
+function playersIn({ countries }: GameView): DraftedPlayer[] {
+  return (countries ?? []).flatMap(({ players }) => players).sort(inGamePageOrder);
 }
 
-export function gameChanges(before: PoolGame, after: PoolGame): Changes {
-  const figures = (page: PoolGame): Figure[] => [
-    ...picksIn(page).flatMap(pickFigures),
+export function gameChanges(before: GameView, after: GameView): Changes {
+  // A sheet can respell a matched Player, so their row before goes by the name it has now.
+  const idNow = new Map(playersIn(after).flatMap(({ matchedTo, id }) => (matchedTo ? [[matchedTo, id]] : [])));
+  const rowId = ({ matchedTo, id }: DraftedPlayer) => (matchedTo && idNow.get(matchedTo)) || id;
+  const figures = (page: GameView): Figure[] => [
+    ...playersIn(page).flatMap((player) =>
+      statFigures(player, (figure) => playerFigure({ id: rowId(player) }, figure)),
+    ),
     ...[...page.liveGames, page.game].map(scoreFigure),
   ];
+  // By Pick, as who a Pick is of can change while the rest of a Player's row stands.
+  const drafted = (page: GameView) =>
+    playersIn(page).flatMap(({ picks, ...player }) => picks.map((pick) => ({ ...player, ...pick })));
   return {
     highlights: changed(figures(before), figures(after)),
-    toasts: scoringToasts(picksIn(before), picksIn(after)),
+    toasts: scoringToasts(drafted(before), drafted(after)),
   };
 }
 
@@ -120,7 +132,11 @@ function rowFigures(row: OverviewRow & { pool: Pool } & Partial<Pick<Leaderboard
 }
 
 function pickFigures(pick: ListedPick): Figure[] {
-  return STAT_FIGURES.flatMap((figure) => ifApplies(pickFigure(pick, figure), pick[figure]));
+  return statFigures(pick, (figure) => pickFigure(pick, figure));
+}
+
+function statFigures(listed: ListedPlayer, nameOf: (figure: StatFigure) => string): Figure[] {
+  return STAT_FIGURES.flatMap((figure) => ifApplies(nameOf(figure), listed[figure]));
 }
 
 /** Nothing for a figure that doesn't apply, so one that starts to counts as new rather than changed. */
