@@ -108,7 +108,7 @@ The standings of every roster in one pool format, ranked together.
 How many of a roster's picks aren't eliminated. It has no bearing on standings.
 
 **Squad**:
-The players IIHF lists for a country in the tournament. IIHF publishes each country's separately, shortly before the first game.
+The players IIHF lists for a country in the tournament. IIHF publishes each country's separately, shortly before the first game, and can add players to it during the tournament.
 _Avoid_: Roster (a manager's picks), team, lineup
 
 **Unmatched**:

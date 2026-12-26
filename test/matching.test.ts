@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { type CountryCode, isCountryName } from "../src/games/country.ts";
 import { countryPlayersUrl } from "../src/iihf/score-source.ts";
-import { syncGame, syncPlayers } from "../src/iihf/sync-iihf.ts";
+import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import type { PlayerOverride } from "../src/matching/player-matcher.ts";
 import playerOverrides from "../src/matching/player-overrides.json";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
@@ -48,6 +48,15 @@ function serveIihfPlayers(edge: Harness, country: CountryCode, ...players: [stri
     players.map(([id, givenName, familyName]) => ({ id, givenName, familyName, position: "F" })),
   );
 }
+
+/** Stores the 2027 schedule, whose first Game starts at 18:00 UTC on Dec 26, and sets the time. */
+async function syncScheduleAt(edge: Harness, iso: string): Promise<void> {
+  edge.setNow(iso);
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+}
+
+const FIRST_GAME_START = "2026-12-26T18:00:00Z";
 
 test("a sheet name matches the IIHF Player spelled without its accents", async () => {
   const edge = createHarness();
@@ -194,6 +203,72 @@ test("a Pick whose Country's squad isn't published is awaiting it, not unmatched
   await syncPlayers(edge);
 
   expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: true, total: 0 });
+});
+
+test("a Player IIHF removes after the first Game starts stays matched and keeps their points", async () => {
+  const edge = createHarness();
+  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Alberts Smits", country: "Latvia" });
+  await syncSheets(edge);
+  await syncScheduleAt(edge, FIRST_GAME_START);
+  serveIihfPlayers(edge, "LAT", ["3135998", "Alberts", "SMITS"], ["900", "Someone", "ELSE"]);
+  await syncPlayers(edge);
+  await syncGame(edge, 10);
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 2, total: 2 });
+
+  serveIihfPlayers(edge, "LAT", ["900", "Someone", "ELSE"]);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 2, total: 2 });
+});
+
+test("a Player IIHF first lists after scoring in a completed Game is matched on the next read", async () => {
+  const edge = createHarness();
+  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Alberts Smits", country: "Latvia" });
+  await syncSheets(edge);
+  await syncScheduleAt(edge, FIRST_GAME_START);
+  serveIihfPlayers(edge, "LAT", ["900", "Someone", "ELSE"]);
+  await syncPlayers(edge);
+  await syncGame(edge, 10);
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: true, total: 0 });
+
+  serveIihfPlayers(edge, "LAT", ["900", "Someone", "ELSE"], ["3135998", "Alberts", "SMITS"]);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 2, total: 2 });
+});
+
+test("a Player IIHF removes before the first Game starts is no longer stored after the next read", async () => {
+  const edge = createHarness();
+  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Alberts Smits", country: "Latvia" });
+  await syncSheets(edge);
+  await syncScheduleAt(edge, "2026-12-26T17:00:00Z");
+  serveIihfPlayers(edge, "LAT", ["3135998", "Alberts", "SMITS"], ["900", "Someone", "ELSE"]);
+  await syncPlayers(edge);
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, total: 0 });
+
+  serveIihfPlayers(edge, "LAT", ["900", "Someone", "ELSE"]);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: true, total: 0 });
+});
+
+test("a Player whose details change after the first Game starts is updated, not duplicated", async () => {
+  const edge = createHarness();
+  draft(edge, "a", "Michal Čapoš", "duck", 101, { player: "Alberts Smits", country: "Latvia" });
+  draft(edge, "d", "Alberts Smits", "firebug", 101, { player: "Alberts Smiths" });
+  await syncSheets(edge);
+  await syncScheduleAt(edge, FIRST_GAME_START);
+  serveIihfPlayers(edge, "LAT", ["3135998", "Alberts", "SMITS"]);
+  await syncPlayers(edge);
+  await syncGame(edge, 10);
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: false, goals: 2, total: 2 });
+  expect(pickOf(edge, "d", 101)).toMatchObject({ unmatched: true, total: 0 });
+
+  serveIihfPlayers(edge, "LAT", ["3135998", "Alberts", "SMITHS"]);
+  await syncPlayers(edge);
+
+  expect(pickOf(edge, "a", 101)).toMatchObject({ unmatched: true, total: 0 });
+  expect(pickOf(edge, "d", 101)).toMatchObject({ unmatched: false, goals: 2, total: 2 });
 });
 
 test("an unmatched Pick scores 0 without blocking the leaderboard, and is marked unmatched", async () => {

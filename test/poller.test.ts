@@ -164,21 +164,64 @@ test("the sheets are read right up to the first puck drop and never after", asyn
 
 const isPlayerList = (url: string) => PLAYER_LISTS.includes(url);
 
-/** One Player for every Country, so none is left to read. */
+/** Has IIHF list one Player for every Country. */
 function servePlayersForAll(edge: Harness): void {
   for (const country of COUNTRY_CODES) {
     edge.servePlayers(country, [{ id: `${country}-1`, givenName: "A", familyName: "PLAYER", position: "F" }]);
   }
 }
 
-test("after the first puck drop the Player lists are read only until every Country has one", async () => {
+test("after the first puck drop the Player lists are read hourly, not on the ticks between", async () => {
   const run = beforeTheTournament();
-
-  // IIHF has listed no Players yet.
-  expect((await fetchesAt(run, "2026-12-27T09:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
   servePlayersForAll(run.edge);
+
+  expect((await fetchesAt(run, "2026-12-27T09:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+  expect((await fetchesAt(run, "2026-12-27T09:05:00Z")).filter(isPlayerList)).toEqual([]);
   expect((await fetchesAt(run, "2026-12-27T10:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
-  expect((await fetchesAt(run, "2026-12-27T11:00:00Z")).filter(isPlayerList)).toEqual([]);
+});
+
+/**
+ * Serves a schedule holding only its first `count` Games. Game 1 starts at 18:00 UTC on Dec 26, and
+ * Game 2 after it.
+ */
+function serveFirstGames(edge: Harness, count: number, changes: Record<string, unknown> = {}): void {
+  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
+  schedule.games = schedule.games.slice(0, count);
+  Object.assign(schedule.games[0], changes);
+  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
+}
+
+test("once every Game's own payload says it is completed, the Player lists aren't read again", async () => {
+  const run = beforeTheTournament();
+  serveFirstGames(run.edge, 1);
+  run.edge.serveGame(1, asGame1("regulation"));
+
+  expect((await fetchesAt(run, "2026-12-26T17:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+  const atKickoff = await fetchesAt(run, "2026-12-26T18:00:00Z");
+  expect(atKickoff.filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+  expect(atKickoff.filter(isGame)).toEqual(only(GAME_1));
+  expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual([]);
+  expect((await fetchesAt(run, "2026-12-26T20:00:00Z")).filter(isPlayerList)).toEqual([]);
+});
+
+test("the Player lists are still read while any Game is left to complete", async () => {
+  const run = beforeTheTournament();
+  serveFirstGames(run.edge, 2);
+  run.edge.serveGame(1, asGame1("regulation"));
+
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+
+  expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+});
+
+test("a Game the schedule calls completed doesn't stop the Player lists until its own payload does", async () => {
+  const run = beforeTheTournament();
+  serveFirstGames(run.edge, 1, { status: "completed" });
+  run.edge.serveGame(1, asGame1("in-play"));
+
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+
+  expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
 });
 
 const isGame = (url: string) => url.includes("/games/");
@@ -297,7 +340,7 @@ test("a correction re-fetch that fails is tried again an hour later", async () =
 test("between Games, with nothing due, a tick calls nobody", async () => {
   const run = await afterGame1();
   servePlayersForAll(run.edge);
-  // The correction re-fetch, then the last Player list read, for Countries that had none.
+  // The correction re-fetch, then the hourly Player list read while Games remain.
   await fetchesAt(run, "2026-12-26T20:00:00Z");
 
   expect(await fetchesAt(run, "2026-12-26T20:05:00Z")).toEqual([]);

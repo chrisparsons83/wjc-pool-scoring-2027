@@ -75,7 +75,7 @@ export const gameCorrections = sqliteTable("game_corrections", {
   correctedAt: integer("corrected_at", { mode: "timestamp" }),
 });
 
-/** Each Country's squad, as IIHF last listed it. */
+/** Each Country's squad, as IIHF last listed it, plus any it has removed since the first Game started. */
 export const iihfPlayers = sqliteTable("iihf_players", {
   /** IIHF's own id, as the stat lines use it. */
   id: text().primaryKey(),
