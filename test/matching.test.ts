@@ -299,7 +299,7 @@ test("a Goaltending Pick is never name-matched", async () => {
     .rows.flatMap((row) => row.roster)
     .find((pick) => pick.name === "Team G Switzerland");
 
-  expect(goaltending).toMatchObject({ unmatched: false, goals: null, assists: null, total: 0 });
+  expect(goaltending).toMatchObject({ unmatched: false, goals: 0, assists: 0, total: 0 });
 });
 
 test("a Manager's goals and assists add up their skaters'", async () => {

@@ -48,7 +48,7 @@ test("Goaltending Picks score their Country's wins and shutouts, and the Rosters
   ]);
 });
 
-test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and no goals or assists", async () => {
+test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and 0 goals or assists", async () => {
   const edge = await poolA();
 
   await syncGame(edge, 10);
@@ -58,8 +58,8 @@ test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and n
     name: "Team G Finland",
     wins: 1,
     shutouts: 1,
-    goals: null,
-    assists: null,
+    goals: 0,
+    assists: 0,
     total: 2,
   });
   expect(barrill.roster.find((pick) => pick.pos === "F")).toMatchObject({ wins: null, shutouts: null });

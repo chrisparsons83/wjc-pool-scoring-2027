@@ -114,7 +114,7 @@ test("points outrank position, and Goaltending is one line", async () => {
     ["Matias Vanhanen", "F", 0],
   ]);
   expect(draftedBy(playersOf(edge)[1]!)).toEqual(["a barrill 37", "b zodiac 25", "c cyperone 35"]);
-  expect(playersOf(edge)[1]).toMatchObject({ goals: null, assists: null, wins: 1, shutouts: 1 });
+  expect(playersOf(edge)[1]).toMatchObject({ goals: 0, assists: 0, wins: 1, shutouts: 1 });
 });
 
 test("Picks matched to one IIHF Player are one row, under the first Pool's spelling", async () => {

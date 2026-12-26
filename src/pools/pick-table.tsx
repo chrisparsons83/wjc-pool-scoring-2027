@@ -80,15 +80,11 @@ export function StatCells({
   figureName: (figure: StatFigure) => string;
 }) {
   const highlight = useHighlight();
-  // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known. A goalie's
-  // G and A don't apply at all, so they're left blank.
-  const formatStat = (figure: StatFigure, value: number | null) => {
-    if (value !== null) return player.unmatched ? "—" : value;
-    return player.pos === "G" && (figure === "goals" || figure === "assists") ? "" : "–";
-  };
+  // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
+  const formatStat = (value: number | null) => (value === null ? "–" : player.unmatched ? "—" : value);
   return STAT_FIGURES.map((figure) => (
     <td key={figure} className={figure === "total" ? "number total" : "number"} {...highlight(figureName(figure))}>
-      {formatStat(figure, player[figure])}
+      {formatStat(player[figure])}
     </td>
   ));
 }
