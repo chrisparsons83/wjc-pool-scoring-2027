@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { pickFigure, STAT_FIGURES, type StatFigure } from "../changes/changes.ts";
 import { useHighlight } from "../changes/live-changes.tsx";
+import type { GamesPlayedCount } from "../scoring/scoring.ts";
 import { SideCode } from "../ui/country.tsx";
 import { pickNumber } from "./draft-order.ts";
 import type { ListedPlayer } from "./listed-pick.ts";
@@ -44,7 +45,7 @@ export function PickRow({ pick }: { pick: RosterPick }) {
  * "3", or "3 (1)" with Games in progress, which a screen reader gets as "3, 1 in progress". It goes in a
  * `games-played` cell, which holds the hidden words in place where the table scrolls.
  */
-export function GamesPlayed({ gamesPlayed, gamesInProgress }: Pick<RosterPick, "gamesPlayed" | "gamesInProgress">) {
+export function GamesPlayed({ gamesPlayed, gamesInProgress }: GamesPlayedCount) {
   if (gamesInProgress === 0) return gamesPlayed;
   return (
     <>

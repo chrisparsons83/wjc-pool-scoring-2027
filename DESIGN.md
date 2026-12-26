@@ -194,8 +194,8 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Draft round numbers beside the draft board | 75% | 700 | 1rem, in aqua |
 | Player on the draft board | 78% | 700 | 0.9375rem, line height 1.2 |
 | Other text in a draft board cell | 78% | as body, points 800 | 0.8125rem |
-| Numbers in columns. In standings on phones, those between Manager and Total are 68% | 78% | as body | Tabular figures, right-aligned |
-| Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem, or 68% over the figures between Manager and Total |
+| Numbers in columns | 78% | as body | Tabular figures, right-aligned |
+| Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem |
 
 "Phones" means up to 40rem wide. Between 900px and 1199px, padding is tighter and All Pools drops to 0.9rem handles and 1.2rem totals (1.6rem for the leader), so three pools, a table and a panel, or a manager's two rosters, still fit.
 
@@ -209,7 +209,7 @@ In CSS, `body` sets family, size and width one at a time. With the `font` shorth
 
 One column, at most 40rem, with a 1rem gutter (0.75rem on phones). On phones, standings tables and the teal pool names above them run through the gutter to both screen edges, with their text still in line with the page title. Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
 
-A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, with the Left column and games in progress in GP, fit at 360px without scrolling. To manage that, the Rank column is narrower in tables with no Pool column, and the figures are narrower and closer. The combined rankings are wider, and fit at 390px. At 360px both scroll with Left showing; without it the 8×8 one scrolls by a couple of pixels and the 10×10 one fits. Lists of picks fit at every width. A handle wraps between words only when its table is short of room, and the expand triangle stays after its last word. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, with the Left column and games in progress in GP, fit at 360px without scrolling. To manage that, the Rank column is narrower in tables with no Pool column, and the figures between Manager and Total are closer. The combined rankings are wider, and fit at 390px. At 360px both scroll with Left showing; without it the 8×8 one scrolls by a few pixels and the 10×10 one fits. Lists of picks fit at every width. A handle wraps between words only when its table is short of room, and the expand triangle stays after its last word. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
 The first and last cells of a standings row, and of a roster's rows, have 0.75rem of space at the table's edge at every width, so text stays clear of the leader's fill and the selected row's frame. The columns between are set closer. In an expanded roster or the panel, "Out" can drop under a long name so the table fits.
 

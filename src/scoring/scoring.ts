@@ -90,6 +90,9 @@ export interface Tally {
   gamesInProgress: number;
 }
 
+/** The two figures of a `Tally` that count Games, not points. */
+export type GamesPlayedCount = Pick<Tally, "gamesPlayed" | "gamesInProgress">;
+
 export interface Roster {
   handle: string;
   /** `country` is the sheet's, so an unmatched Pick has one too. */
@@ -104,8 +107,6 @@ export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
     left: number | null;
     picks: (R["picks"][number] & Tally & { eliminated: boolean })[];
   };
-
-type Scored = Omit<Tally, "gamesPlayed" | "gamesInProgress">;
 
 const NOTHING: Tally = {
   goals: 0,
@@ -134,8 +135,7 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
     .map((roster) => {
       const picks = roster.picks.map((pick: R["picks"][number]) => ({
         ...pick,
-        ...tally(linePoints(pick.match, facts, completed), todays),
-        ...countGamesPlayed(pick.match, facts, started, inPlay),
+        ...tally(linePoints(pick.match, facts, completed), todays, countGamesPlayed(pick.match, facts, started, inPlay)),
         eliminated: eliminated.has(pick.country),
       }));
       const left = eliminated.size > 0 ? picks.filter((pick) => !pick.eliminated).length : null;
@@ -178,13 +178,14 @@ function linePoints(
   }
 }
 
-function tally(lines: LinePoints[], todays: Set<number>): Scored {
-  return sum(
+function tally(lines: LinePoints[], todays: Set<number>, played: GamesPlayedCount): Tally {
+  const scored = sum(
     lines.map(({ gameNumber, goals = 0, assists = 0, wins = 0, shutouts = 0 }) => {
       const total = goals + assists + wins + shutouts;
       return { ...NOTHING, goals, assists, wins, shutouts, today: todays.has(gameNumber) ? total : 0, total };
     }),
   );
+  return { ...scored, ...played };
 }
 
 /** How many of the started Games a Pick has played in. */
@@ -193,19 +194,26 @@ function countGamesPlayed(
   facts: ScoringFacts,
   started: GameDetails[],
   inPlay: Set<number>,
-): Pick<Tally, "gamesPlayed" | "gamesInProgress"> {
+): GamesPlayedCount {
   const theirs = started.filter(hasPlayed(match, facts));
   return { gamesPlayed: theirs.length, gamesInProgress: theirs.filter(({ number }) => inPlay.has(number)).length };
 }
 
 /** A skater plays in a Game they're dressed for, or have a point in. Goaltending plays in all its Country's. */
 function hasPlayed(match: PickMatch, { lineups, playerLines }: ScoringFacts): (game: GameDetails) => boolean {
-  if (match.kind === "goaltending") return ({ home, guest }) => home === match.country || guest === match.country;
-  if (match.kind !== "player") return () => false;
-  // IIHF crediting a point means they played, whatever the lineup says or before it's stored.
-  const theirs = [...lineups, ...playerLines].filter(({ playerId }) => playerId === match.playerId);
-  const numbers = new Set(theirs.map(({ gameNumber }) => gameNumber));
-  return ({ number }) => numbers.has(number);
+  switch (match.kind) {
+    case "player": {
+      // IIHF crediting a point means they played, whatever the lineup says or before it's stored.
+      const theirs = [...lineups, ...playerLines].filter(({ playerId }) => playerId === match.playerId);
+      const numbers = new Set(theirs.map(({ gameNumber }) => gameNumber));
+      return ({ number }) => numbers.has(number);
+    }
+    case "goaltending":
+      return ({ home, guest }) => home === match.country || guest === match.country;
+    case "unmatched":
+    case "awaiting":
+      return () => false;
+  }
 }
 
 function sum(tallies: Tally[]): Tally {

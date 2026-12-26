@@ -1,7 +1,7 @@
 import type { Edge } from "../edge.ts";
 import { getUpcomingFirstGameStart } from "../games/stored-games.ts";
 import { linkManagers } from "../managers/manager-linker.ts";
-import { rankRosters } from "../scoring/scoring.ts";
+import { type GamesPlayedCount, rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
@@ -9,7 +9,7 @@ import { isDraftLive } from "./live-draft.ts";
 import { type Pool, POOLS, POSITIONS, rosterKey } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
-export interface LeaderboardRow {
+export interface LeaderboardRow extends GamesPlayedCount {
   /** The Pool the Roster was drafted in. */
   pool: Pool;
   /** "1", or "T-1" when shared. */
@@ -23,9 +23,6 @@ export interface LeaderboardRow {
   /** The part of `total` from Games on the current tournament day. */
   today: number;
   total: number;
-  /** Its Picks' games played, added up, and how many of those are in play. */
-  gamesPlayed: number;
-  gamesInProgress: number;
   /** How many Picks have a Country still playing. Null until any Country is Eliminated. */
   left: number | null;
   /** The other Pools this Manager has a Roster in, and their page. Null when they have just the one. */
@@ -34,12 +31,9 @@ export interface LeaderboardRow {
 }
 
 /** A Pick in a Roster's drill-in. */
-export interface RosterPick extends ListedPick {
+export interface RosterPick extends ListedPick, GamesPlayedCount {
   /** Its Country has no more Games to play. It keeps its points. */
   eliminated: boolean;
-  /** Started Games it has played in, and how many of those are in play. */
-  gamesPlayed: number;
-  gamesInProgress: number;
 }
 
 export function toRosterPick(pick: ScoredPick & { eliminated: boolean }): RosterPick {

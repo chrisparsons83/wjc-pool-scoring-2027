@@ -1180,10 +1180,9 @@ code {
     padding-inline: 0.125rem;
   }
 
-  /* The figures between Manager and Total are narrower and closer still. */
+  /* The figures between Manager and Total are closer still. */
   .leaderboard > * > tr > .number:not(.total) {
     padding-inline: 0.09375rem;
-    font-stretch: 68%;
   }
 
   /* One Pool's ranks end at "T-9". A combined ranking, with its Pool column, runs to "T-23". */
