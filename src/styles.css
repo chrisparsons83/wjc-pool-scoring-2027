@@ -1130,6 +1130,18 @@ code {
     padding-inline: 0.125rem;
   }
 
+  /*
+   * Rank and Total are the table's edges, which sit on the gutter, so the leader's fill and its figures
+   * keep the same room from them as on a wider screen.
+   */
+  :is(.leaderboard, .compact) > * > tr > :is(th, td).rank {
+    padding-left: 0.5rem;
+  }
+
+  :is(.leaderboard, .compact) > * > tr > :is(th, td).total {
+    padding-right: 0.5rem;
+  }
+
   .pool-chip {
     min-width: 1.5rem;
   }
