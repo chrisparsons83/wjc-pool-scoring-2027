@@ -25,21 +25,20 @@ function refreshFroms(edge: Harness, game = 1) {
   };
 }
 
-/** The same answer from every page. */
-function everyPage(refreshFrom: Date | null) {
-  return Object.fromEntries(
-    ["standings", "schedule", "draft", "game", "overview", "ranking", "manager"].map((page) => [page, refreshFrom]),
-  );
+/** The same answer from every page, but for the Game's own when it's given another. */
+function everyPage(refreshFrom: Date | null, game = refreshFrom) {
+  const pages = ["standings", "schedule", "draft", "overview", "ranking", "manager"];
+  return { ...Object.fromEntries(pages.map((page) => [page, refreshFrom])), game };
 }
 
-test("before the first Game, a page starts refreshing at its scheduled start", async () => {
+test("before the first Game, a page starts refreshing at its scheduled start, and the Game's own 2 hours earlier, for its lineups", async () => {
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
   await syncSheets(edge);
 
   // Pool A is recorded with every Pick made, so its draft board waits for the Game too.
-  expect(refreshFroms(edge)).toEqual(everyPage(new Date("2026-12-26T18:00:00Z")));
+  expect(refreshFroms(edge)).toEqual(everyPage(new Date("2026-12-26T18:00:00Z"), new Date("2026-12-26T16:00:00Z")));
 });
 
 /** The starts of the harness's four Games of the 2026 tournament. Its schedule has all four completed. */
@@ -51,7 +50,7 @@ test("a Game the schedule has completed is still to be refreshed for until its o
   await syncSchedule(edge);
   await syncSheets(edge);
 
-  expect(refreshFroms(edge, 6)).toEqual(everyPage(GAME_6));
+  expect(refreshFroms(edge, 6)).toEqual(everyPage(GAME_6, new Date("2025-12-27T19:30:00Z")));
 });
 
 test("between Games, a page starts refreshing at the next one's start", async () => {
@@ -61,7 +60,7 @@ test("between Games, a page starts refreshing at the next one's start", async ()
   edge.setNow("2025-12-28T02:00:00Z");
   await syncGame(edge, 6);
 
-  expect(refreshFroms(edge, 10)).toEqual(everyPage(GAME_10));
+  expect(refreshFroms(edge, 10)).toEqual(everyPage(GAME_10, new Date("2025-12-28T19:30:00Z")));
 });
 
 test("past a start that still reads scheduled, a page still names that start", async () => {
@@ -71,7 +70,7 @@ test("past a start that still reads scheduled, a page still names that start", a
   await syncSheets(edge);
   edge.setNow("2026-12-26T18:04:00Z");
 
-  expect(refreshFroms(edge)).toEqual(everyPage(new Date("2026-12-26T18:00:00Z")));
+  expect(refreshFroms(edge)).toEqual(everyPage(new Date("2026-12-26T18:00:00Z"), new Date("2026-12-26T16:00:00Z")));
 });
 
 test("with a Game in play, a page is due already, whatever the viewer's clock says", async () => {
@@ -88,7 +87,7 @@ test("the Game page goes by its own Game only", async () => {
   await syncGame(edge, 15);
 
   expect(getGameView(edge, 15)!.refreshFrom).toBeNull();
-  expect(getGameView(edge, 26)!.refreshFrom).toEqual(new Date("2026-01-04T21:30:00Z"));
+  expect(getGameView(edge, 26)!.refreshFrom).toEqual(new Date("2026-01-04T19:30:00Z"));
 });
 
 test("after the last Game is completed, no page refreshes itself", async () => {

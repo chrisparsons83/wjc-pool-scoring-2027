@@ -15,7 +15,7 @@ import { PoolPage } from "../src/pools/pool-page.tsx";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { getSchedule } from "../src/pools/schedule.ts";
 import { SchedulePage } from "../src/pools/schedule-page.tsx";
-import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncGame, syncLineups, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { pageMeta } from "../src/ui/page-meta.ts";
 import { POOLS } from "../src/pools/pool.ts";
@@ -243,6 +243,41 @@ test("/game/{n} says so for a Country nobody drafted from", async () => {
 
   expect(text).toContain("No players drafted from Finland.");
   expect(text).toContain("No players drafted from Latvia.");
+});
+
+test("/game/{n} dims and tags a Scratched Player, and no other page does", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  edge.servePlayers("FIN", [{ id: "901", givenName: "Matias", familyName: "VANHANEN", position: "F" }]);
+  await syncPlayers(edge);
+  edge.serveLineups(10, { FIN: ["1"] });
+  await syncLineups(edge, 10);
+
+  const html = renderToString(<GamePage page={getGameView(edge, 10)!} />);
+
+  const rows = html.match(/<tr class="scratched">.*?<\/tr>/g)!;
+  expect(rows).toHaveLength(1);
+  expect(readable(rows[0]!)).toMatch(/^ F Matias Vanhanen Scratched A /);
+  expect(html.match(/Scratched/g)).toHaveLength(1);
+  const others = pickPages(edge).filter((page) => page !== html);
+  expect(others.length).toBeGreaterThan(0);
+  for (const page of others) expect(page).not.toContain("Scratched");
+});
+
+test("/game/{n} says which Country's lineup isn't posted yet, until the Game starts", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSheets(edge);
+  await syncSchedule(edge);
+  const sections = () =>
+    renderToString(<GamePage page={getGameView(edge, 1)!} />).match(/<section id="[^"]*" class="country-players.*?<\/section>/gs)!;
+  const line = "Lineup not posted yet.";
+  expect(sections().map((text) => text.includes(line))).toEqual([true, true]);
+
+  edge.serveLineups(1, { CZE: ["1"], NOR: [] });
+  await syncLineups(edge, 1);
+
+  expect(sections().map((text) => text.includes(line))).toEqual([false, true]);
 });
 
 test("/game/{n} renders an undecided Game", async () => {

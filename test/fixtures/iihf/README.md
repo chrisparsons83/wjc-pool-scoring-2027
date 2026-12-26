@@ -14,6 +14,7 @@ files: `{name}.json` (`/games/{n}`) and `{name}-events.json` (`/games/{n}/events
 | `overtime` | 37, Game 6: Latvia 1–2 Canada |
 | `shootout` | 37, Game 26: Sweden 4–3 Finland |
 | `country-players` | 37, Sweden (`/teams/SWE/roster`), cut to one goalie, one defender and one forward |
+| `lineups` | 781, Game 1 (`/games/1/lineups`), recorded on 2026-12-26 with the Game in play, cut to one goalie, one defender and one forward a side |
 
 These had nothing to record, so they're **edited by hand** from a recording:
 

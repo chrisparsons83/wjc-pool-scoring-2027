@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
-import { gameCorrections, games } from "../db/schema.ts";
+import { gameCorrections, games, iihfFetches, lineupPlayers } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
-import { isBeforeFirstGame, isCompleted, isEveryGameCompleted } from "../games/stored-games.ts";
-import { syncGame, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
+import { isBeforeFirstGame, isCompleted, isEveryGameCompleted, lineupsFrom } from "../games/stored-games.ts";
+import { lineupsUrl } from "../iihf/score-source.ts";
+import { syncGame, syncLineups, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
 import type { Log } from "../log.ts";
 import { isDraftLive } from "../pools/live-draft.ts";
 import { type Pool, POOLS } from "../pools/pool.ts";
@@ -15,6 +16,10 @@ export const TICK_MS = MINUTE_MS;
 const LIVE_DRAFT_EVERY_MS = MINUTE_MS;
 /** A finished draft is still read, for Replacements. */
 const FINISHED_DRAFT_EVERY_MS = 15 * MINUTE_MS;
+/** How often a Game's lineups are looked for before it starts. */
+const UPCOMING_LINEUPS_EVERY_MS = 5 * MINUTE_MS;
+/** How often a completed Game's missing lineups are asked for again when the read fails. */
+const MISSING_LINEUPS_EVERY_MS = HOUR_MS;
 /** How early a timer may run and still count as on time. */
 const EARLY_MS = 5_000;
 /** How long a completed Game is re-read hourly. IIHF can correct stats after the final whistle. */
@@ -39,6 +44,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   const loggedConflicts = new Map<Pool, string>();
   /** The latest hour after each Game's completion in which its re-fetch was tried. */
   const refetchTries = new Map<number, number>();
+  /** When each Game's lineups were last asked for. */
+  const lineupTries = new Map<number, number>();
   let refusedAt: number | undefined;
 
   /** The edge the IIHF reads go through, which notes a refusal from any of their requests. */
@@ -84,8 +91,46 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   }
 
   /**
+   * Reads a Game, then its lineups, neither held back by the other failing. The lineups wait for the
+   * Game's own answers, so that a refusal there keeps them from being asked for.
+   */
+  async function readGame(gameNumber: number, now: number, onStored?: () => void): Promise<void> {
+    await attempt(async () => {
+      await syncGame(iihfEdge, gameNumber);
+      onStored?.();
+    });
+    await readLineups(gameNumber, now);
+  }
+
+  async function readLineups(gameNumber: number, now: number): Promise<void> {
+    if (isPaused()) return;
+    lineupTries.set(gameNumber, now);
+    await attempt(() => syncLineups(iihfEdge, gameNumber));
+  }
+
+  function lineupsDue(interval: number, gameNumber: number, now: number): boolean {
+    return hasPassed(interval, lineupTries.get(gameNumber), now);
+  }
+
+  /**
+   * Whether a completed Game has a Country without a lineup, and IIHF hasn't answered about them since
+   * it was completed. An answer with none in it still counts, as there'll be no more to come.
+   */
+  function isMissingLineups(gameNumber: number, completedAt: Date): boolean {
+    const stored = edge.db
+      .selectDistinct({ country: lineupPlayers.country })
+      .from(lineupPlayers)
+      .where(eq(lineupPlayers.gameNumber, gameNumber))
+      .all();
+    if (stored.length >= 2) return false;
+    const answer = edge.db.select().from(iihfFetches).where(eq(iihfFetches.url, lineupsUrl(gameNumber))).get();
+    return !answer || answer.fetchedAt < completedAt;
+  }
+
+  /**
    * Notes when a Game was first seen completed, and from then on fetches it again every hour after
-   * that, until it has been completed too long. A late fetch doesn't put off the ones after it.
+   * that, until it has been completed too long. A late fetch doesn't put off the ones after it. After that, only
+   * lineups it's still missing are asked for.
    */
   async function noteOrRefetch(gameNumber: number, now: number): Promise<void> {
     const ofThisGame = eq(gameCorrections.gameNumber, gameNumber);
@@ -95,15 +140,21 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
       return;
     }
     const completedAt = correction.completedAt.getTime();
-    if (now - completedAt > CORRECTIONS_FOR_MS + CORRECTIONS_LATE_BY_MS) return;
+    if (now - completedAt > CORRECTIONS_FOR_MS + CORRECTIONS_LATE_BY_MS) {
+      if (lineupsDue(MISSING_LINEUPS_EVERY_MS, gameNumber, now) && isMissingLineups(gameNumber, correction.completedAt)) {
+        await readLineups(gameNumber, now);
+      }
+      return;
+    }
     const hour = hoursBetween(completedAt, now);
     const readHour = hoursBetween(completedAt, correction.refetchedAt?.getTime() ?? completedAt);
     // Once an hour even when it fails, or every failing one would be asked for on every tick.
     if (hour <= readHour || isPaused() || refetchTries.get(gameNumber) === hour) return;
     refetchTries.set(gameNumber, hour);
-    await syncGame(iihfEdge, gameNumber);
-    // The tick's own time, so that a slow read isn't counted in the hour after its own.
-    edge.db.update(gameCorrections).set({ refetchedAt: new Date(now) }).where(ofThisGame).run();
+    await readGame(gameNumber, now, () => {
+      // The tick's own time, so that a slow read isn't counted in the hour after its own.
+      edge.db.update(gameCorrections).set({ refetchedAt: new Date(now) }).where(ofThisGame).run();
+    });
   }
 
   return {
@@ -124,11 +175,16 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
       }
       // One at a time: IIHF blocks bursts.
       for (const game of edge.db.select().from(games).all()) {
-        if (isLive(game, now) && !isPaused()) await attempt(() => syncGame(iihfEdge, game.number));
+        if (isLive(game, now) && !isPaused()) await readGame(game.number, now);
       }
       // Read again, to take in the Games that have just completed.
       for (const { number } of edge.db.select().from(games).all().filter(isCompleted)) {
         await attempt(() => noteOrRefetch(number, now));
+      }
+      for (const game of edge.db.select().from(games).all()) {
+        if (isUpcoming(game, now) && lineupsDue(UPCOMING_LINEUPS_EVERY_MS, game.number, now)) {
+          await readLineups(game.number, now);
+        }
       }
     },
   };
@@ -139,6 +195,11 @@ type GameRow = typeof games.$inferSelect;
 /** From its scheduled start until it's completed. */
 function isLive(game: GameRow, now: number): boolean {
   return game.start.getTime() <= now && !isCompleted(game);
+}
+
+/** From when its lineups may be posted until its scheduled start. */
+function isUpcoming(game: GameRow, now: number): boolean {
+  return lineupsFrom(game).getTime() <= now && now < game.start.getTime() && !isCompleted(game);
 }
 
 /** Whether an interval has passed since `last`, allowing for a timer that runs a little early. */

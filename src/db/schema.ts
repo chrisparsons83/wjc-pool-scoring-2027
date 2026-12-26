@@ -125,6 +125,18 @@ export const goals = sqliteTable(
   (table) => [primaryKey({ columns: [table.gameNumber, table.id] })],
 );
 
+/** The IIHF Players in each Country's lineup for a Game, once posted. A read replaces a Country's own. */
+export const lineupPlayers = sqliteTable(
+  "lineup_players",
+  {
+    gameNumber: integer("game_number").notNull(),
+    country: text().notNull(),
+    /** IIHF's own id. */
+    playerId: text("player_id").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameNumber, table.country, table.playerId] })],
+);
+
 /** Both Countries' Goaltending results from each completed Game. */
 export const goaltendingStatLines = sqliteTable(
   "goaltending_stat_lines",

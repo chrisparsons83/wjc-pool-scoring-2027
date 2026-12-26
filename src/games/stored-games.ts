@@ -62,6 +62,14 @@ export function refreshFromOf(pageGames: { status: GameStatus; synced: boolean; 
   return pending.length > 0 ? new Date(Math.min(...pending.map(({ start }) => start.getTime()))) : null;
 }
 
+/** How long before a Game's scheduled start its lineups may be posted. */
+const LINEUPS_LEAD_MS = 2 * 60 * 60_000;
+
+/** From when a Game's lineups are looked for. */
+export function lineupsFrom({ start }: { start: Date }): Date {
+  return new Date(start.getTime() - LINEUPS_LEAD_MS);
+}
+
 /** `refreshFromOf` every Game. Null too before the schedule is known. */
 export function getRefreshFrom({ db }: Pick<Edge, "db">): Date | null {
   return refreshFromOf(db.select().from(games).all());

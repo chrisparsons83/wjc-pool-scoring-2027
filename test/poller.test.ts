@@ -1,7 +1,8 @@
+import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { gameCorrections } from "../src/db/schema.ts";
+import { gameCorrections, iihfFetches } from "../src/db/schema.ts";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
-import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
+import { countryPlayersUrl, gameUrls, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { createPoller, type Poller } from "../src/poller/poller.ts";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
@@ -227,7 +228,9 @@ test("a Game the schedule calls completed doesn't stop the Player lists until it
   expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
 });
 
-const isGame = (url: string) => url.includes("/games/");
+const isLineup = (url: string) => url.endsWith("/lineups");
+/** A Game's score or events. Its lineups have tests of their own. */
+const isGame = (url: string) => url.includes("/games/") && !isLineup(url);
 const GAME_1 = Object.values(gameUrls(1));
 const GAME_2 = Object.values(gameUrls(2));
 
@@ -522,7 +525,9 @@ test("between Games, with nothing due, a tick calls nobody", async () => {
   // The correction re-fetch, then the hourly Player list read while Games remain.
   await fetchesAt(run, "2026-12-26T20:00:00Z");
 
-  expect(await fetchesAt(run, "2026-12-26T20:05:00Z")).toEqual([]);
+  // Game 2's lineup is read every five minutes before it starts.
+  expect(await fetchesAt(run, "2026-12-26T20:04:00Z")).toEqual([]);
+  expect(await fetchesAt(run, "2026-12-26T20:24:00Z")).toEqual([lineupsUrl(2)]);
   expect(await fetchesAt(run, "2026-12-26T20:25:00Z")).toEqual([]);
 });
 
@@ -556,4 +561,119 @@ test("a Game read and corrected before goals were stored is read again, and gets
 
   expect(getGameView(edge, 1)!.goals!.map(({ time }) => time)).toEqual(["0:44", "18:02", "2:22"]);
   expect(await game1FetchesAt(run, "2026-12-26T22:05:00Z")).toEqual([]);
+});
+
+async function lineupFetchesAt(run: { edge: Harness; poller: Poller }, iso: string, game = 1): Promise<string[]> {
+  return (await fetchesAt(run, iso)).filter((url) => url === lineupsUrl(game));
+}
+
+/** The minutes after `from` at which Game 1's lineup is read, ticking every minute for `minutes`. */
+async function lineupMinutes(run: { edge: Harness; poller: Poller }, from: string, minutes: number): Promise<number[]> {
+  const read: number[] = [];
+  for (let minute = 0; minute <= minutes; minute++) {
+    const now = new Date(Date.parse(from) + minute * 60_000).toISOString();
+    if ((await lineupFetchesAt(run, now)).length > 0) read.push(minute);
+  }
+  return read;
+}
+
+test("a lineup is read every 5 minutes from 2 hours before the start, then every minute until the Game is completed", async () => {
+  const run = beforeTheTournament();
+  run.edge.serveGame(1, asGame1("in-play"));
+
+  // 15:55 to 16:20, for a start at 18:00.
+  expect(await lineupMinutes(run, "2026-12-26T15:55:00Z", 25)).toEqual([5, 10, 15, 20, 25]);
+  expect(await lineupMinutes(run, "2026-12-26T17:55:00Z", 8)).toEqual([0, 5, 6, 7, 8]);
+  run.edge.serveGame(1, asGame1("regulation"));
+  expect(await lineupMinutes(run, "2026-12-26T18:04:00Z", 10)).toEqual([0]);
+});
+
+test("a completed Game's lineup is read with each hourly fetch, and no more once it's stored", async () => {
+  const run = await afterGame1();
+  run.edge.serveLineups(1, { CZE: ["1"], NOR: ["2"] });
+
+  for (let hour = 1; hour <= 24; hour++) {
+    expect(await lineupFetchesAt(run, afterCompletion(hour - 1, 30))).toEqual([]);
+    expect(await lineupFetchesAt(run, afterCompletion(hour))).toEqual([lineupsUrl(1)]);
+  }
+  for (const hours of [25, 26, 48]) expect(await lineupFetchesAt(run, afterCompletion(hours))).toEqual([]);
+});
+
+/** Game 1, completed and read hourly for its day by a poller that knew nothing of lineups. */
+async function afterGame1WithoutLineups(): Promise<{ edge: Harness; poller: Poller }> {
+  const run = await afterGame1();
+  run.edge.db.delete(iihfFetches).where(eq(iihfFetches.url, lineupsUrl(1))).run();
+  run.edge.db.update(gameCorrections).set({ refetchedAt: new Date(afterCompletion(24)) }).run();
+  return restarted(run);
+}
+
+test.each([
+  ["posted", { CZE: ["1"], NOR: ["2"] }],
+  ["empty", {}],
+])("a Game completed over a day ago with no lineup stored has it read once, even if it's %s", async (_, sides) => {
+  const run = await afterGame1WithoutLineups();
+  run.edge.serveLineups(1, sides);
+
+  expect(await fetchesAt(run, afterCompletion(48))).toContain(lineupsUrl(1));
+  expect(await game1FetchesAt(run, afterCompletion(48, 1))).toEqual([]);
+  for (const hours of [49, 50, 72]) expect(await lineupFetchesAt(run, afterCompletion(hours))).toEqual([]);
+  expect(await lineupFetchesAt(restarted(run), afterCompletion(73))).toEqual([]);
+});
+
+test("a failed read of a long-completed Game's lineup is tried again hourly until it succeeds", async () => {
+  const run = await afterGame1WithoutLineups();
+  run.edge.serve(lineupsUrl(1), "Nope", { status: 500 });
+
+  expect(await lineupMinutes(run, afterCompletion(48), 61)).toEqual([0, 60]);
+  run.edge.serveLineups(1, {});
+  expect(await lineupMinutes(run, afterCompletion(49, 2), 120)).toEqual([58]);
+});
+
+test("a lineup that can't be read is logged, and the Game is stored and its hourly fetch counted all the same", async () => {
+  const errors: string[] = [];
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  const run = { edge, poller: createPoller(edge, { log: () => {}, error: (line) => void errors.push(String(line)) }) };
+  edge.serveGame(1, asGame1("in-play"));
+  edge.serve(lineupsUrl(1), "Nope", { status: 500 });
+
+  await fetchesAt(run, "2026-12-26T18:59:00Z");
+
+  expect(errors.filter((line) => line.includes("/lineups"))).toHaveLength(1);
+  expect(getGameView(edge, 1)).toMatchObject({ game: { homeScore: 5 }, goals: { length: 5 } });
+  expect(getScoringFacts(edge).playerLines).not.toEqual([]);
+
+  edge.serveGame(1, asGame1("regulation"));
+  await fetchesAt(run, "2026-12-26T19:00:00Z");
+  expect(await game1FetchesAt(run, afterCompletion(1))).toEqual(only(GAME_1));
+  // A new poller has only what's stored to go by.
+  expect(await game1FetchesAt(restarted(run), afterCompletion(1, 10))).toEqual([]);
+});
+
+test("a lineup is stored though the Game's score can't be read", async () => {
+  const run = beforeTheTournament();
+  for (const url of GAME_1) run.edge.serve(url, "Nope", { status: 500 });
+  run.edge.serveLineups(1, { CZE: ["1"], NOR: [] });
+
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+
+  expect(getGameView(run.edge, 1)!.countries!.map(({ awaitingLineup }) => awaitingLineup)).toEqual([false, true]);
+});
+
+test("no lineup is read during a pause, and one due before the start is read when it ends", async () => {
+  const run = beforeTheTournament();
+  await fetchesAt(run, "2026-12-26T15:58:00Z");
+  refuse(run.edge, [SCHEDULE_URL]);
+  await fetchesAt(run, "2026-12-26T16:58:00Z");
+
+  expect(await lineupMinutes(run, "2026-12-26T16:59:00Z", 6)).toEqual([4]);
+});
+
+test("a refused score leaves the Game's lineup for after the pause", async () => {
+  const run = beforeTheTournament();
+  refuse(run.edge, GAME_1);
+
+  expect(await lineupMinutes(run, "2026-12-26T18:00:00Z", 4)).toEqual([]);
+  run.edge.serveGame(1, asGame1("in-play"));
+  expect(await lineupFetchesAt(run, "2026-12-26T18:05:00Z")).toEqual([lineupsUrl(1)]);
 });

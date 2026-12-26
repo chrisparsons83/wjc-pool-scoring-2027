@@ -1,6 +1,14 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
-import { games, goals, goaltendingStatLines, iihfFetches, iihfPlayers, playerStatLines } from "../db/schema.ts";
+import {
+  games,
+  goals,
+  goaltendingStatLines,
+  iihfFetches,
+  iihfPlayers,
+  lineupPlayers,
+  playerStatLines,
+} from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
 import { COUNTRIES, type CountryCode, isCountryName } from "../games/country.ts";
 import type { GameDetails } from "../games/game.ts";
@@ -12,6 +20,7 @@ import {
   readCountryPlayers,
   readGame,
   readGoals,
+  readLineups,
   readSchedule,
   type ScoreSource,
 } from "./score-source.ts";
@@ -58,6 +67,23 @@ export async function syncGame(edge: SyncEdge, number: number): Promise<void> {
     }
     recordFetch(tx, game, edge.now());
     recordFetch(tx, scored, edge.now());
+  });
+}
+
+/** Stores one Game's lineups. A Country whose lineup is posted has it replaced, and any other keeps what it had. */
+export async function syncLineups(edge: SyncEdge, number: number): Promise<void> {
+  const answer = await readLineups(scoreSource(edge), number);
+
+  edge.db.transaction((tx) => {
+    for (const { country, playerIds } of answer.changed ?? []) {
+      tx.delete(lineupPlayers)
+        .where(and(eq(lineupPlayers.gameNumber, number), eq(lineupPlayers.country, country)))
+        .run();
+      for (const playerId of new Set(playerIds)) {
+        tx.insert(lineupPlayers).values({ gameNumber: number, country, playerId }).run();
+      }
+    }
+    recordFetch(tx, answer, edge.now());
   });
 }
 

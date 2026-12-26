@@ -71,6 +71,13 @@
       "when": 1798060597137,
       "tag": "0009_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798315887005,
+      "tag": "0010_lineups",
+      "breakpoints": true
     }
   ]
 }

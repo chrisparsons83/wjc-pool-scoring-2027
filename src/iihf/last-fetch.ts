@@ -1,4 +1,4 @@
-import { desc, notInArray } from "drizzle-orm";
+import { and, desc, notInArray, notLike } from "drizzle-orm";
 import { iihfFetches } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { COUNTRIES, type CountryCode } from "../games/country.ts";
@@ -8,13 +8,13 @@ const PLAYER_LIST_URLS = (Object.keys(COUNTRIES) as CountryCode[]).map(countryPl
 
 /**
  * When IIHF last answered successfully about Games, whether or not anything had changed. Reading a
- * Country's Players doesn't count, as it makes no score any fresher.
+ * Country's Players or a Game's lineups doesn't count, as it makes no score any fresher.
  */
 export function getLastFetch({ db }: Pick<Edge, "db">): Date | null {
   const latest = db
     .select()
     .from(iihfFetches)
-    .where(notInArray(iihfFetches.url, PLAYER_LIST_URLS))
+    .where(and(notInArray(iihfFetches.url, PLAYER_LIST_URLS), notLike(iihfFetches.url, "%/lineups")))
     .orderBy(desc(iihfFetches.fetchedAt))
     .limit(1)
     .get();

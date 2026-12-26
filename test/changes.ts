@@ -41,7 +41,7 @@ export function goaltending(country: string, given: Partial<RosterPick> = {}): R
 /** A Player's row on a Game page, from what a Pick of them has scored in it. */
 export function drafted(of: ListedPick, picks: PoolPick[]): DraftedPlayer {
   const { pool, draftPick, ...player } = of;
-  return { ...player, id: `${player.country}|${player.name}`, picks };
+  return { ...player, id: `${player.country}|${player.name}`, picks, scratched: false };
 }
 
 /** A Roster's row in Pool A, its figures added up from its Picks. */

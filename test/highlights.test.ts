@@ -166,8 +166,8 @@ test("a Game page highlights a Player's row once, however many Pools drafted the
   const withPlayers = (...players: ReturnType<typeof drafted>[]) => ({
     ...page,
     countries: [
-      { country: "Finland", players: [] },
-      { country: "Canada", players },
+      { country: "Finland", players: [], awaitingLineup: false },
+      { country: "Canada", players, awaitingLineup: false },
     ],
   });
 
@@ -176,6 +176,22 @@ test("a Game page highlights a Player's row once, however many Pools drafted the
     "player Canada|Gavin McKenna total",
   ]);
   expect(sorted(gameChanges({ ...page, countries: null }, withPlayers(mckenna(1))))).toEqual([]);
+});
+
+test("a Player becoming Scratched, or stopping being, changes nothing worth a highlight or a toast", async () => {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  const page = { ...getGameView(edge, 10)!, liveGames: [] };
+  const mckenna = drafted(skater("Gavin McKenna"), [{ pool: "b", handle: "chrisp", draftPick: 1 }]);
+  const withMckenna = (scratched: boolean): GameView => ({
+    ...page,
+    countries: [{ country: "Canada", players: [{ ...mckenna, scratched }], awaitingLineup: false }],
+  });
+
+  for (const scratched of [true, false]) {
+    const changes = gameChanges(withMckenna(!scratched), withMckenna(scratched));
+    expect(changes).toEqual({ highlights: new Set(), toasts: null });
+  }
 });
 
 test("the draft board highlights a Pick newly filled or replaced, and otherwise only changed points", async () => {
