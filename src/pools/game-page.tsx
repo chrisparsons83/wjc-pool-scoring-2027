@@ -81,7 +81,7 @@ function DraftedPlayers({ countries }: { countries: CountryPlayers[] }) {
 
 function CountryTable({
   id,
-  side: { country, players },
+  side: { country, players, awaitingLineup },
   chosen,
 }: {
   id: string;
@@ -94,6 +94,7 @@ function CountryTable({
       <h2 id={headingId}>
         <SideName side={country} />
       </h2>
+      {awaitingLineup && <p>Lineup not posted yet.</p>}
       {players.length === 0 ? (
         <p>No players drafted from {country}.</p>
       ) : (
@@ -123,11 +124,13 @@ function CountryTable({
   );
 }
 
+/** A Scratched Player is dimmed as an Eliminated Pick is, and tagged. */
 function PlayerRow({ player }: { player: DraftedPlayer }) {
-  const { picks } = player;
+  const { picks, scratched } = player;
   return (
-    <tr>
+    <tr className={scratched ? "scratched" : undefined}>
       <PlayerCells player={player}>
+        {scratched && <span className="scratched-tag">Scratched</span>}
         <DraftedBy picks={picks} />
       </PlayerCells>
       <StatCells player={player} figureName={(figure) => playerFigure(player, figure)} />

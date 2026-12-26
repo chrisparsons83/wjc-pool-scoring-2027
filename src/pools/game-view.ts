@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { games } from "../db/schema.ts";
+import { games, iihfPlayers, lineupPlayers } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import type { ShownGame } from "../games/game.ts";
-import { refreshFromOf } from "../games/stored-games.ts";
+import { lineupsFrom, refreshFromOf } from "../games/stored-games.ts";
 import { matchKey } from "../matching/player-matcher.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
@@ -19,6 +19,8 @@ export interface CountryPlayers {
   country: string;
   /** In the order `inGamePageOrder` gives. */
   players: DraftedPlayer[];
+  /** Whether the Game is still to start and the Country's lineup for it isn't posted. */
+  awaitingLineup: boolean;
 }
 
 /** One Game, for every Pool. */
@@ -31,7 +33,10 @@ export interface GameView extends LiveData {
   countries: CountryPlayers[] | null;
   /** Newest first. Null until the Game has started and both Countries are decided. */
   goals: ListedGoal[] | null;
-  /** Goes by this Game alone, unlike `liveGames`, which has every Game in play. */
+  /**
+   * Goes by this Game alone, unlike `liveGames`, which has every Game in play. It's earlier than other
+   * pages', as lineups are posted before the start.
+   */
   refreshFrom: Date | null;
 }
 
@@ -46,7 +51,7 @@ export function getGameView(
   const page = {
     game,
     ...getLiveData({ db, now }),
-    refreshFrom: refreshFromOf([stored]),
+    refreshFrom: refreshFromOf([stored], lineupsFrom),
   };
   const isPlaying = playingIn(game);
   if (!isPlaying) return { ...page, countries: null, goals: null };
@@ -63,13 +68,15 @@ export function getGameView(
       goaltendingLines: facts.goaltendingLines.filter(ofThisGame),
     },
   );
-  const players = toDraftedPlayers(scored.flatMap(({ picks }) => picks)).sort(inGamePageOrder);
+  const { isPosted, isScratched } = getStoredLineups({ db }, number);
+  const players = toDraftedPlayers(scored.flatMap(({ picks }) => picks), isScratched).sort(inGamePageOrder);
 
   return {
     ...page,
     countries: [game.home, game.guest].map((country) => ({
       country,
       players: players.filter((player) => player.country === country),
+      awaitingLineup: game.status === "scheduled" && !isPosted(country),
     })),
     goals:
       game.status === "scheduled"
@@ -78,10 +85,29 @@ export function getGameView(
   };
 }
 
+/** What one Game's stored lineups say. */
+function getStoredLineups({ db }: Pick<Edge, "db">, gameNumber: number) {
+  const dressed = db.select().from(lineupPlayers).where(eq(lineupPlayers.gameNumber, gameNumber)).all();
+  const posted = new Set(dressed.map(({ country }) => country));
+  const dressedIds = new Set(dressed.map(({ playerId }) => playerId));
+  const squadOf = new Map(db.select().from(iihfPlayers).all().map(({ id, country }) => [id, country]));
+
+  return {
+    isPosted: (country: string) => posted.has(country),
+    /** Scored on this Game alone, as IIHF crediting a point means the lineup is wrong. */
+    isScratched: ({ pick: { country }, match, total }: ScoredPick) =>
+      match.kind === "player" &&
+      squadOf.get(match.playerId) === country &&
+      posted.has(country) &&
+      !dressedIds.has(match.playerId) &&
+      total === 0,
+  };
+}
+
 /** Brings together the Picks of each Player: those with one match, or with one name and Country while unmatched. */
-function toDraftedPlayers(scored: ScoredPick[]): DraftedPlayer[] {
+function toDraftedPlayers(scored: ScoredPick[], isScratched: (pick: ScoredPick) => boolean): DraftedPlayer[] {
   const inPoolOrder = scored
-    .map((one) => ({ listed: toListedPick(one), handle: one.pick.handle }))
+    .map((one) => ({ listed: toListedPick(one), handle: one.pick.handle, scratched: isScratched(one) }))
     .sort(
       ({ listed: a }, { listed: b }) =>
         POOLS.indexOf(a.pool) - POOLS.indexOf(b.pool) || a.draftPick - b.draftPick,
@@ -95,6 +121,7 @@ function toDraftedPlayers(scored: ScoredPick[]): DraftedPlayer[] {
     return {
       ...player,
       id: matchKey(player.name, player.country),
+      scratched: theirs[0]!.scratched,
       picks: theirs.map(({ listed, handle }) => ({ pool: listed.pool, draftPick: listed.draftPick, handle })),
     };
   });

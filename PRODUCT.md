@@ -18,14 +18,14 @@ It is read-only and has no accounts.
 
 ## How it works
 
-- Rosters come from the organiser's sheets, and game results from IIHF. An open page refreshes itself from a game's scheduled start until it's completed, and so do a pool's draft board, its standings and its managers' pages while its draft is running. Coming back to a page brings it up to date at once.
+- Rosters come from the organiser's sheets, and game results from IIHF. An open page refreshes itself from a game's scheduled start until it's completed, and a game's own page from 2 hours before the start, when lineups are posted. So do a pool's draft board, its standings and its managers' pages while its draft is running. Coming back to a page brings it up to date at once.
 - An open page highlights the figures that changed. Standings of a pool or format, manager pages and game pages also announce points scored: who scored, and for which managers. A pool's draft board announces picks as they're made.
 - The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. A tournament day is a day in Mountain Time. Times are shown in the viewer's own timezone.
 - The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
 - People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.
 - There are standings, schedule and draft board pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each game that covers all five pools, a page for each manager, and an unlisted `/check` page for the maintainer.
 - The schedule is the same list in every pool, and has a tab under All too. It says nothing about picks.
-- A game page lists every goal, newest first, with its scorer and assisters. Under them is everyone drafted from each country in any pool, once each, with what they've scored in the game and which managers have them.
+- A game page lists every goal, newest first, with its scorer and assisters. Under them is everyone drafted from each country in any pool, once each, with what they've scored in the game and which managers have them. It shows who is scratched, and before the start says when a country's lineup isn't posted yet.
 - Handles appear as the sheets spell them. Player names have accents, so the font has to cover Latin Extended.
 - IIHF and tournament logos aren't used.
 

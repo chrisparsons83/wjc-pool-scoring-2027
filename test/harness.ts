@@ -9,7 +9,7 @@ import { type Database, openDatabase } from "../src/db/database.ts";
 import type { Edge } from "../src/edge.ts";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
-import { countryPlayersUrl, gameUrls, SCHEDULE_URL } from "../src/iihf/score-source.ts";
+import { countryPlayersUrl, gameUrls, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
@@ -64,6 +64,8 @@ export interface Harness extends Edge {
   serveGame(number: number, game: string | GamePayloads): void;
   /** Sets one Country's IIHF Players, as the payload's entries. */
   servePlayers(country: CountryCode, players: PlayerEntry[]): void;
+  /** Sets one Game's lineups, as each side's IIHF Player ids, the home side first. A side with none isn't posted yet. */
+  serveLineups(number: number, sides: Partial<Record<CountryCode, string[]>>): void;
   /** Every URL fetched so far, in order. */
   requests: string[];
   setNow(iso: string): void;
@@ -73,7 +75,7 @@ export interface Harness extends Edge {
  * The system edge, faked: an in-memory database, a clock that only moves when told to, and a fetch
  * that serves recorded payloads, answering 304 when the caller already has the ETag. All five Pools
  * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament with no
- * Players listed for any Country. A test runs the real sync functions against it, then asserts on
+ * Players listed for any Country and no lineup posted for any Game. A test runs the real sync functions against it, then asserts on
  * page view models.
  */
 export function createHarness(): Harness {
@@ -89,7 +91,7 @@ export function createHarness(): Harness {
     fetch: async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       requests.push(url);
-      const response = responses.get(url);
+      const response = responses.get(url) ?? (url.endsWith("/lineups") ? { body: lineupsPayload({}) } : undefined);
       if (!response) throw new Error(`No recorded payload for ${url}`);
       const etag = new Headers(response.init?.headers).get("etag");
       if (etag && new Headers(init?.headers).get("if-none-match") === etag) return new Response(null, { status: 304 });
@@ -106,6 +108,7 @@ export function createHarness(): Harness {
       harness.serve(gameUrls(number).events, JSON.stringify(events));
     },
     servePlayers: (country, players) => harness.serve(countryPlayersUrl(country), JSON.stringify({ players })),
+    serveLineups: (number, sides) => harness.serve(lineupsUrl(number), lineupsPayload(sides)),
     setNow: (iso) => void (now = new Date(iso)),
   };
 
@@ -120,6 +123,17 @@ export function createHarness(): Harness {
   harness.serveGame(15, "regulation-15");
   harness.serveGame(26, "shootout");
   return harness;
+}
+
+function lineupsPayload(sides: Partial<Record<CountryCode, string[]>>): string {
+  const [home, guest] = Object.entries(sides);
+  const entries = (side: [string, string[]] | undefined) => (side?.[1] ?? []).map((playerId) => ({ playerId }));
+  return JSON.stringify({
+    homeTeamCode: home?.[0] ?? "A5",
+    guestTeamCode: guest?.[0] ?? "B5",
+    home: entries(home),
+    guest: entries(guest),
+  });
 }
 
 /**

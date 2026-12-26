@@ -16,11 +16,14 @@ export interface DraftedPlayer extends ListedPlayer {
   id: string;
   /** Who drafted them, in Pool order. */
   picks: PoolPick[];
+  /** In their Country's squad but not in its lineup for this Game, and without a point in it. */
+  scratched: boolean;
 }
 
-/** Orders one Game's Players: by points in it, then F, D, G, then how many Pools drafted them, then name. */
+/** Orders one Game's Players: the Scratched last, then by points in it, then F, D, G, then how many Pools drafted them, then name. */
 export function inGamePageOrder(a: DraftedPlayer, b: DraftedPlayer): number {
   return (
+    Number(a.scratched) - Number(b.scratched) ||
     b.total - a.total ||
     POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) ||
     poolCount(b) - poolCount(a) ||

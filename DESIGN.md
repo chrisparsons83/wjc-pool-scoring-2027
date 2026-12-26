@@ -156,7 +156,7 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts |
 | `--line` | `#3d6974` | Lines between rows |
 | `--drill-in` | teal 22% over ground | An expanded roster |
-| `--dimmed` | ink 68% over ground | An eliminated pick |
+| `--dimmed` | ink 68% over ground | An eliminated pick, or a scratched player on a game page |
 
 The draft board fills each pick by position, with ink text throughout, as aqua isn't readable on these. They are for the draft board only: position letters in pick lists stay aqua.
 
@@ -170,7 +170,7 @@ The puck has two dark colours of its own, `#05161b` and `#1f4a56`.
 
 Red means "happening now". Apart from the artwork and flags, it appears only on Live tags and on today's date in the schedule. Don't use it for warnings, errors, headings or highlights.
 
-Red and teal are too dim for text on the ground (3.0:1 and 2.4:1), so use them as backgrounds with ink text (4.7:1 and 5.9:1). Ink on the ground is 14:1, aqua on the ground 8:1 (and the ground on aqua, for a highlight), and a dimmed pick at least 6:1.
+Red and teal are too dim for text on the ground (3.0:1 and 2.4:1), so use them as backgrounds with ink text (4.7:1 and 5.9:1). Ink on the ground is 14:1, aqua on the ground 8:1 (and the ground on aqua, for a highlight), and a dimmed pick or player at least 6:1.
 
 ## Type
 
@@ -303,9 +303,11 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 - A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink.
 - A schedule row has the matchup, the game's state and its stage, and nothing about picks.
 - A roster starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then every pick list has a narrow "Pos" column, with the position in aqua, centred both ways, and the player's name. A roster has flag and code next, and every list then has G, A, W, SO and Pts. A dash marks a column that doesn't apply (–) or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
-- A game page's tables have a row for each player drafted in any pool, or country's goaltending, spelled as the first pool to draft them has it. They have no Pick or country column. Rows go by points in the game, then F, D, G, then how many pools drafted the player, then name.
+- A game page's tables have a row for each player drafted in any pool, or country's goaltending, spelled as the first pool to draft them has it. They have no Pick or country column. Rows go by points in the game, then F, D, G, then how many pools drafted the player, then name. Scratched players come after everyone else from their country, in that same order.
   - Below 900px, the line of managers is in aqua at 0.8125rem: "**A** tgmills 1.08, **B** zodiac 2.01", in pool order, leaving out pools where nobody has the player. It wraps between entries, and inside one only when it doesn't fit on a line.
   - From 900px, each pool's column has the manager's handle with the pick number under it, or a dash (–) where nobody has the player. Its heading is the letter, and screen readers get "Pool A".
+  - A scratched player's row is dimmed as an eliminated pick's is, with "Scratched" on a line of its own under the name, in the style of "Out". Below 900px it's above the line of managers. A player becoming scratched, or stopping being, isn't highlighted or announced. One with a point in the game isn't shown as scratched, even if the lineup leaves them out.
+  - Until the game starts, a country whose lineup isn't posted says "Lineup not posted yet." above its table. Each country is judged separately.
   - A country nobody drafted from says "No players drafted from Latvia."
 - The goals list has two lines to a goal, newest first, with a 1px `--line` rule above the list and under each goal. The first line has the score after it (weight 800), flag and code, and the scorer (weight 720). The second, in aqua at 0.875rem, has the period, the time into it and any assists. It names no managers. A shootout's winner is a line of its own at the top, with the country's full name and no flag. New goals aren't highlighted.
 - The country buttons share the full width, joined like the pool switcher's boxes, with the chosen one filled ink. They have the flag and full name, in body type at weight 700, and are at least 2.75rem tall. The "Show managers" row under them is as tall, and its box is 1.25rem and square, with an ink outline, or an aqua fill and a ground-coloured tick when ticked.

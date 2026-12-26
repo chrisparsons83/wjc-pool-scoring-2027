@@ -15,6 +15,13 @@ export function gameUrls(number: number) {
   return { game: `${TOURNAMENT_URL}/games/${number}`, events: `${TOURNAMENT_URL}/games/${number}/events` };
 }
 
+export function lineupsUrl(gameNumber: number | "%"): string {
+  return `${TOURNAMENT_URL}/games/${gameNumber}/lineups`;
+}
+
+/** Matches every Game's `lineupsUrl`, as an SQL LIKE pattern. */
+export const LINEUPS_URL_PATTERN = lineupsUrl("%");
+
 export function countryPlayersUrl(country: CountryCode): string {
   return `${TOURNAMENT_URL}/teams/${country}/roster`;
 }
@@ -70,6 +77,13 @@ export interface Goal {
   guestScore: number;
 }
 
+/** The players one Country dresses for a Game. */
+export interface Lineup {
+  country: string;
+  /** IIHF's own ids, as the squads have them. */
+  playerIds: string[];
+}
+
 export function readSchedule(source: ScoreSource): Promise<Answer<GameDetails[]>> {
   return read(source, SCHEDULE_URL, (payload: { games: ScheduleEntry[] }) =>
     payload.games.map((entry) => toGameDetails(entry, entry)),
@@ -87,6 +101,16 @@ export function readGame(source: ScoreSource, number: number): Promise<Answer<Ga
 export function readGoals(source: ScoreSource, number: number): Promise<Answer<Goal[]>> {
   return read(source, gameUrls(number).events, (payload: { events: GameEvent[] }) =>
     payload.events.filter(isGoal).map((event) => toGoal(number, event)),
+  );
+}
+
+/** One Game's lineups that are posted: none, one or both, as IIHF lists nobody for a side until then. */
+export function readLineups(source: ScoreSource, number: number): Promise<Answer<Lineup[]>> {
+  return read(source, lineupsUrl(number), ({ homeTeamCode, guestTeamCode, home, guest }: LineupsPayload) =>
+    [
+      { country: toCountry(homeTeamCode), playerIds: home.map(({ playerId }) => playerId) },
+      { country: toCountry(guestTeamCode), playerIds: guest.map(({ playerId }) => playerId) },
+    ].filter(({ playerIds }) => playerIds.length > 0),
   );
 }
 
@@ -141,6 +165,13 @@ interface GameState {
 
 type ScheduleEntry = GameEntry & GameState;
 type GamePayload = GameEntry & { state: GameState; periodScores: { period: string }[] };
+
+interface LineupsPayload {
+  homeTeamCode: string;
+  guestTeamCode: string;
+  home: { playerId: string }[];
+  guest: { playerId: string }[];
+}
 
 interface GameEvent {
   type: string;

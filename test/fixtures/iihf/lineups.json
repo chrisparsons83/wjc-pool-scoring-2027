@@ -1,0 +1,77 @@
+{
+  "tournamentId": 781,
+  "number": 1,
+  "status": "inPlay",
+  "homeTeamCode": "CZE",
+  "guestTeamCode": "NOR",
+  "home": [
+    {
+      "playerId": "3138015",
+      "familyName": "STEBETAK",
+      "givenName": "Ondrej",
+      "position": "GK",
+      "number": "2",
+      "line": 0,
+      "slot": 1,
+      "starting": true,
+      "substitute": false
+    },
+    {
+      "playerId": "3137987",
+      "familyName": "MRTKA",
+      "givenName": "Radim",
+      "position": "D",
+      "number": "6",
+      "line": 1,
+      "slot": 1,
+      "starting": true,
+      "substitute": false
+    },
+    {
+      "playerId": "3141066",
+      "familyName": "NESTRASIL",
+      "givenName": "Vaclav",
+      "position": "F",
+      "number": "11",
+      "line": 1,
+      "slot": 3,
+      "starting": true,
+      "substitute": false
+    }
+  ],
+  "guest": [
+    {
+      "playerId": "3140485",
+      "familyName": "VATN AAS",
+      "givenName": "Maximillian",
+      "position": "GK",
+      "number": "20",
+      "line": 0,
+      "slot": 1,
+      "starting": true,
+      "substitute": false
+    },
+    {
+      "playerId": "3142281",
+      "familyName": "TOLLEFSEN",
+      "givenName": "Philip",
+      "position": "D",
+      "number": "32",
+      "line": 1,
+      "slot": 1,
+      "starting": true,
+      "substitute": false
+    },
+    {
+      "playerId": "3140501",
+      "familyName": "SORENSEN",
+      "givenName": "Romeo",
+      "position": "F",
+      "number": "24",
+      "line": 1,
+      "slot": 3,
+      "starting": true,
+      "substitute": false
+    }
+  ]
+}

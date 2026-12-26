@@ -111,6 +111,14 @@ How many of a roster's picks aren't eliminated. It has no bearing on standings.
 The players IIHF lists for a country in the tournament. IIHF publishes each country's separately, shortly before the first game, and can add players to it during the tournament.
 _Avoid_: Roster (a manager's picks), team, lineup
 
+**Lineup**:
+The players a country dresses for one game, chosen from its squad. IIHF publishes it shortly before the game starts.
+_Avoid_: Roster (a manager's picks), squad (the whole tournament's players), active players
+
+**Scratched**:
+In a country's squad but not in its lineup for a game, whatever the reason. It says nothing about any other game. Goaltending is never scratched.
+_Avoid_: Out (the tag on an eliminated pick), injured, inactive
+
 **Unmatched**:
 A skater pick with no IIHF player found for it, though its country's squad is published. It scores 0 until one is.
 _Avoid_: Missing

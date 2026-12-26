@@ -136,8 +136,8 @@ async function gamePage() {
   return (finns: DraftedPlayer[], latvians: DraftedPlayer[] = []): GameView => ({
     ...page,
     countries: [
-      { country: "Finland", players: finns },
-      { country: "Latvia", players: latvians },
+      { country: "Finland", players: finns, awaitingLineup: false },
+      { country: "Latvia", players: latvians, awaitingLineup: false },
     ],
   });
 }

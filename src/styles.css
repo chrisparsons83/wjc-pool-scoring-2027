@@ -635,11 +635,12 @@ td {
   width: 1%;
 }
 
-.picks .eliminated td {
+.picks :is(.eliminated, .scratched) td {
   color: var(--dimmed);
 }
 
-.eliminated-tag {
+.eliminated-tag,
+.scratched-tag {
   margin-left: 0.35rem;
   color: var(--quiet);
   font-size: 0.8125rem;
@@ -649,6 +650,12 @@ td {
 /* In a Roster, "Out" can go under a long name, so that the table isn't wider than what holds it. */
 :is(.drill-in, .roster-panel) .eliminated-tag {
   display: inline-block;
+}
+
+/* On a line of its own under the name. */
+.scratched-tag {
+  display: block;
+  margin-left: 0;
 }
 
 /* Under the Player's name. */
