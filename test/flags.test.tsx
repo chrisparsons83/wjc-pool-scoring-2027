@@ -60,6 +60,23 @@ test("a listed Pick shows its Country's flag and IIHF code, and is read out with
   expect(spoken(html)).toBe("1.01 F Lars Steiner Switzerland 2 1 – – 3");
 });
 
+test("a goalie's G and A are left blank rather than dashed, while W and SO still show their figures", () => {
+  const goalie: RosterPick = {
+    ...pick,
+    pos: "G",
+    name: "Team G Switzerland",
+    goals: null,
+    assists: null,
+    wins: 2,
+    shutouts: 1,
+    total: 3,
+  };
+  const html = renderToString(<PickRow pick={goalie} />);
+
+  expect(spoken(html)).toBe("1.01 G Team G Switzerland Switzerland 2 1 3");
+  expect(html).not.toContain("–");
+});
+
 test("a Game's Countries keep their full names beside their flags, and an undecided side has no flag", () => {
   const html = renderToString(<Matchup game={game} />);
 
