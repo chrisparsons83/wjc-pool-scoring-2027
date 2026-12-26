@@ -29,11 +29,9 @@ export function goaltending(country: string, given: Partial<RosterPick> = {}): R
     pos: "G",
     country,
     matchedTo: `goaltending ${country}`,
-    goals: 0,
-    assists: 0,
     wins: 0,
     shutouts: 0,
-    total: (given.wins ?? 0) + (given.shutouts ?? 0),
+    total: (given.goals ?? 0) + (given.assists ?? 0) + (given.wins ?? 0) + (given.shutouts ?? 0),
     ...given,
   };
 }

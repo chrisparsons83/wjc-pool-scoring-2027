@@ -18,9 +18,10 @@ export interface ListedPlayer {
    * the name. Null while nobody is matched.
    */
   matchedTo: string | null;
-  /** Goals and assists are 0 for Goaltending, which scores only wins and shutouts. Wins and shutouts are null for a skater. */
+  /** For Goaltending, its Country's goalies' goals and assists together. */
   goals: number;
   assists: number;
+  /** Null for a skater, as is `shutouts`. */
   wins: number | null;
   shutouts: number | null;
   total: number;
@@ -50,10 +51,12 @@ export function toListedPick({ pick, match, goals, assists, wins, shutouts, tota
     country,
     unmatched: match.kind === "unmatched",
     matchedTo: matchedTo(match),
+    goals,
+    assists,
     total,
   };
-  if (match.kind !== "goaltending") return { ...shared, goals, assists, wins: null, shutouts: null };
-  return { ...shared, goals, assists, wins, shutouts };
+  if (match.kind !== "goaltending") return { ...shared, wins: null, shutouts: null };
+  return { ...shared, wins, shutouts };
 }
 
 function matchedTo(match: PickMatch): string | null {

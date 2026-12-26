@@ -60,7 +60,7 @@ test("a listed Pick shows its Country's flag and IIHF code, and is read out with
   expect(spoken(html)).toBe("1.01 F Lars Steiner Switzerland 2 1 – – 3");
 });
 
-test("a goalie's G and A show 0s, not dashes, while W and SO still show their figures", () => {
+test("a G Pick with no goals or assists shows 0 under G and A, not a dash", () => {
   const goalie: RosterPick = {
     ...pick,
     pos: "G",

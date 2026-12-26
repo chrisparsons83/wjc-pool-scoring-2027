@@ -5,7 +5,7 @@ import { eliminatedCountries } from "./elimination.ts";
 /** Who a Pick scores from. */
 export type PickMatch =
   | { kind: "player"; playerId: string }
-  /** `country` is spelled as the Goaltending stat lines spell it. */
+  /** `country` is spelled as the Goaltending stat lines and goalies spell it. */
   | { kind: "goaltending"; country: string }
   /** No IIHF Player found in its Country's published squad, so it scores 0. */
   | { kind: "unmatched" }
@@ -18,6 +18,13 @@ export interface PlayerStatLine {
   playerId: string;
   goals: number;
   assists: number;
+}
+
+/** An IIHF Player listed as a goalie in a Country's squad. */
+export interface Goalie {
+  /** IIHF's own id, as the Player stat lines use it. */
+  id: string;
+  country: string;
 }
 
 /** One Country's Goaltending result in one Game. */
@@ -64,6 +71,8 @@ export interface ScoringFacts {
   games: GameDetails[];
   playerLines: PlayerStatLine[];
   goaltendingLines: GoaltendingStatLine[];
+  /** Every Country's, as their goals and assists score for its Goaltending. */
+  goalies: Goalie[];
   now: Date;
 }
 
@@ -133,7 +142,7 @@ type LinePoints = { gameNumber: number } & Partial<Pick<Tally, "goals" | "assist
 
 function linePoints(
   match: PickMatch,
-  { playerLines, goaltendingLines }: ScoringFacts,
+  { playerLines, goaltendingLines, goalies }: ScoringFacts,
   completed: Set<number>,
 ): LinePoints[] {
   switch (match.kind) {
@@ -141,11 +150,18 @@ function linePoints(
       return playerLines
         .filter((line) => line.playerId === match.playerId)
         .map(({ gameNumber, goals, assists }) => ({ gameNumber, goals, assists }));
-    case "goaltending":
-      // A win or shutout is only known from a Game's final result.
-      return goaltendingLines
-        .filter((line) => line.country === match.country && completed.has(line.gameNumber))
-        .map(({ gameNumber, win, shutout }) => ({ gameNumber, wins: Number(win), shutouts: Number(shutout) }));
+    case "goaltending": {
+      const goalieIds = new Set(goalies.filter(({ country }) => country === match.country).map(({ id }) => id));
+      return [
+        ...playerLines
+          .filter((line) => goalieIds.has(line.playerId))
+          .map(({ gameNumber, goals, assists }) => ({ gameNumber, goals, assists })),
+        // A win or shutout is only known from a Game's final result.
+        ...goaltendingLines
+          .filter((line) => line.country === match.country && completed.has(line.gameNumber))
+          .map(({ gameNumber, win, shutout }) => ({ gameNumber, wins: Number(win), shutouts: Number(shutout) })),
+      ];
+    }
     case "unmatched":
     case "awaiting":
       return [];

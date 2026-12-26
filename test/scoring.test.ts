@@ -16,7 +16,7 @@ function game(number: number, details: Partial<GameDetails> = {}): GameDetails {
 
 function facts(given: Partial<ScoringFacts> = {}): ScoringFacts {
   const now = new Date("2026-12-28T18:00:00Z");
-  return { games: [], playerLines: [], goaltendingLines: [], now, ...given };
+  return { games: [], playerLines: [], goaltendingLines: [], goalies: [], now, ...given };
 }
 
 /** A Pick's match and Country. Which Country makes no difference to a skater's points. */
@@ -104,7 +104,7 @@ test("an unmatched Pick scores 0 and stays marked unmatched", () => {
   expect(row).toMatchObject({ total: 1 });
 });
 
-test("a skater scores while the Game is in play, but Goaltending waits for the final result", () => {
+test("a skater scores while the Game is in play, but a win and a shutout wait for the final result", () => {
   const [row] = rankRosters(
     [{ handle: "duck", picks: [player("1"), goaltending("Canada")] }],
     facts({
@@ -115,6 +115,68 @@ test("a skater scores while the Game is in play, but Goaltending waits for the f
   );
 
   expect(row?.picks.map((pick) => pick.total)).toEqual([1, 0]);
+});
+
+/** Two Canadian goalies and a Swedish one, by IIHF id. */
+const goalies = [
+  { id: "31", country: "Canada" },
+  { id: "32", country: "Canada" },
+  { id: "33", country: "Sweden" },
+];
+
+test("a goalie's assist in a shutout win gives every G Pick of their Country 3", () => {
+  const rows = rankRosters(
+    ["duck", "sprx"].map((handle) => ({ handle, picks: [goaltending("Canada")] })),
+    facts({
+      games: [game(1)],
+      goalies,
+      playerLines: [{ gameNumber: 1, playerId: "31", goals: 0, assists: 1 }],
+      goaltendingLines: toGoaltendingLines(final(2, 0)),
+    }),
+  );
+
+  const scored = { goals: 0, assists: 1, wins: 1, shutouts: 1, total: 3 };
+  expect(rows).toMatchObject([
+    { handle: "duck", ...scored },
+    { handle: "sprx", ...scored },
+  ]);
+});
+
+test("the goals and assists of a Country's goalies add up, without its skaters' or another Country's goalies'", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [goaltending("Canada"), goaltending("Sweden"), player("1")] }],
+    facts({
+      games: [game(1)],
+      goalies,
+      playerLines: [
+        { gameNumber: 1, playerId: "31", goals: 1, assists: 1 },
+        { gameNumber: 1, playerId: "32", goals: 0, assists: 1 },
+        { gameNumber: 1, playerId: "1", goals: 4, assists: 0 },
+      ],
+    }),
+  );
+
+  expect(row?.picks).toMatchObject([
+    { goals: 1, assists: 2, total: 3 },
+    { goals: 0, assists: 0, total: 0 },
+    { goals: 4, assists: 0, total: 4 },
+  ]);
+  expect(row).toMatchObject({ goals: 5, assists: 2, total: 7 });
+});
+
+test("a goalie's goal counts while the Game is in play, towards Today too, before any win or shutout does", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [goaltending("Canada")] }],
+    facts({
+      now: new Date("2026-12-26T19:00:00Z"),
+      games: [game(1, { status: "inPlay" })],
+      goalies,
+      playerLines: [{ gameNumber: 1, playerId: "31", goals: 1, assists: 0 }],
+      goaltendingLines: toGoaltendingLines(final(1, 0)),
+    }),
+  );
+
+  expect(row).toMatchObject({ goals: 1, wins: 0, shutouts: 0, today: 1, total: 1 });
 });
 
 /** Ranks one-Pick Rosters, each given as its Handle, what that Pick has scored, and its Pool. */

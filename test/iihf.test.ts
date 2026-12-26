@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { countryPlayersUrl, gameUrls, readCountryPlayers, SCHEDULE_URL } from "../src/iihf/score-source.ts";
-import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
 import { rankRosters } from "../src/scoring/scoring.ts";
 import { getScoringFacts } from "../src/scoring/stored-facts.ts";
@@ -48,7 +48,7 @@ test("Goaltending Picks score their Country's wins and shutouts, and the Rosters
   ]);
 });
 
-test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and 0 goals or assists", async () => {
+test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and 0s when no goalie has a goal or assist", async () => {
   const edge = await poolA();
 
   await syncGame(edge, 10);
@@ -63,6 +63,28 @@ test("the drill-in gives a Goaltending Pick its wins, shutouts and points, and 0
     total: 2,
   });
   expect(barrill.roster.find((pick) => pick.pos === "F")).toMatchObject({ wins: null, shutouts: null });
+});
+
+test("a goalie's goals and assists score for their Country's Goaltending from when they're stored", async () => {
+  const edge = await poolA();
+  edge.servePlayers("FIN", [
+    { id: "3135998", givenName: "Petteri", familyName: "RIMPINEN", position: "GK" }, // 2 goals
+    { id: "3140097", givenName: "Kim", familyName: "SAARINEN", position: "GK" }, // 2 assists
+    { id: "3141074", givenName: "Max", familyName: "WESTERGARD", position: "F" }, // a goal
+  ]);
+  await syncPlayers(edge);
+  const finland = () =>
+    getPoolLeaderboard(edge, "a")
+      .rows.flatMap(({ roster }) => roster)
+      .find(({ name }) => name === "Team G Finland");
+
+  edge.serveGame(10, "in-play");
+  await syncGame(edge, 10);
+  expect(finland()).toMatchObject({ goals: 2, assists: 2, wins: 0, shutouts: 0, total: 4 });
+
+  edge.serveGame(10, "regulation");
+  await syncGame(edge, 10);
+  expect(finland()).toMatchObject({ goals: 2, assists: 2, wins: 1, shutouts: 1, total: 6 });
 });
 
 test("Today counts only the Games on the current Mountain Time day", async () => {
@@ -98,7 +120,7 @@ test("a 0–0 Game decided by a shootout is a shutout for both Countries and a w
   expect(goaltending(edge, "Finland")).toEqual({ wins: 0, shutouts: 1, total: 1 });
 });
 
-test("a Game in play gives skaters their points at once, and Goaltending only when it's completed", async () => {
+test("a Game in play gives skaters their points at once, and Goaltending its win and shutout only when it's completed", async () => {
   const edge = await poolA();
   edge.serveGame(10, "in-play");
 

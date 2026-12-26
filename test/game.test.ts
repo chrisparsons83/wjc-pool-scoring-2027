@@ -117,6 +117,22 @@ test("points outrank position, and Goaltending is one line", async () => {
   expect(playersOf(edge)[1]).toMatchObject({ goals: 0, assists: 0, wins: 1, shutouts: 1 });
 });
 
+test("a goalie's goal is on their Country's Goaltending row, for that Game only", async () => {
+  const edge = await game10InPlay();
+  edge.playerOverrides = [];
+  // Scores in Finland's Game 26 as well.
+  edge.servePlayers("FIN", [{ id: "3141074", givenName: "Petteri", familyName: "RIMPINEN", position: "GK" }]);
+  await syncPlayers(edge);
+  await syncGame(edge, 26);
+
+  const goaltending = playersOf(edge).filter(({ pos }) => pos === "G");
+
+  expect(goaltending.map(({ name, goals, assists, total }) => [name, goals, assists, total])).toEqual([
+    ["Team G Finland", 1, 0, 1],
+    ["Team G Latvia", 0, 0, 0],
+  ]);
+});
+
 test("Picks matched to one IIHF Player are one row, under the first Pool's spelling", async () => {
   const edge = await game10InPlay();
   // Pool B has him under another name altogether, and Pool C only without his accents.
