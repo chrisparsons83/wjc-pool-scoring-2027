@@ -145,17 +145,18 @@ function linePoints(
   { playerLines, goaltendingLines, goalies }: ScoringFacts,
   completed: Set<number>,
 ): LinePoints[] {
+  const goalsAndAssists = (isTheirs: (playerId: string) => boolean): LinePoints[] =>
+    playerLines
+      .filter((line) => isTheirs(line.playerId))
+      .map(({ gameNumber, goals, assists }) => ({ gameNumber, goals, assists }));
+
   switch (match.kind) {
     case "player":
-      return playerLines
-        .filter((line) => line.playerId === match.playerId)
-        .map(({ gameNumber, goals, assists }) => ({ gameNumber, goals, assists }));
+      return goalsAndAssists((playerId) => playerId === match.playerId);
     case "goaltending": {
       const goalieIds = new Set(goalies.filter(({ country }) => country === match.country).map(({ id }) => id));
       return [
-        ...playerLines
-          .filter((line) => goalieIds.has(line.playerId))
-          .map(({ gameNumber, goals, assists }) => ({ gameNumber, goals, assists })),
+        ...goalsAndAssists((playerId) => goalieIds.has(playerId)),
         // A win or shutout is only known from a Game's final result.
         ...goaltendingLines
           .filter((line) => line.country === match.country && completed.has(line.gameNumber))
