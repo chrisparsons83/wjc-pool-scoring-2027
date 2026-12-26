@@ -43,7 +43,7 @@
   --goaltending: #34589c;
   --gutter: 1rem;
   /* The Rank column of every table of standings. */
-  --rank-width: 3rem;
+  --rank-width: 3.25rem;
 }
 
 *,
@@ -602,7 +602,7 @@ td {
 
 .also-in {
   margin: 0;
-  padding: 0.65rem 0.5rem;
+  padding: 0.65rem 0.75rem;
   border-top: 1px solid var(--line);
   font-size: 0.9rem;
 }
@@ -644,6 +644,11 @@ td {
   color: var(--quiet);
   font-size: 0.8125rem;
   font-weight: 700;
+}
+
+/* In a Roster, "Out" can go under a long name, so that the table isn't wider than what holds it. */
+:is(.drill-in, .roster-panel) .eliminated-tag {
+  display: inline-block;
 }
 
 /* Under the Player's name. */
@@ -741,7 +746,7 @@ td {
 .format h3 a,
 .roster-section h2 a {
   display: block;
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem;
   background: var(--teal);
   font-size: 1.3rem;
 }
@@ -1073,7 +1078,7 @@ code {
 @media (max-width: 40rem) {
   :root {
     --gutter: 0.75rem;
-    --rank-width: 2.25rem;
+    --rank-width: 2.875rem;
   }
 
   body {
@@ -1126,8 +1131,20 @@ code {
     font-stretch: 70%;
   }
 
-  .leaderboard > * > tr > :is(th, td:not(.drill-in)) {
+  .leaderboard > * > tr > :is(th, td:not(.drill-in)),
+  .drill-in .picks :is(th, td) {
     padding-inline: 0.125rem;
+  }
+
+  .compact .rank {
+    --rank-width: 2.75rem;
+  }
+
+  /* Standings, and the Pool names over them, run through the gutter to both edges of the screen. */
+  .scroller:has(> :is(.leaderboard, .compact)),
+  .format h3,
+  .roster-section h2 {
+    margin-inline: calc(-1 * var(--gutter));
   }
 
   .pool-chip {
@@ -1243,7 +1260,7 @@ code {
 
   .roster-panel > p {
     margin: 0;
-    padding: 0.65rem 0.5rem;
+    padding: 0.65rem 0.75rem;
   }
 
   .toasts {
@@ -1261,7 +1278,7 @@ code {
   }
 
   .compact .rank {
-    --rank-width: 2.4rem;
+    --rank-width: 2.9rem;
   }
 
   .compact .number {
@@ -1344,7 +1361,9 @@ code {
 
 /* The narrowest of the wide screens, where three Pools or a table and a panel only just fit. */
 @media (min-width: 900px) and (max-width: 1199px) {
+  /* The table gets a little more, so the 8×8 combined ranking fits. */
   .split {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -1353,7 +1372,12 @@ code {
   }
 
   .split .leaderboard {
-    --rank-width: 2.4rem;
+    --rank-width: 2.9rem;
+  }
+
+  /* Closer than the standings' columns, so that the panel holds a Roster without scrolling. */
+  .roster-panel .picks :is(th, td) {
+    padding-inline: 0.125rem;
   }
 
   /* Handles stay whole, however many Pools drafted the Player. */
@@ -1380,7 +1404,7 @@ code {
   }
 
   .compact .rank {
-    --rank-width: 2rem;
+    --rank-width: 2.5rem;
   }
 
   .compact .number {
@@ -1402,6 +1426,25 @@ code {
   .compact > tbody > .leader > .total {
     font-size: 1.6rem;
   }
+}
+
+/*
+ * Both ends of every row of standings, and of a Roster's Picks, keep this room from the table's edge,
+ * clear of the leader's fill and the selected row's frame. After every width's own padding, to win over it.
+ */
+:is(.leaderboard, .compact) > * > tr > :is(th, td).rank,
+:is(.drill-in, .roster-panel) .picks tr > :first-child {
+  padding-left: 0.75rem;
+}
+
+:is(.leaderboard, .compact) > * > tr > :is(th, td).total,
+:is(.drill-in, .roster-panel) .picks tr > :last-child {
+  padding-right: 0.75rem;
+}
+
+/* A Roster with no Picks says so in line with them. */
+.drill-in-panel > p {
+  padding-inline: 0.75rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
