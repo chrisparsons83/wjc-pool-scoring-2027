@@ -185,7 +185,7 @@ test("/game/{n} renders a Game in play, under All's header with the Schedule tab
 });
 
 /** The row of links to the Games either side, which starts a Game page's main content, as [address, words]. */
-function gameSteps(edge: Edge, number: number): [string, string][] {
+function neighbourLinks(edge: Edge, number: number): [string, string][] {
   const html = renderToString(<GamePage page={getGameView(edge, number)!} />);
   const [, row] = /<main><nav [^>]*aria-label="Previous and next games"[^>]*>(.*?)<\/nav>/s.exec(html)!;
   return [...row!.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map(([, href, words]) => [href!, words!]);
@@ -195,14 +195,14 @@ test("/game/{n} starts with links to the previous and next Games, decided or not
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
-  const steps = (previous: number, next: number) => [
+  const either = (previous: number, next: number) => [
     [`/game/${previous}`, "Previous game"],
     [`/game/${next}`, "Next game"],
   ];
 
-  expect(gameSteps(edge, 5)).toEqual(steps(4, 6));
+  expect(neighbourLinks(edge, 5)).toEqual(either(4, 6));
   // The Countries of a quarterfinal aren't known yet.
-  expect(gameSteps(edge, 22)).toEqual(steps(21, 23));
+  expect(neighbourLinks(edge, 22)).toEqual(either(21, 23));
 });
 
 test("/game/{n} has only a Next game link on the first Game, and only a Previous game link on the last", async () => {
@@ -210,8 +210,8 @@ test("/game/{n} has only a Next game link on the first Game, and only a Previous
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
 
-  expect(gameSteps(edge, 1)).toEqual([["/game/2", "Next game"]]);
-  expect(gameSteps(edge, 29)).toEqual([["/game/28", "Previous game"]]);
+  expect(neighbourLinks(edge, 1)).toEqual([["/game/2", "Next game"]]);
+  expect(neighbourLinks(edge, 29)).toEqual([["/game/28", "Previous game"]]);
 });
 
 /** Each Country's table on a Game page. */

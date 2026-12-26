@@ -12,7 +12,7 @@ import { PlayerCells, PlayerColumns, StatCells, StatColumns } from "./pick-table
 import { gamePath, type Pool, POOLS } from "./pool.ts";
 
 export function GamePage({ page }: { page: GameView }) {
-  const { game, previousGame, nextGame, goals, countries, updatedAt, liveGames } = page;
+  const { game, previousGameNumber, nextGameNumber, goals, countries, updatedAt, liveGames } = page;
   return (
     <>
       <AllHeader page="schedule" isSubpage title={`Game ${game.number}`} updatedAt={updatedAt}>
@@ -20,10 +20,10 @@ export function GamePage({ page }: { page: GameView }) {
         <LiveGames games={liveGames.filter(({ number }) => number !== game.number)} />
       </AllHeader>
       <main>
-        <nav className="game-steps" aria-label="Previous and next games">
-          {previousGame !== null && <a href={gamePath(previousGame)}>Previous game</a>}
-          {nextGame !== null && (
-            <a className="next" href={gamePath(nextGame)}>
+        <nav className="game-neighbours" aria-label="Previous and next games">
+          {previousGameNumber !== null && <a href={gamePath(previousGameNumber)}>Previous game</a>}
+          {nextGameNumber !== null && (
+            <a className="next" href={gamePath(nextGameNumber)}>
               Next game
             </a>
           )}

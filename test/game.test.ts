@@ -216,8 +216,8 @@ test("the page carries every Game in play, whichever Game it's for", async () =>
 
 /** The Games before and after one, as its page has them. */
 function neighbours(edge: Harness, number: number): [number | null, number | null] {
-  const { previousGame, nextGame } = getGameView(edge, number)!;
-  return [previousGame, nextGame];
+  const { previousGameNumber, nextGameNumber } = getGameView(edge, number)!;
+  return [previousGameNumber, nextGameNumber];
 }
 
 test("a Game is between the ones before and after it in the schedule, across a change of day", async () => {

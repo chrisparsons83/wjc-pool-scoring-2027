@@ -914,19 +914,19 @@ section[id^="day-"] h2[aria-current="date"] {
 /* A Game. */
 
 /* Links to the Games either side. Next keeps to the right with no Previous beside it, as on the first Game. */
-.game-steps {
+.game-neighbours {
   display: flex;
   /* The links' own height spaces their words, so some of the main's padding goes below instead. */
   margin-block: -0.5rem 0.5rem;
 }
 
-.game-steps a {
+.game-neighbours a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
 }
 
-.game-steps .next {
+.game-neighbours .next {
   margin-left: auto;
 }
 

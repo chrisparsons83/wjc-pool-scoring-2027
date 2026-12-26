@@ -27,8 +27,8 @@ export interface CountryPlayers {
 export interface GameView extends LiveData {
   game: ShownGame;
   /** The numbers of the Games either side of this one in the schedule. Null before the first and after the last. */
-  previousGame: number | null;
-  nextGame: number | null;
+  previousGameNumber: number | null;
+  nextGameNumber: number | null;
   /**
    * The Players drafted from each side: the first Country the matchup names, then the other. Null until
    * both are decided.
@@ -93,7 +93,7 @@ export function getGameView(
 function getNeighbours({ db }: Pick<Edge, "db">, number: number) {
   const inOrder = db.select({ number: games.number }).from(games).orderBy(...SCHEDULE_ORDER).all();
   const at = inOrder.findIndex((game) => game.number === number);
-  return { previousGame: inOrder[at - 1]?.number ?? null, nextGame: inOrder[at + 1]?.number ?? null };
+  return { previousGameNumber: inOrder[at - 1]?.number ?? null, nextGameNumber: inOrder[at + 1]?.number ?? null };
 }
 
 /** What one Game's stored lineups say. */
