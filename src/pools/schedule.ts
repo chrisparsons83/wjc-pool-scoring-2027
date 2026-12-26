@@ -1,7 +1,7 @@
-import { asc } from "drizzle-orm";
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import { type ShownGame, tournamentDay } from "../games/game.ts";
+import { SCHEDULE_ORDER } from "../games/stored-games.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
 
 export interface ScheduleDay {
@@ -23,7 +23,7 @@ export interface Schedule extends LiveData {
 }
 
 export function getSchedule({ db, now }: Pick<Edge, "db" | "now">): Schedule {
-  const stored = db.select().from(games).orderBy(asc(games.start), asc(games.number)).all();
+  const stored = db.select().from(games).orderBy(...SCHEDULE_ORDER).all();
   const shown = stored.map(({ synced, ...game }): ShownGame => game);
   const byDay = Map.groupBy(shown, (game) => tournamentDay(game.start));
   const days = [...byDay].map(([day, dayGames]) => ({ day, games: dayGames }));

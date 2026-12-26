@@ -23,9 +23,9 @@ It is read-only and has no accounts.
 - The tournament runs from December 26, 2026 to January 5, 2027, in Alberta. A tournament day is a day in Mountain Time. Times are shown in the viewer's own timezone.
 - The server sends every viewer the same cached HTML, so anything that depends on their clock or screen is worked out in the browser.
 - People arrive from a shared or saved link. The home address goes to the standings the viewer looked at last.
-- There are standings, schedule and draft board pages for each pool, an All Pools page, a combined ranking for each pool format, a page for each game that covers all five pools, a page for each manager, and an unlisted `/check` page for the maintainer.
-- The schedule is the same list in every pool, and has a tab under All too. It says nothing about picks.
-- A game page lists every goal, newest first, with its scorer and assisters. Under them is everyone drafted from each country in any pool, once each, with what they've scored in the game and which managers have them. It shows who is scratched, and before the start says when a country's lineup isn't posted yet.
+- There are standings and draft board pages for each pool, one schedule page, an All Pools page, a combined ranking for each pool format, a page for each game that covers all five pools, a page for each manager, and an unlisted `/check` page for the maintainer.
+- There is one schedule for all the pools, reached from every pool's tabs and from All's. It says nothing about picks.
+- A game page links to the games before and after it in the schedule. It lists every goal, newest first, with its scorer and assisters. Under them is everyone drafted from each country in any pool, once each, with what they've scored in the game and which managers have them. It shows who is scratched, and before the start says when a country's lineup isn't posted yet.
 - Handles appear as the sheets spell them. Player names have accents, so the font has to cover Latin Extended.
 - IIHF and tournament logos aren't used.
 

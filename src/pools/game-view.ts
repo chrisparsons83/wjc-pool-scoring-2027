@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { games, iihfPlayers, lineupPlayers } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import type { ShownGame } from "../games/game.ts";
-import { lineupsFrom, refreshFromOf } from "../games/stored-games.ts";
+import { lineupsFrom, refreshFromOf, SCHEDULE_ORDER } from "../games/stored-games.ts";
 import { matchKey } from "../matching/player-matcher.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
@@ -26,6 +26,9 @@ export interface CountryPlayers {
 /** One Game, for every Pool. */
 export interface GameView extends LiveData {
   game: ShownGame;
+  /** The numbers of the Games either side of this one in the schedule. Null before the first and after the last. */
+  previousGame: number | null;
+  nextGame: number | null;
   /**
    * The Players drafted from each side: the first Country the matchup names, then the other. Null until
    * both are decided.
@@ -50,6 +53,7 @@ export function getGameView(
   const { synced, ...game } = stored;
   const page = {
     game,
+    ...getNeighbours({ db }, number),
     ...getLiveData({ db, now }),
     refreshFrom: refreshFromOf([stored], lineupsFrom),
   };
@@ -83,6 +87,13 @@ export function getGameView(
         ? null
         : listGoals({ db }, { gameNumber: number, drafted: rosters.flatMap(({ picks }) => picks) }),
   };
+}
+
+/** The Games before and after one of the schedule's. */
+function getNeighbours({ db }: Pick<Edge, "db">, number: number) {
+  const inOrder = db.select({ number: games.number }).from(games).orderBy(...SCHEDULE_ORDER).all();
+  const at = inOrder.findIndex((game) => game.number === number);
+  return { previousGame: inOrder[at - 1]?.number ?? null, nextGame: inOrder[at + 1]?.number ?? null };
 }
 
 /** What one Game's stored lineups say. */

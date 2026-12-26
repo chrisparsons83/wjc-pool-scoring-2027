@@ -28,8 +28,8 @@ export function formatName(format: PoolFormat): string {
   return format.replace("x", "×");
 }
 
-/** The pages each Pool has a tab for. */
-export type PoolView = "standings" | "schedule" | "draft";
+/** The pages each Pool has of its own. */
+export type PoolView = "standings" | "draft";
 
 export function poolPath(pool: Pool, view: PoolView): string {
   return view === "standings" ? `/pool/${pool}` : `/pool/${pool}/${view}`;

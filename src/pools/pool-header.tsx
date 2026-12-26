@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "../ui/page-header.tsx";
 import { PoolSwitcher } from "./pool-switcher.tsx";
-import { type Pool, poolPath, type PoolView } from "./pool.ts";
+import { allPath, type Pool, poolPath, type PoolView } from "./pool.ts";
 
-const TABS: { view: PoolView; name: string }[] = [
-  { view: "standings", name: "Standings" },
-  { view: "schedule", name: "Schedule" },
-  { view: "draft", name: "Draft" },
+/** The schedule is one page for every Pool, so its tab leaves the Pool. */
+const TABS: { page: PoolView | "schedule"; name: string }[] = [
+  { page: "standings", name: "Standings" },
+  { page: "schedule", name: "Schedule" },
+  { page: "draft", name: "Draft" },
 ];
 
 interface Props {
@@ -32,7 +33,11 @@ export function PoolHeader({ pool, view, updatedAt, children }: Props) {
     >
       <nav className="tabs" aria-label="View">
         {TABS.map((tab) => (
-          <a key={tab.view} href={poolPath(pool, tab.view)} aria-current={tab.view === view ? "page" : undefined}>
+          <a
+            key={tab.page}
+            href={tab.page === "schedule" ? allPath(tab.page) : poolPath(pool, tab.page)}
+            aria-current={tab.page === view ? "page" : undefined}
+          >
             {tab.name}
           </a>
         ))}

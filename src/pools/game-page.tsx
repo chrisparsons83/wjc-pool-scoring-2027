@@ -9,9 +9,10 @@ import type { DraftedPlayer, PoolPick } from "./drafted-player.ts";
 import type { CountryPlayers, GameView } from "./game-view.ts";
 import { GoalList } from "./goal-list.tsx";
 import { PlayerCells, PlayerColumns, StatCells, StatColumns } from "./pick-table.tsx";
-import { type Pool, POOLS } from "./pool.ts";
+import { gamePath, type Pool, POOLS } from "./pool.ts";
 
-export function GamePage({ page: { game, goals, countries, updatedAt, liveGames } }: { page: GameView }) {
+export function GamePage({ page }: { page: GameView }) {
+  const { game, previousGame, nextGame, goals, countries, updatedAt, liveGames } = page;
   return (
     <>
       <AllHeader page="schedule" isSubpage title={`Game ${game.number}`} updatedAt={updatedAt}>
@@ -19,6 +20,14 @@ export function GamePage({ page: { game, goals, countries, updatedAt, liveGames 
         <LiveGames games={liveGames.filter(({ number }) => number !== game.number)} />
       </AllHeader>
       <main>
+        <nav className="game-steps" aria-label="Previous and next games">
+          {previousGame !== null && <a href={gamePath(previousGame)}>Previous game</a>}
+          {nextGame !== null && (
+            <a className="next" href={gamePath(nextGame)}>
+              Next game
+            </a>
+          )}
+        </nav>
         <section className="game-summary">
           <h2>
             <Matchup game={game} />
