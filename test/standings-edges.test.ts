@@ -4,7 +4,9 @@ import { expect, test } from "vitest";
 const styles = readFileSync("src/styles.css", "utf8");
 
 /** The stylesheet's rules for phones: its block inside `max-width: 40rem`. */
-const phone = styles.slice(styles.indexOf("@media (max-width: 40rem) {"), styles.indexOf("\n}\n", styles.indexOf("@media (max-width: 40rem) {")));
+const phoneStart = styles.indexOf("@media (max-width: 40rem) {");
+if (phoneStart === -1) throw new Error("styles.css has no block for phones");
+const phone = styles.slice(phoneStart, styles.indexOf("\n}\n", phoneStart));
 
 /** The body of the rule in the phone block whose selector is exactly `selector`, or "" if there isn't one. */
 function phoneRuleBody(selector: string): string {
