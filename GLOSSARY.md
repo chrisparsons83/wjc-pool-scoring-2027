@@ -64,7 +64,7 @@ A skater or goalie in the tournament, with a position of F (forward), D (defence
 _Avoid_: Pick (a pick is the act; the player is the thing picked)
 
 **Goaltending**:
-A country's goalies taken together: what a G pick drafts. It scores per game, whoever is in net. A listed pick is written "Team G Canada".
+A country's goalies taken together: what a G pick drafts. It scores the country's wins and shutouts, and any goal or assist by one of its goalies, whoever is in net. A listed pick is written "Team G Canada".
 _Avoid_: Goalie (when meaning the pick)
 
 **Country**:

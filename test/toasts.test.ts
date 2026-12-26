@@ -50,6 +50,9 @@ test("a toast says how Goaltending did", () => {
 
   expect(whenPickBecomes(canada(0, 0), canada(1, 1))).toEqual(["Team G Canada win and shutout, +2 for chrisp"]);
   expect(whenPickBecomes(canada(1, 1), canada(2, 1))).toEqual(["Team G Canada win, +1 for chrisp"]);
+  expect(whenPickBecomes(canada(0, 0), goaltending("Canada", { assists: 1 }))).toEqual([
+    "Team G Canada assist, +1 for chrisp",
+  ]);
 });
 
 test("nobody scoring gets no toast", () => {
