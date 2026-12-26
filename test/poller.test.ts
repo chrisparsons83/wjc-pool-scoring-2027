@@ -164,7 +164,7 @@ test("the sheets are read right up to the first puck drop and never after", asyn
 
 const isPlayerList = (url: string) => PLAYER_LISTS.includes(url);
 
-/** One Player for every Country, so none is left to read. */
+/** Has IIHF list one Player for every Country. */
 function servePlayersForAll(edge: Harness): void {
   for (const country of COUNTRY_CODES) {
     edge.servePlayers(country, [{ id: `${country}-1`, givenName: "A", familyName: "PLAYER", position: "F" }]);
