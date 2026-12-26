@@ -55,11 +55,15 @@ export const DUE_NOW = new Date(0);
 /**
  * From when a page going by these Games reads its data again every minute: the earliest scheduled
  * start of those not completed, or already if one of them is in play. Null once all are completed.
+ * A page with something to show before a start gives its own `from`.
  */
-export function refreshFromOf(pageGames: { status: GameStatus; synced: boolean; start: Date }[]): Date | null {
+export function refreshFromOf(
+  pageGames: { status: GameStatus; synced: boolean; start: Date }[],
+  from: (game: { start: Date }) => Date = ({ start }) => start,
+): Date | null {
   const pending = pageGames.filter((game) => !isCompleted(game));
   if (pending.some(({ status }) => status === "inPlay")) return DUE_NOW;
-  return pending.length > 0 ? new Date(Math.min(...pending.map(({ start }) => start.getTime()))) : null;
+  return pending.length > 0 ? new Date(Math.min(...pending.map((game) => from(game).getTime()))) : null;
 }
 
 /** How long before a Game's scheduled start its lineups may be posted. */

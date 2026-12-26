@@ -17,6 +17,7 @@ import { type PlayerStatLine, toGoaltendingLines } from "../scoring/scoring.ts";
 import {
   type Answer,
   type Goal,
+  lineupsUrl,
   readCountryPlayers,
   readGame,
   readGoals,
@@ -85,6 +86,22 @@ export async function syncLineups(edge: SyncEdge, number: number): Promise<void>
     }
     recordFetch(tx, answer, edge.now());
   });
+}
+
+/**
+ * Whether a completed Game has a Country without a lineup, and IIHF hasn't answered about them since
+ * it was completed. An answer with none in it still counts, as there'll be no more to come.
+ */
+export function isMissingLineups({ db }: Pick<SyncEdge, "db">, number: number, completedAt: Date): boolean {
+  const posted = db
+    .selectDistinct({ country: lineupPlayers.country })
+    .from(lineupPlayers)
+    .where(eq(lineupPlayers.gameNumber, number))
+    .all();
+  const areBothPosted = posted.length === 2;
+  if (areBothPosted) return false;
+  const answer = db.select().from(iihfFetches).where(eq(iihfFetches.url, lineupsUrl(number))).get();
+  return !answer || answer.fetchedAt < completedAt;
 }
 
 /**

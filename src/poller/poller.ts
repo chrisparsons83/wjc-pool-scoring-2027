@@ -1,9 +1,8 @@
 import { eq } from "drizzle-orm";
-import { gameCorrections, games, iihfFetches, lineupPlayers } from "../db/schema.ts";
+import { gameCorrections, games } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
 import { isBeforeFirstGame, isCompleted, isEveryGameCompleted, lineupsFrom } from "../games/stored-games.ts";
-import { lineupsUrl } from "../iihf/score-source.ts";
-import { syncGame, syncLineups, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
+import { isMissingLineups, syncGame, syncLineups, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
 import type { Log } from "../log.ts";
 import { isDraftLive } from "../pools/live-draft.ts";
 import { type Pool, POOLS } from "../pools/pool.ts";
@@ -90,7 +89,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
     }
   }
 
-  async function readLineups(gameNumber: number, now: number): Promise<void> {
+  async function tryLineups(gameNumber: number, now: number): Promise<void> {
     if (isPaused()) return;
     lineupTries.set(gameNumber, now);
     await attempt(() => syncLineups(iihfEdge, gameNumber));
@@ -101,26 +100,11 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   }
 
   /**
-   * Whether a completed Game has a Country without a lineup, and IIHF hasn't answered about them since
-   * it was completed. An answer with none in it still counts, as there'll be no more to come.
-   */
-  function isMissingLineups(gameNumber: number, completedAt: Date): boolean {
-    const stored = edge.db
-      .selectDistinct({ country: lineupPlayers.country })
-      .from(lineupPlayers)
-      .where(eq(lineupPlayers.gameNumber, gameNumber))
-      .all();
-    if (stored.length >= 2) return false;
-    const answer = edge.db.select().from(iihfFetches).where(eq(iihfFetches.url, lineupsUrl(gameNumber))).get();
-    return !answer || answer.fetchedAt < completedAt;
-  }
-
-  /**
    * Notes when a Game was first seen completed, and from then on fetches it again every hour, until it
    * has been completed too long. A late fetch doesn't put off the ones after it. Answers whether its
    * lineups are due too: with each of those fetches, and afterwards only while it's missing any.
    */
-  async function noteOrRefetch(gameNumber: number, now: number): Promise<boolean> {
+  async function followUpCompleted(gameNumber: number, now: number): Promise<boolean> {
     const ofThisGame = eq(gameCorrections.gameNumber, gameNumber);
     const correction = edge.db.select().from(gameCorrections).where(ofThisGame).get();
     if (!correction) {
@@ -129,7 +113,9 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
     }
     const completedAt = correction.completedAt.getTime();
     if (now - completedAt > CORRECTIONS_FOR_MS + CORRECTIONS_LATE_BY_MS) {
-      return lineupsDue(MISSING_LINEUPS_EVERY_MS, gameNumber, now) && isMissingLineups(gameNumber, correction.completedAt);
+      return (
+        lineupsDue(MISSING_LINEUPS_EVERY_MS, gameNumber, now) && isMissingLineups(edge, gameNumber, correction.completedAt)
+      );
     }
     const hour = hoursBetween(completedAt, now);
     const readHour = hoursBetween(completedAt, correction.refetchedAt?.getTime() ?? completedAt);
@@ -171,7 +157,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
       // Read again, to take in the Games that have just completed.
       for (const { number } of edge.db.select().from(games).all().filter(isCompleted)) {
         await attempt(async () => {
-          if (await noteOrRefetch(number, now)) lineupsToRead.push(number);
+          if (await followUpCompleted(number, now)) lineupsToRead.push(number);
         });
       }
       for (const game of edge.db.select().from(games).all()) {
@@ -179,7 +165,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
           lineupsToRead.push(game.number);
         }
       }
-      for (const number of lineupsToRead) await readLineups(number, now);
+      for (const number of lineupsToRead) await tryLineups(number, now);
     },
   };
 }

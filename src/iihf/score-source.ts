@@ -15,9 +15,12 @@ export function gameUrls(number: number) {
   return { game: `${TOURNAMENT_URL}/games/${number}`, events: `${TOURNAMENT_URL}/games/${number}/events` };
 }
 
-export function lineupsUrl(gameNumber: number): string {
+export function lineupsUrl(gameNumber: number | "%"): string {
   return `${TOURNAMENT_URL}/games/${gameNumber}/lineups`;
 }
+
+/** Matches every Game's `lineupsUrl`, as an SQL LIKE pattern. */
+export const LINEUPS_URL_PATTERN = lineupsUrl("%");
 
 export function countryPlayersUrl(country: CountryCode): string {
   return `${TOURNAMENT_URL}/teams/${country}/roster`;

@@ -51,7 +51,7 @@ export function getGameView(
   const page = {
     game,
     ...getLiveData({ db, now }),
-    refreshFrom: refreshFromOf([{ ...stored, start: lineupsFrom(stored) }]),
+    refreshFrom: refreshFromOf([stored], lineupsFrom),
   };
   const isPlaying = playingIn(game);
   if (!isPlaying) return { ...page, countries: null, goals: null };
@@ -68,7 +68,7 @@ export function getGameView(
       goaltendingLines: facts.goaltendingLines.filter(ofThisGame),
     },
   );
-  const { isPosted, isScratched } = readLineup({ db }, number);
+  const { isPosted, isScratched } = getStoredLineups({ db }, number);
   const players = toDraftedPlayers(scored.flatMap(({ picks }) => picks), isScratched).sort(inGamePageOrder);
 
   return {
@@ -86,7 +86,7 @@ export function getGameView(
 }
 
 /** What one Game's stored lineups say. */
-function readLineup({ db }: Pick<Edge, "db">, gameNumber: number) {
+function getStoredLineups({ db }: Pick<Edge, "db">, gameNumber: number) {
   const dressed = db.select().from(lineupPlayers).where(eq(lineupPlayers.gameNumber, gameNumber)).all();
   const posted = new Set(dressed.map(({ country }) => country));
   const dressedIds = new Set(dressed.map(({ playerId }) => playerId));
