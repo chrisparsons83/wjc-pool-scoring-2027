@@ -171,14 +171,43 @@ function servePlayersForAll(edge: Harness): void {
   }
 }
 
-test("after the first puck drop the Player lists are read only until every Country has one", async () => {
+test("after the first puck drop the Player lists are read hourly, not on the ticks between", async () => {
   const run = beforeTheTournament();
-
-  // IIHF has listed no Players yet.
-  expect((await fetchesAt(run, "2026-12-27T09:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
   servePlayersForAll(run.edge);
+
+  expect((await fetchesAt(run, "2026-12-27T09:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+  expect((await fetchesAt(run, "2026-12-27T09:05:00Z")).filter(isPlayerList)).toEqual([]);
   expect((await fetchesAt(run, "2026-12-27T10:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
-  expect((await fetchesAt(run, "2026-12-27T11:00:00Z")).filter(isPlayerList)).toEqual([]);
+});
+
+/** Serves a schedule holding only Game 1, which starts at 18:00 UTC on Dec 26. */
+function serveOnlyGame1(edge: Harness, changes: Record<string, unknown> = {}): void {
+  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
+  schedule.games = [{ ...schedule.games[0], ...changes }];
+  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
+}
+
+test("once every Game's own payload says it is completed, the Player lists aren't read again", async () => {
+  const run = beforeTheTournament();
+  serveOnlyGame1(run.edge);
+  run.edge.serveGame(1, asGame1("regulation"));
+
+  expect((await fetchesAt(run, "2026-12-26T17:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+  const atKickoff = await fetchesAt(run, "2026-12-26T18:00:00Z");
+  expect(atKickoff.filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+  expect(atKickoff.filter(isGame)).toEqual(only(GAME_1));
+  expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual([]);
+  expect((await fetchesAt(run, "2026-12-26T20:00:00Z")).filter(isPlayerList)).toEqual([]);
+});
+
+test("a Game the schedule calls completed doesn't stop the Player lists until its own payload does", async () => {
+  const run = beforeTheTournament();
+  serveOnlyGame1(run.edge, { status: "completed" });
+  run.edge.serveGame(1, asGame1("in-play"));
+
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+
+  expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
 });
 
 const isGame = (url: string) => url.includes("/games/");
@@ -297,7 +326,7 @@ test("a correction re-fetch that fails is tried again an hour later", async () =
 test("between Games, with nothing due, a tick calls nobody", async () => {
   const run = await afterGame1();
   servePlayersForAll(run.edge);
-  // The correction re-fetch, then the last Player list read, for Countries that had none.
+  // The correction re-fetch, then the hourly Player list read while Games remain.
   await fetchesAt(run, "2026-12-26T20:00:00Z");
 
   expect(await fetchesAt(run, "2026-12-26T20:05:00Z")).toEqual([]);

@@ -4,6 +4,7 @@ import { games, goals, goaltendingStatLines, iihfFetches, iihfPlayers, playerSta
 import type { SyncEdge } from "../edge.ts";
 import { COUNTRIES, type CountryCode, isCountryName } from "../games/country.ts";
 import type { GameDetails } from "../games/game.ts";
+import { isBeforeFirstGame } from "../games/stored-games.ts";
 import { type PlayerStatLine, toGoaltendingLines } from "../scoring/scoring.ts";
 import {
   type Answer,
@@ -63,11 +64,13 @@ export async function syncGame(edge: SyncEdge, number: number): Promise<void> {
 /**
  * Stores every Country's IIHF Players, which sheet Players are matched against. A Country that
  * can't be read keeps what it had, without holding back the others; the failures are thrown once
- * those are stored.
+ * those are stored. Before the first Game a read replaces the Country's squad; from then on it adds
+ * new Players and updates stored ones, so one IIHF removes keeps the points they scored.
  */
 export async function syncPlayers(edge: SyncEdge): Promise<void> {
   const source = scoreSource(edge);
   const countries = Object.keys(COUNTRIES) as CountryCode[];
+  const replace = isBeforeFirstGame(edge);
   const reads = await Promise.allSettled(
     countries.map(async (code) => ({ country: COUNTRIES[code], answer: await readCountryPlayers(source, code) })),
   );
@@ -77,8 +80,14 @@ export async function syncPlayers(edge: SyncEdge): Promise<void> {
       if (read.status === "rejected") continue;
       const { country, answer } = read.value;
       if (answer.changed) {
-        tx.delete(iihfPlayers).where(eq(iihfPlayers.country, country)).run();
-        for (const player of answer.changed) tx.insert(iihfPlayers).values({ ...player, country }).run();
+        if (replace) tx.delete(iihfPlayers).where(eq(iihfPlayers.country, country)).run();
+        for (const player of answer.changed) {
+          const row = { ...player, country };
+          tx.insert(iihfPlayers)
+            .values(row)
+            .onConflictDoUpdate({ target: iihfPlayers.id, set: row })
+            .run();
+        }
       }
       recordFetch(tx, answer, edge.now());
     }
