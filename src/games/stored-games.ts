@@ -40,6 +40,12 @@ export function isCompleted({ status, synced }: { status: GameStatus; synced: bo
   return synced && status === "completed";
 }
 
+/** False before the schedule is known. */
+export function isEveryGameCompleted({ db }: Pick<Edge, "db">): boolean {
+  const stored = db.select({ status: games.status, synced: games.synced }).from(games).all();
+  return stored.length > 0 && stored.every(isCompleted);
+}
+
 /**
  * A page's `refreshFrom` when it's due already. It's long past on any viewer's clock, so a slow one
  * can't hold the page back.

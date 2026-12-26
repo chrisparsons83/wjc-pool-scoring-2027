@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { gameCorrections, games } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
-import { isBeforeFirstGame, isCompleted } from "../games/stored-games.ts";
+import { isBeforeFirstGame, isCompleted, isEveryGameCompleted } from "../games/stored-games.ts";
 import { syncGame, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
 import type { Log } from "../log.ts";
 import { isDraftLive } from "../pools/live-draft.ts";
@@ -96,7 +96,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
       if (askIihf && scheduleDue(now)) await attempt(() => syncSchedule(edge));
       // Read after the schedule, which is where the first Game's start comes from.
       const drafting = isBeforeFirstGame(edge);
-      if (askIihf && !everyGameCompleted(edge) && playersDue(now)) {
+      if (askIihf && !isEveryGameCompleted(edge) && playersDue(now)) {
         await attempt(() => syncPlayers(edge));
       }
       if (drafting) {
@@ -124,12 +124,6 @@ type GameRow = typeof games.$inferSelect;
 /** From its scheduled start until it's completed. */
 function isLive(game: GameRow, now: number): boolean {
   return game.start.getTime() <= now && !isCompleted(game);
-}
-
-/** Whether every Game on the schedule is completed. False before the schedule is known. */
-function everyGameCompleted({ db }: SyncEdge): boolean {
-  const stored = db.select({ status: games.status, synced: games.synced }).from(games).all();
-  return stored.length > 0 && stored.every(isCompleted);
 }
 
 /** Whether an interval has passed since `last`, allowing for a timer that runs a little early. */

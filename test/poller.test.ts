@@ -180,16 +180,20 @@ test("after the first puck drop the Player lists are read hourly, not on the tic
   expect((await fetchesAt(run, "2026-12-27T10:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
 });
 
-/** Serves a schedule holding only Game 1, which starts at 18:00 UTC on Dec 26. */
-function serveOnlyGame1(edge: Harness, changes: Record<string, unknown> = {}): void {
+/**
+ * Serves a schedule holding only its first `count` Games. Game 1 starts at 18:00 UTC on Dec 26, and
+ * Game 2 after it.
+ */
+function serveFirstGames(edge: Harness, count: number, changes: Record<string, unknown> = {}): void {
   const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
-  schedule.games = [{ ...schedule.games[0], ...changes }];
+  schedule.games = schedule.games.slice(0, count);
+  Object.assign(schedule.games[0], changes);
   edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
 }
 
 test("once every Game's own payload says it is completed, the Player lists aren't read again", async () => {
   const run = beforeTheTournament();
-  serveOnlyGame1(run.edge);
+  serveFirstGames(run.edge, 1);
   run.edge.serveGame(1, asGame1("regulation"));
 
   expect((await fetchesAt(run, "2026-12-26T17:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
@@ -200,9 +204,19 @@ test("once every Game's own payload says it is completed, the Player lists aren'
   expect((await fetchesAt(run, "2026-12-26T20:00:00Z")).filter(isPlayerList)).toEqual([]);
 });
 
+test("the Player lists are still read while any Game is left to complete", async () => {
+  const run = beforeTheTournament();
+  serveFirstGames(run.edge, 2);
+  run.edge.serveGame(1, asGame1("regulation"));
+
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+
+  expect((await fetchesAt(run, "2026-12-26T19:00:00Z")).filter(isPlayerList)).toEqual(only(PLAYER_LISTS));
+});
+
 test("a Game the schedule calls completed doesn't stop the Player lists until its own payload does", async () => {
   const run = beforeTheTournament();
-  serveOnlyGame1(run.edge, { status: "completed" });
+  serveFirstGames(run.edge, 1, { status: "completed" });
   run.edge.serveGame(1, asGame1("in-play"));
 
   await fetchesAt(run, "2026-12-26T18:00:00Z");
