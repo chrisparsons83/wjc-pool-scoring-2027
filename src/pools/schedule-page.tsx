@@ -3,8 +3,7 @@ import type { ShownGame, Stage } from "../games/game.ts";
 import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
 import { AllHeader } from "./all-header.tsx";
-import { PoolHeader } from "./pool-header.tsx";
-import { gamePath, type Pool } from "./pool.ts";
+import { gamePath } from "./pool.ts";
 import type { Schedule, ScheduleDay } from "./schedule.ts";
 
 const STAGE_TAGS: Record<Stage, string> = {
@@ -22,8 +21,8 @@ const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long
 
 const dayId = (day: string) => `day-${day}`;
 
-/** Every Game, under a Pool's header, or All's if `pool` is left out. The list is the same for all. */
-export function SchedulePage({ schedule, pool }: { schedule: Schedule; pool?: Pool }) {
+/** Every Game, under All's header. There's one for all the Pools. */
+export function SchedulePage({ schedule }: { schedule: Schedule }) {
   const { days, currentDay, openingDay, updatedAt, liveGames } = schedule;
 
   // Once, so a refresh never moves a page someone is reading.
@@ -35,18 +34,11 @@ export function SchedulePage({ schedule, pool }: { schedule: Schedule; pool?: Po
     if (openingDay && openingDay !== days[0]?.day) document.getElementById(dayId(openingDay))?.scrollIntoView();
   }, []);
 
-  const live = <LiveGames games={liveGames} />;
   return (
     <>
-      {pool ? (
-        <PoolHeader pool={pool} view="schedule" updatedAt={updatedAt}>
-          {live}
-        </PoolHeader>
-      ) : (
-        <AllHeader page="schedule" title="Schedule" updatedAt={updatedAt}>
-          {live}
-        </AllHeader>
-      )}
+      <AllHeader page="schedule" title="Schedule" updatedAt={updatedAt}>
+        <LiveGames games={liveGames} />
+      </AllHeader>
       <main>
         {days.length === 0 && <p>No schedule yet.</p>}
         <div className="days">

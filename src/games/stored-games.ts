@@ -13,6 +13,9 @@ export interface LiveGame {
   period: ShownGame["period"];
 }
 
+/** The schedule's order: by start, then by number where two start together. */
+export const SCHEDULE_ORDER = [asc(games.start), asc(games.number)];
+
 /** Whether the schedule has a Game by that number. */
 export function isGame({ db }: Pick<Edge, "db">, number: number): boolean {
   return db.select({ number: games.number }).from(games).where(eq(games.number, number)).get() !== undefined;
@@ -31,7 +34,7 @@ export function getLiveGames({ db }: Pick<Edge, "db">): LiveGame[] {
     })
     .from(games)
     .where(eq(games.status, "inPlay"))
-    .orderBy(asc(games.start), asc(games.number))
+    .orderBy(...SCHEDULE_ORDER)
     .all();
 }
 

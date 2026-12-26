@@ -101,12 +101,12 @@ function links(html: string): string[] {
   return [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]!);
 }
 
-test("/pool/{p}/schedule renders each Game's state, with its row linking to the Game", async () => {
+test("/schedule renders each Game's state, with its row linking to the Game", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
   await syncGame(edge, 26);
 
-  const html = renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />);
+  const html = renderToString(<SchedulePage schedule={getSchedule(edge)} />);
   const rows = readable(html).split("\n");
   const row = (matchup: string) => rows.find((text) => text.includes(matchup) && !text.includes("World Juniors"))!;
 
@@ -117,18 +117,14 @@ test("/pool/{p}/schedule renders each Game's state, with its row linking to the 
   expect(links(html).filter((href) => /\/pool\/.\/game/.test(href))).toEqual([]);
 });
 
-test("/schedule and every Pool's schedule list the same Games, with nothing about anyone's Picks", async () => {
+test("/schedule says nothing about anyone's Picks", async () => {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
-  const main = (html: string) => /<main>.*<\/main>/s.exec(html)![0];
 
-  const all = renderToString(<SchedulePage schedule={getSchedule(edge)} />);
+  const [main] = /<main>.*<\/main>/s.exec(renderToString(<SchedulePage schedule={getSchedule(edge)} />))!;
 
-  expect(readable(main(all))).toContain("Finland 5–0 Latvia");
-  expect(readable(main(all))).not.toMatch(/\bpicks?\b|\bpts?\b/);
-  for (const pool of POOLS) {
-    expect(main(renderToString(<SchedulePage schedule={getSchedule(edge)} pool={pool} />))).toBe(main(all));
-  }
+  expect(readable(main)).toContain("Finland 5–0 Latvia");
+  expect(readable(main)).not.toMatch(/\bpicks?\b|\bpts?\b/);
 });
 
 test("/schedule is headed Schedule, under All's tabs and switcher", () => {
@@ -140,12 +136,12 @@ test("/schedule is headed Schedule, under All's tabs and switcher", () => {
   expect(html).toContain('<a href="/all" aria-current="page">All</a>');
 });
 
-test("/pool/{p}/schedule marks today's date, on a day with Games", async () => {
+test("/schedule marks today's date, on a day with Games", async () => {
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
   const marked = () => {
-    const html = renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />);
+    const html = renderToString(<SchedulePage schedule={getSchedule(edge)} />);
     return [...html.matchAll(/aria-current="date"[^>]*>([^<]+)/g)].map((match) => match[1]);
   };
 
@@ -156,12 +152,12 @@ test("/pool/{p}/schedule marks today's date, on a day with Games", async () => {
   expect(marked()).toEqual(["Monday, December 28"]);
 });
 
-test("/pool/{p}/schedule renders undecided Games with IIHF's placeholders", async () => {
+test("/schedule renders undecided Games with IIHF's placeholders", async () => {
   const edge = createHarness();
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
 
-  const text = readable(renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />));
+  const text = readable(renderToString(<SchedulePage schedule={getSchedule(edge)} />));
 
   expect(text).toMatch(/Relegation game A5 vs B5/);
   expect(text).toContain("Saturday, December 26");
@@ -184,8 +180,38 @@ test("/game/{n} renders a Game in play, under All's header with the Schedule tab
   // The Stage follows the matchup, so it isn't a label over the heading.
   expect(text.indexOf("Group B")).toBeGreaterThan(text.indexOf("Finland 5–0 Latvia"));
   // The switcher leads to standings, and the lit tab back to the schedule.
-  expect(links(html)).toEqual([...switcher(""), ...subTabs]);
+  expect(links(/^.*?<main>/s.exec(html)![0])).toEqual([...switcher(""), ...subTabs]);
   expect(html).toContain('<a href="/schedule" aria-current="true">Schedule</a>');
+});
+
+/** The row of links to the Games either side, which starts a Game page's main content, as [address, words]. */
+function neighbourLinks(edge: Edge, number: number): [string, string][] {
+  const html = renderToString(<GamePage page={getGameView(edge, number)!} />);
+  const [, row] = /<main><nav [^>]*aria-label="Previous and next games"[^>]*>(.*?)<\/nav>/s.exec(html)!;
+  return [...row!.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map(([, href, words]) => [href!, words!]);
+}
+
+test("/game/{n} starts with links to the previous and next Games, decided or not", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+  const either = (previous: number, next: number) => [
+    [`/game/${previous}`, "Previous game"],
+    [`/game/${next}`, "Next game"],
+  ];
+
+  expect(neighbourLinks(edge, 5)).toEqual(either(4, 6));
+  // The Countries of a quarterfinal aren't known yet.
+  expect(neighbourLinks(edge, 22)).toEqual(either(21, 23));
+});
+
+test("/game/{n} has only a Next game link on the first Game, and only a Previous game link on the last", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+
+  expect(neighbourLinks(edge, 1)).toEqual([["/game/2", "Next game"]]);
+  expect(neighbourLinks(edge, 29)).toEqual([["/game/28", "Previous game"]]);
 });
 
 /** Each Country's table on a Game page. */
@@ -390,7 +416,6 @@ test("a Game in play links to its page from every page that shows it", async () 
 
   const pages = [
     ...standingsPages(edge),
-    renderToString(<SchedulePage schedule={getSchedule(edge)} pool="b" />),
     renderToString(<SchedulePage schedule={getSchedule(edge)} />),
     renderToString(<DraftPage board={getDraftBoard(edge, "b")} />),
     renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />),
@@ -399,20 +424,17 @@ test("a Game in play links to its page from every page that shows it", async () 
   for (const html of pages) expect(links(/<div class="bar">.*?<main>/s.exec(html)![0])).toContain("/game/10");
 });
 
-const switcher = (view: "" | "/schedule" | "/draft") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
+const switcher = (view: "" | "/draft") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
 const subTabs = ["/all", "/all/8x8", "/all/10x10", "/schedule"];
 
-test("the tabs and switcher keep the viewer on the same page type", async () => {
+test("a Pool's Schedule tab leads to the one schedule, and the rest keep the viewer on the same page type", async () => {
   const edge = createHarness();
 
   const standings = links(renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "b")} />));
-  const schedule = links(renderToString(<SchedulePage schedule={getSchedule(edge)} pool="b" />));
-
   const draft = links(renderToString(<DraftPage board={getDraftBoard(edge, "b")} />));
 
-  const tabs = ["/pool/b", "/pool/b/schedule", "/pool/b/draft"];
+  const tabs = ["/pool/b", "/schedule", "/pool/b/draft"];
   expect(standings).toEqual([...switcher(""), ...tabs]);
-  expect(schedule).toEqual([...switcher("/schedule"), ...tabs]);
   expect(draft).toEqual([...switcher("/draft"), ...tabs]);
 });
 
@@ -579,7 +601,7 @@ test("every page with a header names the site for tgmills, as text and not a lin
 
   const pages = [
     ...standingsPages(edge),
-    renderToString(<SchedulePage schedule={getSchedule(edge)} pool="a" />),
+    renderToString(<SchedulePage schedule={getSchedule(edge)} />),
     renderToString(<GamePage page={getGameView(edge, 10)!} />),
     renderToString(<DraftPage board={getDraftBoard(edge, "a")} />),
     renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />),

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import type { DraftedPlayer } from "../src/pools/drafted-player.ts";
 import { getGameView } from "../src/pools/game-view.ts";
@@ -211,4 +212,54 @@ test("the page carries every Game in play, whichever Game it's for", async () =>
   expect(live.liveGames.map(({ number }) => number)).toEqual([10]);
   // Game 15 is over.
   expect(getGameView(edge, 15)!.liveGames.map(({ number }) => number)).toEqual([10]);
+});
+
+/** The Games before and after one, as its page has them. */
+function neighbours(edge: Harness, number: number): [number | null, number | null] {
+  const { previousGameNumber, nextGameNumber } = getGameView(edge, number)!;
+  return [previousGameNumber, nextGameNumber];
+}
+
+test("a Game is between the ones before and after it in the schedule, across a change of day", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+
+  // Game 4 is the last of December 26, and Game 5 the first of December 27.
+  expect(neighbours(edge, 4)).toEqual([3, 5]);
+  expect(neighbours(edge, 5)).toEqual([4, 6]);
+});
+
+test("the first Game has none before it, and the last none after it", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSchedule(edge);
+
+  expect(neighbours(edge, 1)).toEqual([null, 2]);
+  expect(neighbours(edge, 29)).toEqual([28, null]);
+});
+
+test("the Games either side go by start, whatever their numbers, then by number for equal starts", async () => {
+  const edge = createHarness();
+  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
+  const startingAt = (number: number, dateTime: string) => {
+    schedule.games.find((game: { number: number }) => game.number === number).dateTime = dateTime;
+  };
+  // Game 3 moves to after Game 4, and Games 7 and 8 to the same start.
+  startingAt(3, "2026-12-26T22:00:00-06:00");
+  startingAt(7, "2026-12-27T19:30:00-06:00");
+  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
+  await syncSchedule(edge);
+
+  expect(neighbours(edge, 2)).toEqual([1, 4]);
+  expect(neighbours(edge, 4)).toEqual([2, 3]);
+  expect(neighbours(edge, 3)).toEqual([4, 5]);
+  expect(neighbours(edge, 7)).toEqual([6, 8]);
+  expect(neighbours(edge, 8)).toEqual([7, 9]);
+});
+
+test("an undecided Game has the Games either side too", async () => {
+  const edge = await before2027();
+
+  expect(neighbours(edge, 22)).toEqual([21, 23]);
 });
