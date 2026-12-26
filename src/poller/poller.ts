@@ -24,7 +24,7 @@ const IIHF_PAUSE_MS = 5 * MINUTE_MS;
 /** How late the last re-read can be made, when a pause or a slow tick holds it up. */
 const CORRECTIONS_LATE_BY_MS = IIHF_PAUSE_MS + TICK_MS;
 /** The statuses IIHF refuses with. */
-const REFUSALS = [403, 429];
+const REFUSAL_STATUSES = [403, 429];
 
 export interface Poller {
   /** Does whatever is due now. Meant to be called every `TICK_MS`. */
@@ -42,11 +42,11 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   let refusedAt: number | undefined;
 
   /** The edge the IIHF reads go through, which notes a refusal from any of their requests. */
-  const iihf: SyncEdge = {
+  const iihfEdge: SyncEdge = {
     ...edge,
     fetch: async (input, init) => {
       const response = await edge.fetch(input, init);
-      if (REFUSALS.includes(response.status)) refusedAt = edge.now().getTime();
+      if (REFUSAL_STATUSES.includes(response.status)) refusedAt = edge.now().getTime();
       return response;
     },
   };
@@ -97,23 +97,23 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
     const completedAt = correction.completedAt.getTime();
     if (now - completedAt > CORRECTIONS_FOR_MS + CORRECTIONS_LATE_BY_MS) return;
     const hour = hoursBetween(completedAt, now);
-    const readHour = hoursBetween(completedAt, correction.correctedAt?.getTime() ?? completedAt);
+    const readHour = hoursBetween(completedAt, correction.refetchedAt?.getTime() ?? completedAt);
     // Once an hour even when it fails, or every failing one would be asked for on every tick.
     if (hour <= readHour || isPaused() || refetchTries.get(gameNumber) === hour) return;
     refetchTries.set(gameNumber, hour);
-    await syncGame(iihf, gameNumber);
+    await syncGame(iihfEdge, gameNumber);
     // The tick's own time, so that a slow read isn't counted in the hour after its own.
-    edge.db.update(gameCorrections).set({ correctedAt: new Date(now) }).where(ofThisGame).run();
+    edge.db.update(gameCorrections).set({ refetchedAt: new Date(now) }).where(ofThisGame).run();
   }
 
   return {
     async tick() {
       const now = edge.now().getTime();
-      if (!isPaused() && scheduleDue(now)) await attempt(() => syncSchedule(iihf));
+      if (!isPaused() && scheduleDue(now)) await attempt(() => syncSchedule(iihfEdge));
       // Read after the schedule, which is where the first Game's start comes from.
       const drafting = isBeforeFirstGame(edge);
       if (!isEveryGameCompleted(edge) && !isPaused() && playersDue(now)) {
-        await attempt(() => syncPlayers(iihf));
+        await attempt(() => syncPlayers(iihfEdge));
       }
       if (drafting) {
         // A Pool at a time, so one that can't be read doesn't hold back the others.
@@ -124,7 +124,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
       }
       // One at a time: IIHF blocks bursts.
       for (const game of edge.db.select().from(games).all()) {
-        if (isLive(game, now) && !isPaused()) await attempt(() => syncGame(iihf, game.number));
+        if (isLive(game, now) && !isPaused()) await attempt(() => syncGame(iihfEdge, game.number));
       }
       // Read again, to take in the Games that have just completed.
       for (const { number } of edge.db.select().from(games).all().filter(isCompleted)) {

@@ -229,6 +229,17 @@ test("a Game the schedule calls completed doesn't stop the Player lists until it
 
 const isGame = (url: string) => url.includes("/games/");
 const GAME_1 = Object.values(gameUrls(1));
+const GAME_2 = Object.values(gameUrls(2));
+
+/** Has IIHF refuse these from now on. */
+function refuse(edge: Harness, urls: string[], status = 403): void {
+  for (const url of urls) edge.serve(url, "The request is blocked.", { status });
+}
+
+/** A new poller on the same harness, as after a deploy. */
+function restarted({ edge }: { edge: Harness }): { edge: Harness; poller: Poller } {
+  return { edge, poller: createPoller(edge, quiet) };
+}
 
 async function gameFetchesAt(run: { edge: Harness; poller: Poller }, iso: string): Promise<string[]> {
   return (await fetchesAt(run, iso)).filter(isGame);
@@ -283,7 +294,7 @@ test("a failing fetch is logged, holds nothing else back, and doesn't count as a
   await fetchesAt(run, "2026-12-26T18:00:00Z");
   errors.length = 0;
 
-  for (const url of GAME_1) edge.serve(url, "The request is blocked.", { status: 403 });
+  refuse(edge, GAME_1);
   expect(await fetchesAt(run, "2026-12-26T18:05:00Z")).toEqual(only(GAME_1));
 
   expect(getPoolLeaderboard({ ...edge, playerOverrides: [] }, "a").updatedAt).toEqual(new Date("2026-12-26T18:00:00Z"));
@@ -374,12 +385,11 @@ test("a goal, assist or score corrected by a later hourly fetch reaches the stor
 test("a completed Game's hourly fetches go on while another Game is live", async () => {
   const run = await afterGame1();
   run.edge.serveGame(2, asGame2("in-play"));
-  const game2 = Object.values(gameUrls(2));
 
   expect(await gameFetchesAt(run, "2026-12-26T20:00:00Z")).toEqual(only(GAME_1));
-  expect(await gameFetchesAt(run, "2026-12-26T20:30:00Z")).toEqual(only(game2));
-  expect(await gameFetchesAt(run, "2026-12-26T21:00:00Z")).toEqual(only(GAME_1, game2));
-  expect(await gameFetchesAt(run, "2026-12-26T21:01:00Z")).toEqual(only(game2));
+  expect(await gameFetchesAt(run, "2026-12-26T20:30:00Z")).toEqual(only(GAME_2));
+  expect(await gameFetchesAt(run, "2026-12-26T21:00:00Z")).toEqual(only(GAME_1, GAME_2));
+  expect(await gameFetchesAt(run, "2026-12-26T21:01:00Z")).toEqual(only(GAME_2));
 });
 
 test("after every Game is completed, each is still fetched hourly", async () => {
@@ -394,22 +404,19 @@ test("after every Game is completed, each is still fetched hourly", async () => 
 
 test("a restarted poller waits out the hour since a completed Game's last read, and keeps to its 24 hours", async () => {
   const run = await afterGame1();
-  const restarted = () => ({ edge: run.edge, poller: createPoller(run.edge, quiet) });
   await fetchesAt(run, afterCompletion(1));
 
-  expect(await game1FetchesAt(restarted(), afterCompletion(1, 30))).toEqual([]);
-  expect(await game1FetchesAt(restarted(), afterCompletion(2))).toEqual(only(GAME_1));
-  expect(await game1FetchesAt(restarted(), afterCompletion(25))).toEqual([]);
+  expect(await game1FetchesAt(restarted(run), afterCompletion(1, 30))).toEqual([]);
+  expect(await game1FetchesAt(restarted(run), afterCompletion(2))).toEqual(only(GAME_1));
+  expect(await game1FetchesAt(restarted(run), afterCompletion(25))).toEqual([]);
 });
 
 test("a completed Game that had its one re-fetch under the old rule is still fetched within its 24 hours", async () => {
   const run = await afterGame1();
   // The old poller marked its single re-fetch in the same column.
-  run.edge.db.update(gameCorrections).set({ correctedAt: new Date(afterCompletion(1)) }).run();
+  run.edge.db.update(gameCorrections).set({ refetchedAt: new Date(afterCompletion(1)) }).run();
 
-  expect(await game1FetchesAt({ edge: run.edge, poller: createPoller(run.edge, quiet) }, afterCompletion(5))).toEqual(
-    only(GAME_1),
-  );
+  expect(await game1FetchesAt(restarted(run), afterCompletion(5))).toEqual(only(GAME_1));
 });
 
 test("a correction re-fetch that fails is tried again an hour later", async () => {
@@ -429,7 +436,7 @@ test.each([403, 429])(
   async (status) => {
     const run = beforeTheTournament();
     await fetchesAt(run, "2026-12-24T00:00:00Z");
-    run.edge.serve(SCHEDULE_URL, "The request is blocked.", { status });
+    refuse(run.edge, [SCHEDULE_URL], status);
 
     // The squads are due too, but left for later.
     expect(await fetchesAt(run, "2026-12-24T01:00:00Z")).toEqual(only(SCHEDULE_URL, SHEETS));
@@ -442,22 +449,21 @@ test.each([403, 429])(
 
 test("a refusal leaves the rest of the tick's Games, and they're fetched when the pause ends", async () => {
   const run = beforeTheTournament();
-  const game2 = Object.values(gameUrls(2));
-  for (const url of GAME_1) run.edge.serve(url, "The request is blocked.", { status: 403 });
+  refuse(run.edge, GAME_1);
   run.edge.serveGame(2, asGame2("in-play"));
   await fetchesAt(run, "2026-12-26T17:45:00Z");
 
   expect(await gameFetchesAt(run, "2026-12-26T20:30:00Z")).toEqual(only(GAME_1));
   expect(await fetchesAt(run, "2026-12-26T20:34:00Z")).toEqual([]);
   run.edge.serveGame(1, asGame1("in-play"));
-  expect(await gameFetchesAt(run, "2026-12-26T20:35:00Z")).toEqual(only(GAME_1, game2));
+  expect(await gameFetchesAt(run, "2026-12-26T20:35:00Z")).toEqual(only(GAME_1, GAME_2));
 });
 
 test("one squad refused among those that can't be read pauses the Games too", async () => {
   const run = beforeTheTournament();
   run.edge.serveGame(1, asGame1("in-play"));
   run.edge.serve(countryPlayersUrl("CAN"), "Not published", { status: 404 });
-  run.edge.serve(countryPlayersUrl("SWE"), "The request is blocked.", { status: 429 });
+  refuse(run.edge, [countryPlayersUrl("SWE")], 429);
 
   expect(await gameFetchesAt(run, "2026-12-26T18:00:00Z")).toEqual([]);
   expect(await gameFetchesAt(run, "2026-12-26T18:05:00Z")).toEqual(only(GAME_1));
@@ -466,7 +472,7 @@ test("one squad refused among those that can't be read pauses the Games too", as
 test("a completed Game's hourly fetch that falls due during a pause is made when it ends", async () => {
   const run = await afterGame1();
   await fetchesAt(run, "2026-12-26T20:00:00Z");
-  for (const url of Object.values(gameUrls(2))) run.edge.serve(url, "The request is blocked.", { status: 403 });
+  refuse(run.edge, GAME_2);
   await fetchesAt(run, "2026-12-26T20:58:00Z");
   run.edge.serveGame(2, asGame2("in-play"));
 
@@ -478,7 +484,7 @@ test("the last hourly fetch is still made if it falls due during a pause", async
   const run = await afterGame1();
   for (let hour = 1; hour < 24; hour++) await fetchesAt(run, afterCompletion(hour));
   // Game 2 has never been completed here, so it's live, and IIHF refuses it just before the 24th hour.
-  for (const url of Object.values(gameUrls(2))) run.edge.serve(url, "The request is blocked.", { status: 403 });
+  refuse(run.edge, GAME_2);
   await fetchesAt(run, afterCompletion(23, 58));
   run.edge.serveGame(2, asGame2("in-play"));
 

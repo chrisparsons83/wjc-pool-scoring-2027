@@ -72,7 +72,7 @@ export const gameCorrections = sqliteTable("game_corrections", {
   /** When the poller first saw the Game completed. */
   completedAt: integer("completed_at", { mode: "timestamp" }).notNull(),
   /** When the latest re-fetch succeeded. Null until one has. */
-  correctedAt: integer("corrected_at", { mode: "timestamp" }),
+  refetchedAt: integer("corrected_at", { mode: "timestamp" }),
 });
 
 /** Each Country's squad, as IIHF last listed it, plus any it has removed since the first Game started. */
