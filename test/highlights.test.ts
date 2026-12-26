@@ -93,6 +93,21 @@ test("a Goaltending win and shutout highlight W, SO and points", () => {
   ]);
 });
 
+test("a goalie's assist highlights A and points", () => {
+  const found = standingsChanges(
+    standings(roster("chrisp", [goaltending("Canada")])),
+    standings(roster("chrisp", [goaltending("Canada", { assists: 1 })])),
+  );
+
+  expect(sorted(found)).toEqual([
+    "pick a 1 assists",
+    "pick a 1 total",
+    "roster a chrisp assists",
+    "roster a chrisp today",
+    "roster a chrisp total",
+  ]);
+});
+
 test("a skater replaced by Goaltending isn't a change to the figures that now apply", () => {
   const found = standingsChanges(
     standings(roster("chrisp", [skater("Gavin McKenna")])),

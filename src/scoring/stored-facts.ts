@@ -1,4 +1,5 @@
-import { games, goaltendingStatLines, playerStatLines } from "../db/schema.ts";
+import { eq } from "drizzle-orm";
+import { games, goaltendingStatLines, iihfPlayers, playerStatLines } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import type { ScoringFacts } from "./scoring.ts";
 
@@ -8,6 +9,11 @@ export function getScoringFacts({ db, now }: Pick<Edge, "db" | "now">): ScoringF
     games: db.select().from(games).all(),
     playerLines: db.select().from(playerStatLines).all(),
     goaltendingLines: db.select().from(goaltendingStatLines).all(),
+    goalies: db
+      .select({ id: iihfPlayers.id, country: iihfPlayers.country })
+      .from(iihfPlayers)
+      .where(eq(iihfPlayers.pos, "G"))
+      .all(),
     now: now(),
   };
 }
