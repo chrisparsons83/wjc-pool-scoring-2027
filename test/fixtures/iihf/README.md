@@ -2,7 +2,8 @@
 
 Recorded on 2026-12-22 from `https://game-center-api.iihf.com/game-center/tournaments/{id}/…`. Officials are
 dropped, and only goals, goalie changes, shootout attempts and one event of each other type are kept. Each Game has two
-files: `{name}.json` (`/games/{n}`) and `{name}-events.json` (`/games/{n}/events`).
+files: `{name}.json` (`/games/{n}`) and `{name}-events.json` (`/games/{n}/events`). Its lineups (`/games/{n}/lineups`)
+are recorded apart, in `lineups.json`.
 
 | File | Recorded from |
 | --- | --- |

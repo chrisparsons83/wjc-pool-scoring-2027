@@ -677,3 +677,12 @@ test("a refused score leaves the Game's lineup for after the pause", async () =>
   run.edge.serveGame(1, asGame1("in-play"));
   expect(await lineupFetchesAt(run, "2026-12-26T18:05:00Z")).toEqual([lineupsUrl(1)]);
 });
+
+test("a refused lineup keeps no other live Game's score from being read", async () => {
+  const run = beforeTheTournament();
+  run.edge.serveGame(1, asGame1("in-play"));
+  refuse(run.edge, [lineupsUrl(1)]);
+
+  // Both Games are past their starts.
+  expect(await fetchesAt(run, "2026-12-26T20:30:00Z")).toEqual(expect.arrayContaining([...GAME_1, ...GAME_2]));
+});

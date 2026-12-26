@@ -90,18 +90,6 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
     }
   }
 
-  /**
-   * Reads a Game, then its lineups, neither held back by the other failing. The lineups wait for the
-   * Game's own answers, so that a refusal there keeps them from being asked for.
-   */
-  async function readGame(gameNumber: number, now: number, onStored?: () => void): Promise<void> {
-    await attempt(async () => {
-      await syncGame(iihfEdge, gameNumber);
-      onStored?.();
-    });
-    await readLineups(gameNumber, now);
-  }
-
   async function readLineups(gameNumber: number, now: number): Promise<void> {
     if (isPaused()) return;
     lineupTries.set(gameNumber, now);
@@ -128,33 +116,32 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   }
 
   /**
-   * Notes when a Game was first seen completed, and from then on fetches it again every hour after
-   * that, until it has been completed too long. A late fetch doesn't put off the ones after it. After that, only
-   * lineups it's still missing are asked for.
+   * Notes when a Game was first seen completed, and from then on fetches it again every hour, until it
+   * has been completed too long. A late fetch doesn't put off the ones after it. Answers whether its
+   * lineups are due too: with each of those fetches, and afterwards only while it's missing any.
    */
-  async function noteOrRefetch(gameNumber: number, now: number): Promise<void> {
+  async function noteOrRefetch(gameNumber: number, now: number): Promise<boolean> {
     const ofThisGame = eq(gameCorrections.gameNumber, gameNumber);
     const correction = edge.db.select().from(gameCorrections).where(ofThisGame).get();
     if (!correction) {
       edge.db.insert(gameCorrections).values({ gameNumber, completedAt: new Date(now) }).run();
-      return;
+      return false;
     }
     const completedAt = correction.completedAt.getTime();
     if (now - completedAt > CORRECTIONS_FOR_MS + CORRECTIONS_LATE_BY_MS) {
-      if (lineupsDue(MISSING_LINEUPS_EVERY_MS, gameNumber, now) && isMissingLineups(gameNumber, correction.completedAt)) {
-        await readLineups(gameNumber, now);
-      }
-      return;
+      return lineupsDue(MISSING_LINEUPS_EVERY_MS, gameNumber, now) && isMissingLineups(gameNumber, correction.completedAt);
     }
     const hour = hoursBetween(completedAt, now);
     const readHour = hoursBetween(completedAt, correction.refetchedAt?.getTime() ?? completedAt);
     // Once an hour even when it fails, or every failing one would be asked for on every tick.
-    if (hour <= readHour || isPaused() || refetchTries.get(gameNumber) === hour) return;
+    if (hour <= readHour || isPaused() || refetchTries.get(gameNumber) === hour) return false;
     refetchTries.set(gameNumber, hour);
-    await readGame(gameNumber, now, () => {
+    await attempt(async () => {
+      await syncGame(iihfEdge, gameNumber);
       // The tick's own time, so that a slow read isn't counted in the hour after its own.
       edge.db.update(gameCorrections).set({ refetchedAt: new Date(now) }).where(ofThisGame).run();
     });
+    return true;
   }
 
   return {
@@ -173,19 +160,26 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
           due.map((pool) => attempt(async () => logChanges(pool, await syncSheets(edge, [pool])))),
         );
       }
+      /** The Games whose lineups are due, read after every score so that a refused one holds none back. */
+      const lineupsToRead: number[] = [];
       // One at a time: IIHF blocks bursts.
       for (const game of edge.db.select().from(games).all()) {
-        if (isLive(game, now) && !isPaused()) await readGame(game.number, now);
+        if (!isLive(game, now) || isPaused()) continue;
+        await attempt(() => syncGame(iihfEdge, game.number));
+        lineupsToRead.push(game.number);
       }
       // Read again, to take in the Games that have just completed.
       for (const { number } of edge.db.select().from(games).all().filter(isCompleted)) {
-        await attempt(() => noteOrRefetch(number, now));
+        await attempt(async () => {
+          if (await noteOrRefetch(number, now)) lineupsToRead.push(number);
+        });
       }
       for (const game of edge.db.select().from(games).all()) {
         if (isUpcoming(game, now) && lineupsDue(UPCOMING_LINEUPS_EVERY_MS, game.number, now)) {
-          await readLineups(game.number, now);
+          lineupsToRead.push(game.number);
         }
       }
+      for (const number of lineupsToRead) await readLineups(number, now);
     },
   };
 }
