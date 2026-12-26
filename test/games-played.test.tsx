@@ -66,7 +66,7 @@ test("a started Game with no stored lineup counts for Goaltending and skaters wi
   expect(finns(edge)).toMatchObject({ "Team G Finland": [2, 0], "Matias Vanhanen": [1, 0] });
 });
 
-test("a Roster's row has its Picks' games added up, with an unmatched Pick and an awaiting one adding none", async () => {
+test("a Roster's row has its Picks' games played added up, with an unmatched Pick and an awaiting one adding none", async () => {
   const edge = await finlandInPlay();
   const rows = (["a", "b", "c", "d", "e"] as const).flatMap((pool) => getPoolLeaderboard(edge, pool).rows);
   const total = (row: LeaderboardRow, figure: "gamesPlayed" | "gamesInProgress") =>

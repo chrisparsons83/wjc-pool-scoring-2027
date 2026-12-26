@@ -135,7 +135,7 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
       const picks = roster.picks.map((pick: R["picks"][number]) => ({
         ...pick,
         ...tally(linePoints(pick.match, facts, completed), todays),
-        ...appearances(pick.match, facts, started, inPlay),
+        ...countGamesPlayed(pick.match, facts, started, inPlay),
         eliminated: eliminated.has(pick.country),
       }));
       const left = eliminated.size > 0 ? picks.filter((pick) => !pick.eliminated).length : null;
@@ -188,7 +188,7 @@ function tally(lines: LinePoints[], todays: Set<number>): Scored {
 }
 
 /** How many of the started Games a Pick has played in. */
-function appearances(
+function countGamesPlayed(
   match: PickMatch,
   facts: ScoringFacts,
   started: GameDetails[],
