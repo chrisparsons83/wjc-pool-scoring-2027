@@ -37,7 +37,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   const sheetReads = new Map<Pool, number>();
   /** Each Pool's conflicts as last logged. */
   const loggedConflicts = new Map<Pool, string>();
-  const refetchTries = new Map<number, (now: number) => boolean>();
+  /** The latest hour after each Game's completion in which its re-fetch was tried. */
+  const refetchTries = new Map<number, number>();
   let refusedAt: number | undefined;
 
   /** The edge the IIHF reads go through, which notes a refusal from any of their requests. */
@@ -56,16 +57,6 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
    */
   function isPaused(): boolean {
     return !hasPassed(IIHF_PAUSE_MS, refusedAt, edge.now().getTime());
-  }
-
-  /**
-   * Whether this Game's re-fetch hasn't been tried in the last hour. A failing one would otherwise be
-   * asked for on every tick, along with every other that is failing.
-   */
-  function refetchTryDue(gameNumber: number, now: number): boolean {
-    const due = refetchTries.get(gameNumber) ?? every(HOUR_MS);
-    refetchTries.set(gameNumber, due);
-    return due(now);
   }
 
   function sheetDue(pool: Pool, now: number): boolean {
@@ -93,8 +84,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   }
 
   /**
-   * Notes when a Game was first seen completed, and from then on fetches it again an hour after it was
-   * last read, until it has been completed too long.
+   * Notes when a Game was first seen completed, and from then on fetches it again every hour after
+   * that, until it has been completed too long. A late fetch doesn't put off the ones after it.
    */
   async function noteOrRefetch(gameNumber: number, now: number): Promise<void> {
     const ofThisGame = eq(gameCorrections.gameNumber, gameNumber);
@@ -104,11 +95,14 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
       return;
     }
     const completedAt = correction.completedAt.getTime();
-    const readAt = correction.correctedAt?.getTime() ?? completedAt;
     if (now - completedAt > CORRECTIONS_FOR_MS + CORRECTIONS_LATE_BY_MS) return;
-    if (!hasPassed(HOUR_MS, readAt, now) || isPaused() || !refetchTryDue(gameNumber, now)) return;
+    const hour = hoursBetween(completedAt, now);
+    const readHour = hoursBetween(completedAt, correction.correctedAt?.getTime() ?? completedAt);
+    // Once an hour even when it fails, or every failing one would be asked for on every tick.
+    if (hour <= readHour || isPaused() || refetchTries.get(gameNumber) === hour) return;
+    refetchTries.set(gameNumber, hour);
     await syncGame(iihf, gameNumber);
-    // The tick's own time, so that reads don't drift later by however long each one took.
+    // The tick's own time, so that a slow read isn't counted in the hour after its own.
     edge.db.update(gameCorrections).set({ correctedAt: new Date(now) }).where(ofThisGame).run();
   }
 
@@ -150,6 +144,11 @@ function isLive(game: GameRow, now: number): boolean {
 /** Whether an interval has passed since `last`, allowing for a timer that runs a little early. */
 function hasPassed(interval: number, last: number | undefined, now: number): boolean {
   return last === undefined || now - last >= interval - EARLY_MS;
+}
+
+/** The whole hours from one time to another, allowing for a timer that runs a little early. */
+function hoursBetween(from: number, to: number): number {
+  return Math.floor((to - from + EARLY_MS) / HOUR_MS);
 }
 
 /** Answers whether an interval has passed since it last said so. */

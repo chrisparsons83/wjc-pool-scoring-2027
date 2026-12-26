@@ -330,6 +330,16 @@ test("a completed Game is fetched every hour for 24 hours after it's first seen 
   for (const hours of [25, 26, 48]) expect(await game1FetchesAt(run, afterCompletion(hours))).toEqual([]);
 });
 
+test("a late hourly fetch doesn't put off the ones after it", async () => {
+  const run = await afterGame1();
+
+  // Late, as a pause or a deploy would leave it.
+  expect(await game1FetchesAt(run, afterCompletion(1, 10))).toEqual(only(GAME_1));
+  for (let hour = 2; hour <= 24; hour++) {
+    expect(await game1FetchesAt(run, afterCompletion(hour))).toEqual(only(GAME_1));
+  }
+});
+
 test("a goal, assist or score corrected by a later hourly fetch reaches the stored results and totals", async () => {
   const run = await afterGame1();
   // That tick was too late to read the sheets.
