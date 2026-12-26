@@ -652,9 +652,9 @@ td {
   display: inline-block;
 }
 
-/* It has a space before it instead, so that it lines up with a long name when it goes under it. */
+/* On a line of its own under the name. */
 .scratched-tag {
-  display: inline-block;
+  display: block;
   margin-left: 0;
 }
 

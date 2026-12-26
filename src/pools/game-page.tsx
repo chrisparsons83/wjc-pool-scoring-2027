@@ -130,12 +130,7 @@ function PlayerRow({ player }: { player: DraftedPlayer }) {
   return (
     <tr className={scratched ? "scratched" : undefined}>
       <PlayerCells player={player}>
-        {scratched && (
-          <>
-            {/* The space keeps a screen reader from running it into the name. */}{" "}
-            <span className="scratched-tag">Scratched</span>
-          </>
-        )}
+        {scratched && <span className="scratched-tag">Scratched</span>}
         <DraftedBy picks={picks} />
       </PlayerCells>
       <StatCells player={player} figureName={(figure) => playerFigure(player, figure)} />
