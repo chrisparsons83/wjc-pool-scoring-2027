@@ -59,15 +59,23 @@ export function toGoaltendingLines({ gameNumber, home, guest, shootout }: FinalR
   return [line(home, guest), line(guest, home)];
 }
 
+/** One Player dressed for one Game. */
+export interface LineupPlayer {
+  gameNumber: number;
+  playerId: string;
+}
+
 export interface ScoringFacts {
   /** Every Game a stat line can belong to, and so every Game there is to play. */
   games: GameDetails[];
   playerLines: PlayerStatLine[];
   goaltendingLines: GoaltendingStatLine[];
+  /** Who was dressed for each Game, for those whose lineups are stored. */
+  lineups: LineupPlayer[];
   now: Date;
 }
 
-/** What a Pick or a Roster has scored. */
+/** What a Pick or a Roster has scored, and in how many Games. A Roster's are the sums of its Picks'. */
 export interface Tally {
   goals: number;
   assists: number;
@@ -76,6 +84,10 @@ export interface Tally {
   /** The part of `total` from Games on the current tournament day. */
   today: number;
   total: number;
+  /** Games that have started and been played in. No bearing on rank. */
+  gamesPlayed: number;
+  /** How many of `gamesPlayed` are in play now. */
+  gamesInProgress: number;
 }
 
 export interface Roster {
@@ -93,7 +105,18 @@ export type RankedRoster<R extends Roster> = Omit<R, "picks"> &
     picks: (R["picks"][number] & Tally & { eliminated: boolean })[];
   };
 
-const NOTHING: Tally = { goals: 0, assists: 0, wins: 0, shutouts: 0, today: 0, total: 0 };
+type Scored = Omit<Tally, "gamesPlayed" | "gamesInProgress">;
+
+const NOTHING: Tally = {
+  goals: 0,
+  assists: 0,
+  wins: 0,
+  shutouts: 0,
+  today: 0,
+  total: 0,
+  gamesPlayed: 0,
+  gamesInProgress: 0,
+};
 
 /**
  * Scores every Pick and Roster, and ranks the Rosters by total with competition ranking (1, T-2,
@@ -105,11 +128,14 @@ export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts)
   const today = tournamentDay(facts.now);
   const todays = gameNumbers(facts.games, (game) => tournamentDay(game.start) === today);
   const eliminated = eliminatedCountries(facts.games);
+  const inPlay = gameNumbers(facts.games, (game) => game.status === "inPlay");
+  const started = facts.games.filter((game) => game.status !== "scheduled");
   const scored = rosters
     .map((roster) => {
       const picks = roster.picks.map((pick: R["picks"][number]) => ({
         ...pick,
         ...tally(linePoints(pick.match, facts, completed), todays),
+        ...appearances(pick.match, facts, started, inPlay),
         eliminated: eliminated.has(pick.country),
       }));
       const left = eliminated.size > 0 ? picks.filter((pick) => !pick.eliminated).length : null;
@@ -152,13 +178,34 @@ function linePoints(
   }
 }
 
-function tally(lines: LinePoints[], todays: Set<number>): Tally {
+function tally(lines: LinePoints[], todays: Set<number>): Scored {
   return sum(
     lines.map(({ gameNumber, goals = 0, assists = 0, wins = 0, shutouts = 0 }) => {
       const total = goals + assists + wins + shutouts;
-      return { goals, assists, wins, shutouts, today: todays.has(gameNumber) ? total : 0, total };
+      return { ...NOTHING, goals, assists, wins, shutouts, today: todays.has(gameNumber) ? total : 0, total };
     }),
   );
+}
+
+/** How many of the started Games a Pick has played in. */
+function appearances(
+  match: PickMatch,
+  facts: ScoringFacts,
+  started: GameDetails[],
+  inPlay: Set<number>,
+): Pick<Tally, "gamesPlayed" | "gamesInProgress"> {
+  const theirs = started.filter(hasPlayed(match, facts));
+  return { gamesPlayed: theirs.length, gamesInProgress: theirs.filter(({ number }) => inPlay.has(number)).length };
+}
+
+/** A skater plays in a Game they're dressed for, or have a point in. Goaltending plays in all its Country's. */
+function hasPlayed(match: PickMatch, { lineups, playerLines }: ScoringFacts): (game: GameDetails) => boolean {
+  if (match.kind === "goaltending") return ({ home, guest }) => home === match.country || guest === match.country;
+  if (match.kind !== "player") return () => false;
+  // IIHF crediting a point means they played, whatever the lineup says or before it's stored.
+  const theirs = [...lineups, ...playerLines].filter(({ playerId }) => playerId === match.playerId);
+  const numbers = new Set(theirs.map(({ gameNumber }) => gameNumber));
+  return ({ number }) => numbers.has(number);
 }
 
 function sum(tallies: Tally[]): Tally {
@@ -170,6 +217,8 @@ function sum(tallies: Tally[]): Tally {
       shutouts: total.shutouts + next.shutouts,
       today: total.today + next.today,
       total: total.total + next.total,
+      gamesPlayed: total.gamesPlayed + next.gamesPlayed,
+      gamesInProgress: total.gamesInProgress + next.gamesInProgress,
     }),
     NOTHING,
   );

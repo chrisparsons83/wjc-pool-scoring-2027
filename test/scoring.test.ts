@@ -16,7 +16,7 @@ function game(number: number, details: Partial<GameDetails> = {}): GameDetails {
 
 function facts(given: Partial<ScoringFacts> = {}): ScoringFacts {
   const now = new Date("2026-12-28T18:00:00Z");
-  return { games: [], playerLines: [], goaltendingLines: [], now, ...given };
+  return { games: [], playerLines: [], goaltendingLines: [], lineups: [], now, ...given };
 }
 
 /** A Pick's match and Country. Which Country makes no difference to a skater's points. */
@@ -168,4 +168,91 @@ test.each([
   );
 
   expect(row).toMatchObject({ today, total: 5 });
+});
+
+/** A skater's place in a Game's lineup. Which Country's lineup makes no difference. */
+const dressed = (gameNumber: number, playerId: string) => ({ gameNumber, playerId, country: "Canada" });
+
+test("a skater has played each started Game they're in the lineup for, and one in play is in progress too", () => {
+  const games = [game(1), game(2), game(3, { status: "inPlay" })];
+  const lineups = [dressed(1, "1"), dressed(2, "1"), dressed(3, "1")];
+  const rank = (given: Partial<ScoringFacts>) =>
+    rankRosters([{ handle: "duck", picks: [player("1")] }], facts({ games, lineups, ...given }))[0]!.picks[0];
+
+  expect(rank({})).toMatchObject({ gamesPlayed: 3, gamesInProgress: 1 });
+  expect(rank({ games: [game(1), game(2), game(3)] })).toMatchObject({ gamesPlayed: 3, gamesInProgress: 0 });
+});
+
+test("a skater with a point has played, lineup or not, and one missing from a lineup hasn't", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [player("1")] }],
+    facts({
+      // Game 1 has no lineup stored, Game 2's leaves them out, and Game 3 has both.
+      games: [game(1), game(2), game(3)],
+      lineups: [dressed(2, "2"), dressed(3, "1")],
+      playerLines: [
+        { gameNumber: 1, playerId: "1", goals: 0, assists: 1 },
+        { gameNumber: 3, playerId: "1", goals: 1, assists: 0 },
+      ],
+    }),
+  );
+
+  expect(row?.picks[0]).toMatchObject({ gamesPlayed: 2 });
+});
+
+test("a lineup posted for a scheduled Game doesn't count", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [player("1"), goaltending("Canada")] }],
+    facts({ games: [game(1, { status: "scheduled" })], lineups: [dressed(1, "1")] }),
+  );
+
+  expect(row?.picks).toMatchObject([{ gamesPlayed: 0 }, { gamesPlayed: 0 }]);
+});
+
+test("Goaltending has played every started Game of its Country, counting one in play", () => {
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [goaltending("Canada"), goaltending("Sweden")] }],
+    facts({
+      games: [
+        game(1, { home: "Canada", guest: "Latvia" }),
+        game(2, { home: "USA", guest: "Canada", status: "inPlay" }),
+        game(3, { home: "Canada", guest: "Sweden", status: "scheduled" }),
+      ],
+    }),
+  );
+
+  expect(row?.picks).toMatchObject([
+    { gamesPlayed: 2, gamesInProgress: 1 },
+    { gamesPlayed: 0, gamesInProgress: 0 },
+  ]);
+});
+
+test("a Roster's games played and in progress are its Picks' added up, and an unmatched or awaiting one adds none", () => {
+  const awaiting = { match: { kind: "awaiting" } as PickMatch, country: "Canada" };
+
+  const [row] = rankRosters(
+    [{ handle: "duck", picks: [player("1"), goaltending("Canada"), unmatched, awaiting] }],
+    facts({
+      games: [game(1), game(2, { status: "inPlay" })],
+      lineups: [dressed(1, "1"), dressed(2, "1")],
+    }),
+  );
+
+  expect(row?.picks.slice(2)).toMatchObject([{ gamesPlayed: 0 }, { gamesPlayed: 0 }]);
+  expect(row).toMatchObject({ gamesPlayed: 4, gamesInProgress: 2 });
+});
+
+test("games played has no bearing on rank", () => {
+  const rows = rankRosters(
+    [
+      { handle: "sprx", picks: [player("1")] },
+      { handle: "duck", picks: [player("2")] },
+    ],
+    facts({ games: [game(1)], lineups: [dressed(1, "1")] }),
+  );
+
+  expect(rows.map(({ rank, handle }) => [rank, handle])).toEqual([
+    ["T-1", "duck"],
+    ["T-1", "sprx"],
+  ]);
 });

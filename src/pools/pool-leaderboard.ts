@@ -23,6 +23,9 @@ export interface LeaderboardRow {
   /** The part of `total` from Games on the current tournament day. */
   today: number;
   total: number;
+  /** Its Picks' games played, added up, and how many of those are in play. */
+  gamesPlayed: number;
+  gamesInProgress: number;
   /** How many Picks have a Country still playing. Null until any Country is Eliminated. */
   left: number | null;
   /** The other Pools this Manager has a Roster in, and their page. Null when they have just the one. */
@@ -34,10 +37,14 @@ export interface LeaderboardRow {
 export interface RosterPick extends ListedPick {
   /** Its Country has no more Games to play. It keeps its points. */
   eliminated: boolean;
+  /** Started Games it has played in, and how many of those are in play. */
+  gamesPlayed: number;
+  gamesInProgress: number;
 }
 
 export function toRosterPick(pick: ScoredPick & { eliminated: boolean }): RosterPick {
-  return { ...toListedPick(pick), eliminated: pick.eliminated };
+  const { eliminated, gamesPlayed, gamesInProgress } = pick;
+  return { ...toListedPick(pick), eliminated, gamesPlayed, gamesInProgress };
 }
 
 /** What every standings page says about how current it is. */
@@ -88,24 +95,11 @@ export function readStandings({ db, now, playerOverrides, managerLinks }: Standi
   const rankPools = (pools: readonly Pool[]): LeaderboardRow[] => {
     const rosters = pools.flatMap((pool) => rostersByPool.get(pool)!);
 
-    return rankRosters(rosters, facts).map(
-      ({ rank, pool, handle, goals, assists, wins, shutouts, today, total, left, picks: scoredPicks }) => ({
-        rank,
-        pool,
-        handle,
-        goals,
-        assists,
-        wins,
-        shutouts,
-        today,
-        total,
-        left,
-        alsoIn: alsoIn(pool, handle),
-        roster: scoredPicks
-          .sort(byPosThenPoints)
-          .map(toRosterPick),
-      }),
-    );
+    return rankRosters(rosters, facts).map(({ picks: scoredPicks, ...roster }) => ({
+      ...roster,
+      alsoIn: alsoIn(roster.pool, roster.handle),
+      roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
+    }));
   };
 
   return { managers, rankPools };

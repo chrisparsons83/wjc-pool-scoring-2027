@@ -135,6 +135,7 @@ test("Left counts the Picks whose Country is still playing, Goaltending and unma
     games: after(21),
     playerLines: [{ gameNumber: 4, playerId: "1", goals: 2, assists: 0 }],
     goaltendingLines: [],
+    lineups: [],
     now: new Date("2027-01-02T18:00:00Z"),
   });
 
@@ -150,7 +151,7 @@ test("Left is nothing to do with rank", () => {
       { handle: "allen", picks: [{ country: "Germany", match: { kind: "unmatched" } as PickMatch }] },
       { handle: "barrill", picks: [{ country: "Canada", match: { kind: "unmatched" } as PickMatch }] },
     ],
-    { games: after(21), playerLines: [], goaltendingLines: [], now: new Date("2027-01-02T18:00:00Z") },
+    { games: after(21), playerLines: [], goaltendingLines: [], lineups: [], now: new Date("2027-01-02T18:00:00Z") },
   );
 
   expect(rows.map(({ rank, handle, left }) => [rank, handle, left])).toEqual([

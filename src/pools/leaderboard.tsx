@@ -4,11 +4,11 @@ import { useHighlight } from "../changes/live-changes.tsx";
 import { plural } from "../ui/plural.ts";
 import { SlidingRows } from "../ui/sliding-rows.tsx";
 import { isLeader } from "./leader.ts";
-import { PickColumns, PickRow } from "./pick-table.tsx";
+import { GamesPlayed, PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
 import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
-type Figure = { key: "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
+type Figure = { key: "gamesPlayed" | "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
 
 /** Whether rows have a Left column: they do once any Country is Eliminated. */
 export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
@@ -21,6 +21,7 @@ const LEFT: Figure = { key: "left", heading: "Left" };
 /** The figures that scroll sideways between Manager and Total. */
 function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
   const stats: Figure[] = [
+    { key: "gamesPlayed", heading: "GP" },
     { key: "goals", heading: "G" },
     { key: "assists", heading: "A" },
     { key: "wins", heading: "W" },
@@ -219,11 +220,18 @@ function ManagerRow({ row, showPool, figures, leads, showAlsoIn, selection }: Ro
             </a>
           </td>
         )}
-        {figures.map(({ key }) => (
-          <td key={key} className="number" {...(key !== "left" && highlight(rosterFigure(row, key)))}>
-            {row[key]}
-          </td>
-        ))}
+        {figures.map(({ key }) =>
+          // Never highlighted, as nearly every Roster's changes when a Game starts.
+          key === "gamesPlayed" ? (
+            <td key={key} className="number games-played">
+              <GamesPlayed {...row} />
+            </td>
+          ) : (
+            <td key={key} className="number" {...(key !== "left" && highlight(rosterFigure(row, key)))}>
+              {row[key]}
+            </td>
+          ),
+        )}
         <td className="number total" {...highlight(rosterFigure(row, "total"))}>
           {row.total}
         </td>

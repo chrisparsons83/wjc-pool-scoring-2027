@@ -37,6 +37,8 @@ const pick: RosterPick = {
   shutouts: null,
   total: 3,
   eliminated: false,
+  gamesPlayed: 0,
+  gamesInProgress: 0,
 };
 
 const game: ShownGame = {
@@ -57,7 +59,7 @@ test("a listed Pick shows its Country's flag and IIHF code, and is read out with
 
   expect(flags(html)).toEqual(["SUI"]);
   expect(html).toContain('<span aria-hidden="true">SUI</span>');
-  expect(spoken(html)).toBe("1.01 F Lars Steiner Switzerland 2 1 – – 3");
+  expect(spoken(html)).toBe("1.01 F Lars Steiner Switzerland 0 2 1 – – 3");
 });
 
 test("a Game's Countries keep their full names beside their flags, and an undecided side has no flag", () => {

@@ -7,7 +7,7 @@ import type { LeaderboardRow } from "../src/pools/pool-leaderboard.ts";
 type Standing = [rank: string, handle: string, total: number];
 
 function row([rank, handle, total]: Standing): LeaderboardRow {
-  const figures = { goals: total, assists: 0, wins: 0, shutouts: 0, today: 0, left: null };
+  const figures = { goals: total, assists: 0, wins: 0, shutouts: 0, today: 0, gamesPlayed: 0, gamesInProgress: 0, left: null };
   return { pool: "a", rank, handle, total, ...figures, alsoIn: null, roster: [] };
 }
 

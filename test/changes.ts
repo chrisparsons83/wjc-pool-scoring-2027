@@ -18,6 +18,8 @@ export function skater(name: string, given: Partial<RosterPick> = {}): RosterPic
     shutouts: null,
     total: (given.goals ?? 0) + (given.assists ?? 0),
     eliminated: false,
+    gamesPlayed: 0,
+    gamesInProgress: 0,
     ...given,
   };
 }
@@ -46,8 +48,8 @@ export function drafted(of: ListedPick, picks: PoolPick[]): DraftedPlayer {
 
 /** A Roster's row in Pool A, its figures added up from its Picks. */
 export function roster(handle: string, picks: RosterPick[], given: Partial<LeaderboardRow> = {}): LeaderboardRow {
-  const sum = (figure: "goals" | "assists" | "wins" | "shutouts" | "total") =>
-    picks.reduce((total, pick: ListedPick) => total + (pick[figure] ?? 0), 0);
+  const sum = (figure: "goals" | "assists" | "wins" | "shutouts" | "total" | "gamesPlayed" | "gamesInProgress") =>
+    picks.reduce((total, pick: RosterPick) => total + (pick[figure] ?? 0), 0);
   return {
     pool: "a",
     rank: "1",
@@ -58,6 +60,8 @@ export function roster(handle: string, picks: RosterPick[], given: Partial<Leade
     shutouts: sum("shutouts"),
     today: sum("total"),
     total: sum("total"),
+    gamesPlayed: sum("gamesPlayed"),
+    gamesInProgress: sum("gamesInProgress"),
     left: null,
     alsoIn: null,
     roster: picks,
