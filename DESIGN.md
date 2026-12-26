@@ -207,9 +207,11 @@ In CSS, `body` sets family, size and width one at a time. With the `font` shorth
 
 ### Below 900px
 
-One column, at most 40rem, with a 1rem gutter (0.75rem on phones). Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
+One column, at most 40rem, with a 1rem gutter (0.75rem on phones). On phones, standings tables and the teal pool names above them run through the gutter to both screen edges, with their text still in line with the page title. Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
 
-A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling, but Rank and Total in a table of standings keep 0.5rem from the table's edges, so the leader's fill has room round its figures. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+
+The first and last cells of a standings row, and of a roster's rows, have 0.75rem of space at the table's edge at every width, so text stays clear of the leader's fill and the selected row's frame. The columns between are set closer. In an expanded roster or the panel, "Out" can drop under a long name so the table fits.
 
 A game page has its summary, its goals, then the players drafted from one country at a time, chosen by two buttons. It opens on the country the matchup names first. Under each player is a line of who drafted them, and a "Show managers" checkbox under the buttons hides or shows that line for both countries. It starts ticked on every visit, and automatic refreshes leave it and the chosen country alone.
 
@@ -221,7 +223,7 @@ The draft board is the same grid at every width: managers across the top in draf
 
 | Page | Arrangement |
 | --- | --- |
-| Pool standings and combined rankings | Table on the left, one roster in a panel on the right. The panel stays in view and scrolls on its own. Selecting a row fills it, and rows don't expand |
+| Pool standings and combined rankings | Table on the left, one roster in a panel on the right. The panel stays in view and scrolls on its own. Selecting a row fills it, and rows don't expand. Between 900 and 1199px the table gets a little more of the width than it does from 1200px |
 | All Pools | Pools A, B and C in one row, D and E in the next |
 | Draft board | As below 900px. Both formats fit at 1280px without scrolling |
 | Schedule | Days in columns, in date order across then down |

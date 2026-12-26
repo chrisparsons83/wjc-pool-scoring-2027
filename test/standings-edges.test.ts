@@ -17,17 +17,23 @@ function phoneRuleBody(selector: string): string {
 const RANK = ":is(.leaderboard, .compact) > * > tr > :is(th, td).rank";
 const TOTAL = ":is(.leaderboard, .compact) > * > tr > :is(th, td).total";
 
-test("on a phone, Rank keeps room from the table's left edge, as the leader's fill runs to it", () => {
-  expect(phoneRuleBody(RANK)).toContain("padding-left: 0.5rem;");
+/** The first and last cells of a Roster's rows, expanded or in the panel, and not on a Game page. */
+const FIRST_PICK = ":is(.drill-in, .roster-panel) .picks tr > :first-child";
+const LAST_PICK = ":is(.drill-in, .roster-panel) .picks tr > :last-child";
+
+test("Rank and the first cell of a Roster's row have 0.75rem at the table's left edge", () => {
+  expect(styles).toContain(`\n${RANK},\n${FIRST_PICK} {\n  padding-left: 0.75rem;\n}`);
 });
 
-test("on a phone, Total keeps room from the table's right edge, as the leader's fill runs to it", () => {
-  expect(phoneRuleBody(TOTAL)).toContain("padding-right: 0.5rem;");
+test("Total and the last cell of a Roster's row have 0.75rem at the table's right edge", () => {
+  expect(styles).toContain(`\n${TOTAL},\n${LAST_PICK} {\n  padding-right: 0.75rem;\n}`);
 });
 
-test("that room comes after the 2px inside each cell, so it isn't overridden by it", () => {
-  const inner = phone.indexOf("\n  .leaderboard > * > tr > :is(th, td:not(.drill-in)) {");
-  expect(inner).toBeGreaterThan(-1);
-  expect(phone.indexOf(`\n  ${RANK} {`)).toBeGreaterThan(inner);
-  expect(phone.indexOf(`\n  ${TOTAL} {`)).toBeGreaterThan(inner);
+test("that room comes after every width's own padding, so it wins at every width", () => {
+  expect(styles.indexOf(`\n${RANK},`)).toBeGreaterThan(styles.lastIndexOf("@media (min-width: 900px)"));
+});
+
+test("on a phone, standings and the Pool names over them run through the gutter to the screen's edges", () => {
+  const rule = phoneRuleBody(".scroller:has(> :is(.leaderboard, .compact)),\n  .format h3,\n  .roster-section h2");
+  expect(rule).toContain("margin-inline: calc(-1 * var(--gutter));");
 });
