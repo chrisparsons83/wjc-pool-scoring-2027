@@ -64,14 +64,14 @@ export const games = sqliteTable("games", {
 });
 
 /**
- * The poller's one re-fetch of each completed Game, to pick up stat corrections. A table of its own,
- * as every sync rewrites a Game's row.
+ * The poller's hourly re-fetches of each completed Game, to pick up stat corrections. A table of its
+ * own, as every sync rewrites a Game's row.
  */
 export const gameCorrections = sqliteTable("game_corrections", {
   gameNumber: integer("game_number").primaryKey(),
   /** When the poller first saw the Game completed. */
   completedAt: integer("completed_at", { mode: "timestamp" }).notNull(),
-  /** Null until the re-fetch has succeeded. */
+  /** When the latest re-fetch succeeded. Null until one has. */
   correctedAt: integer("corrected_at", { mode: "timestamp" }),
 });
 
