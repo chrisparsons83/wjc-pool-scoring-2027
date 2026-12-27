@@ -119,6 +119,10 @@ _Avoid_: Roster (a manager's picks), squad (the whole tournament's players), act
 In a country's squad but not in its lineup for a game, whatever the reason. It says nothing about any other game. Goaltending is never scratched.
 _Avoid_: Out (the tag on an eliminated pick), injured, inactive
 
+**Games played**:
+How many games a pick has played in, counting one in progress. A skater plays in a game when they're in their country's lineup for it, or have a point in it. Goaltending plays in all its country's games. A roster's is the sum of its picks'. It has no bearing on standings.
+_Avoid_: Appearances, games (on its own)
+
 **Unmatched**:
 A skater pick with no IIHF player found for it, though its country's squad is published. It scores 0 until one is.
 _Avoid_: Missing

@@ -197,7 +197,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Numbers in columns | 78% | as body | Tabular figures, right-aligned |
 | Column headings | 75% | 500 | 0.8125rem, in aqua. In standings tables on phones, 70% and 0.75rem |
 
-"Phones" means up to 40rem wide. Between 900px and 1199px, padding is tighter and All Pools drops to 0.9rem handles and 1.2rem totals (1.6rem for the leader), so three pools, or a table and a panel, still fit.
+"Phones" means up to 40rem wide. Between 900px and 1199px, padding is tighter and All Pools drops to 0.9rem handles and 1.2rem totals (1.6rem for the leader), so three pools, a table and a panel, or a manager's two rosters, still fit.
 
 The list at the top of this file has every size in use. Add a new one there before using it.
 
@@ -209,7 +209,7 @@ In CSS, `body` sets family, size and width one at a time. With the `font` shorth
 
 One column, at most 40rem, with a 1rem gutter (0.75rem on phones). On phones, standings tables and the teal pool names above them run through the gutter to both screen edges, with their text still in line with the page title. Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
 
-A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, Left column included, fit at 360px without scrolling. The 8×8 combined ranking fits at 390px and scrolls at 360px. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, with the Left column and games in progress in GP, fit at 360px without scrolling. To manage that, the Rank column is narrower in tables with no Pool column, and the figures between Manager and Total are closer. The combined rankings are wider, and fit at 390px. At 360px both scroll with Left showing; without it the 8×8 one scrolls by a few pixels and the 10×10 one fits. Lists of picks fit at every width. A handle wraps between words only when its table is short of room, and the expand triangle stays after its last word. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
 The first and last cells of a standings row, and of a roster's rows, have 0.75rem of space at the table's edge at every width, so text stays clear of the leader's fill and the selected row's frame. The columns between are set closer. In an expanded roster or the panel, "Out" can drop under a long name so the table fits.
 
@@ -223,7 +223,7 @@ The draft board is the same grid at every width: managers across the top in draf
 
 | Page | Arrangement |
 | --- | --- |
-| Pool standings and combined rankings | Table on the left, one roster in a panel on the right. The panel stays in view and scrolls on its own. Selecting a row fills it, and rows don't expand. Between 900 and 1199px the table gets a little more of the width than it does from 1200px |
+| Pool standings and combined rankings | Table on the left, one roster in a panel on the right. The panel stays in view and scrolls on its own. Selecting a row fills it, and rows don't expand. Between 900 and 1199px the panel gets a little more of the width than it does from 1200px. At 900px with Left showing, the 8×8 combined ranking scrolls by a few pixels |
 | All Pools | Pools A, B and C in one row, D and E in the next |
 | Draft board | As below 900px. Both formats fit at 1280px without scrolling |
 | Schedule | Days in columns, in date order across then down |
@@ -275,7 +275,7 @@ A figure that changed, up or down, turns solid aqua with ground-coloured text. I
 - On the draft board, a pick newly filled or replaced has its whole cell filled.
 - It covers the leader's teal, pinned cells and the position fills.
 - Today is highlighted only when that roster's total changed too, so its reset at midnight isn't.
-- Rank, Left, a game's period, the age of the data and anything on the page for the first time are never highlighted.
+- Rank, Left, GP, a game's period, the age of the data and anything on the page for the first time are never highlighted. A change in GP is never announced either, as nearly every roster's changes when a game starts.
 
 ### Row movement
 
@@ -303,7 +303,8 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 - A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink.
 - A schedule row has the matchup, the game's state and its stage, and nothing about picks.
 - A game page's main content starts with a row, above the score and at every width: "Previous game" on the left and "Next game" on the right, in the order the schedule lists games. They are plain underlined links, at least 2.75rem tall, with no matchup, number, arrow or icon. The first game has only "Next game", still on the right, and the last only "Previous game", with nothing in place of the other. A screen reader calls the row "Previous and next games".
-- A roster starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then every pick list has a narrow "Pos" column, with the position in aqua, centred both ways, and the player's name. A roster has flag and code next, and every list then has G, A, W, SO and Pts. A dash marks a column that doesn't apply (–), which is only a skater's W and SO, or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
+- A roster starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then every pick list has a narrow "Pos" column, with the position in aqua, centred both ways, and the player's name. A roster has flag and code next, then GP, and every list then has G, A, W, SO and Pts. A dash marks a column that doesn't apply (–), which is only a skater's W and SO, or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
+- GP is games played. It's on pool standings, both combined rankings and every list of a roster's picks, as the first of the figures, just before G. It's "3", or "3 (1)" when one of the three is in progress, on one line, and never "(0)". A screen reader gets "3, 1 in progress". An unmatched pick has a dash (—) and one awaiting its squad 0. All Pools, the draft board, game pages and the summary of a roster on a manager page don't have it.
 - A game page's tables have a row for each player drafted in any pool, or country's goaltending, spelled as the first pool to draft them has it. They have no Pick or country column. Rows go by points in the game, then F, D, G, then how many pools drafted the player, then name. Scratched players come after everyone else from their country, in that same order.
   - Below 900px, the line of managers is in aqua at 0.8125rem: "**A** tgmills 1.08, **B** zodiac 2.01", in pool order, leaving out pools where nobody has the player. It wraps between entries, and inside one only when it doesn't fit on a line.
   - From 900px, each pool's column has the manager's handle with the pick number under it, or a dash (–) where nobody has the player. Its heading is the letter, and screen readers get "Pool A".

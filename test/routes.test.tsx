@@ -539,8 +539,8 @@ test("standings pages add the Left column and mark Eliminated Picks once a Count
   await serveResults(edge, 21);
   const [pool, ranking, overview] = standingsPages(edge) as [string, string, string];
 
-  expect(headings(pool)).toEqual(["Rank", "Manager", "G", "A", "W", "SO", "Today", "Left", "Total"]);
-  expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "G", "A", "W", "SO", "Left", "Today", "Total"]);
+  expect(headings(pool)).toEqual(["Rank", "Manager", "GP", "G", "A", "W", "SO", "Today", "Left", "Total"]);
+  expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "GP", "G", "A", "W", "SO", "Left", "Today", "Total"]);
   expect(headings(overview)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
   for (const html of [pool, ranking]) {
     expect(drillIn(html, "duck")).toContain(">Out</span>");

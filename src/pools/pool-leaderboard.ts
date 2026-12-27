@@ -1,7 +1,7 @@
 import type { Edge } from "../edge.ts";
 import { getUpcomingFirstGameStart } from "../games/stored-games.ts";
 import { linkManagers } from "../managers/manager-linker.ts";
-import { rankRosters } from "../scoring/scoring.ts";
+import { type GamesPlayedCount, rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type ListedPick, type ScoredPick, toListedPick } from "./listed-pick.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
@@ -9,7 +9,7 @@ import { isDraftLive } from "./live-draft.ts";
 import { type Pool, POOLS, POSITIONS, rosterKey } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
-export interface LeaderboardRow {
+export interface LeaderboardRow extends GamesPlayedCount {
   /** The Pool the Roster was drafted in. */
   pool: Pool;
   /** "1", or "T-1" when shared. */
@@ -31,13 +31,14 @@ export interface LeaderboardRow {
 }
 
 /** A Pick in a Roster's drill-in. */
-export interface RosterPick extends ListedPick {
+export interface RosterPick extends ListedPick, GamesPlayedCount {
   /** Its Country has no more Games to play. It keeps its points. */
   eliminated: boolean;
 }
 
 export function toRosterPick(pick: ScoredPick & { eliminated: boolean }): RosterPick {
-  return { ...toListedPick(pick), eliminated: pick.eliminated };
+  const { eliminated, gamesPlayed, gamesInProgress } = pick;
+  return { ...toListedPick(pick), eliminated, gamesPlayed, gamesInProgress };
 }
 
 /** What every standings page says about how current it is. */
@@ -88,24 +89,11 @@ export function readStandings({ db, now, playerOverrides, managerLinks }: Standi
   const rankPools = (pools: readonly Pool[]): LeaderboardRow[] => {
     const rosters = pools.flatMap((pool) => rostersByPool.get(pool)!);
 
-    return rankRosters(rosters, facts).map(
-      ({ rank, pool, handle, goals, assists, wins, shutouts, today, total, left, picks: scoredPicks }) => ({
-        rank,
-        pool,
-        handle,
-        goals,
-        assists,
-        wins,
-        shutouts,
-        today,
-        total,
-        left,
-        alsoIn: alsoIn(pool, handle),
-        roster: scoredPicks
-          .sort(byPosThenPoints)
-          .map(toRosterPick),
-      }),
-    );
+    return rankRosters(rosters, facts).map(({ picks: scoredPicks, ...roster }) => ({
+      ...roster,
+      alsoIn: alsoIn(roster.pool, roster.handle),
+      roster: scoredPicks.sort(byPosThenPoints).map(toRosterPick),
+    }));
   };
 
   return { managers, rankPools };

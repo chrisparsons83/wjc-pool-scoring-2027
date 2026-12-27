@@ -431,6 +431,15 @@ td {
   text-align: right;
 }
 
+/*
+ * "3 (1)" stays on one line. Positioned, so that the words for screen readers stay inside a table that
+ * scrolls and don't widen the page.
+ */
+.games-played {
+  position: relative;
+  white-space: nowrap;
+}
+
 /* Child selectors keep the standings' own cell styles off the Roster nested inside them. */
 :is(.leaderboard, .compact) > thead th {
   border-bottom: 3px solid var(--ink);
@@ -524,11 +533,14 @@ td {
   }
 }
 
-/* A Handle stays on one line until it would crowd out the columns that scroll. */
+/*
+ * A Handle stays on one line until it would crowd out the columns that scroll, and then wraps between
+ * words. Only one too long for the cap breaks inside a word, as `anywhere` would let the table squeeze
+ * every Handle to a letter a line.
+ */
 .leaderboard .name button {
-  width: max-content;
   max-width: min(12rem, 40vw);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .manager {
@@ -545,13 +557,21 @@ td {
   cursor: pointer;
 }
 
-/* A triangle, pointing down once the Roster is open. */
+/*
+ * A triangle, pointing down once the Roster is open. It's positioned where the text ends, in room the
+ * padding keeps for it, so that a Handle wraps between its words and never leaves the triangle alone
+ * on a line.
+ */
+.manager .expands {
+  padding-right: 0.85em;
+}
+
 .manager .expands::after {
   content: "";
-  display: inline-block;
+  position: absolute;
   width: 0.45em;
   height: 0.55em;
-  margin-left: 0.4em;
+  margin: 0.45em 0 0 0.4em;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
@@ -1160,6 +1180,24 @@ code {
     padding-inline: 0.125rem;
   }
 
+  /* The figures between Manager and Total are closer still. */
+  .leaderboard > * > tr > .number:not(.total) {
+    padding-inline: 0.09375rem;
+  }
+
+  /* One Pool's ranks end at "T-9". A combined ranking, with its Pool column, runs to "T-23". */
+  .leaderboard:not(:has(.pool-chip)) {
+    --rank-width: 2.5rem;
+  }
+
+  .manager .expands {
+    padding-right: 0.7em;
+  }
+
+  .manager .expands::after {
+    margin-left: 0.25em;
+  }
+
   .compact .rank {
     --rank-width: 2.75rem;
   }
@@ -1385,9 +1423,9 @@ code {
 
 /* The narrowest of the wide screens, where three Pools or a table and a panel only just fit. */
 @media (min-width: 900px) and (max-width: 1199px) {
-  /* The table gets a little more, so the 8×8 combined ranking fits. */
+  /* Just enough each way for a Pool's standings and for a Roster in the panel. */
   .split {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -1399,8 +1437,14 @@ code {
     --rank-width: 2.9rem;
   }
 
-  /* Closer than the standings' columns, so that the panel holds a Roster without scrolling. */
-  .roster-panel .picks :is(th, td) {
+  .split .leaderboard > * > tr > .number:not(.total) {
+    padding-inline: 0.125rem;
+  }
+
+  /* Closer than the standings' columns, so that the panel holds a Roster without scrolling, as does each
+     of a Manager's Rosters side by side. */
+  .roster-panel .picks :is(th, td),
+  .roster-section .picks :is(th, td) {
     padding-inline: 0.125rem;
   }
 

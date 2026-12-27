@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { pickFigure, STAT_FIGURES, type StatFigure } from "../changes/changes.ts";
 import { useHighlight } from "../changes/live-changes.tsx";
+import type { GamesPlayedCount } from "../scoring/scoring.ts";
 import { SideCode } from "../ui/country.tsx";
 import { pickNumber } from "./draft-order.ts";
 import type { ListedPlayer } from "./listed-pick.ts";
@@ -17,6 +18,9 @@ export function PickColumns() {
       <th scope="col">
         <span className="visually-hidden">Country</span>
       </th>
+      <th scope="col" className="number">
+        GP
+      </th>
       <StatColumns />
     </tr>
   );
@@ -31,8 +35,27 @@ export function PickRow({ pick }: { pick: RosterPick }) {
       <td className="country">
         <SideCode side={pick.country} />
       </td>
+      <td className="number games-played">{pick.unmatched ? "—" : <GamesPlayed {...pick} />}</td>
       <StatCells player={pick} figureName={(figure) => pickFigure(pick, figure)} />
     </tr>
+  );
+}
+
+/**
+ * "3", or "3 (1)" with Games in progress, which a screen reader gets as "3, 1 in progress". It goes in a
+ * `games-played` cell, which holds the hidden words in place where the table scrolls.
+ */
+export function GamesPlayed({ gamesPlayed, gamesInProgress }: GamesPlayedCount) {
+  if (gamesInProgress === 0) return gamesPlayed;
+  return (
+    <>
+      <span aria-hidden="true">
+        {gamesPlayed} ({gamesInProgress})
+      </span>
+      <span className="visually-hidden">
+        {gamesPlayed}, {gamesInProgress} in progress
+      </span>
+    </>
   );
 }
 
