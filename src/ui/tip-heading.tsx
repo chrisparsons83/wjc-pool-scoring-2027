@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 interface Props {
   heading: string;
@@ -17,6 +17,13 @@ export function TipHeading({ heading, tip, className }: Props) {
   const wrapper = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLSpanElement>(null);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const show = () => {
+    clearTimeout(closing.current);
+    setOpen(true);
+  };
+  useEffect(() => () => clearTimeout(closing.current), []);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -49,12 +56,15 @@ export function TipHeading({ heading, tip, className }: Props) {
 
   return (
     <th scope="col" className={className} aria-label={heading}>
-      {/* The box is inside, so the pointer can move onto it without leaving. A finger's comings and goings are
-          left to its taps. */}
+      {/* The box is inside, so a pointer on it hasn't left. It's much wider than the heading, so a mouse on its way
+          there can stray off both, and has a moment to arrive. A finger's comings and goings are left to its
+          taps. */}
       <span
         ref={wrapper}
-        onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
-        onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}
+        onPointerEnter={(event) => event.pointerType === "mouse" && show()}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") closing.current = setTimeout(() => setOpen(false), LEAVE_MS);
+        }}
       >
         {/* A click only ever opens it, so that a tap, which focuses the button and then clicks it, leaves it open. */}
         <button
@@ -62,8 +72,8 @@ export function TipHeading({ heading, tip, className }: Props) {
           type="button"
           className="tip-trigger"
           aria-describedby={tipId}
-          onClick={() => setOpen(true)}
-          onFocus={() => setOpen(true)}
+          onClick={show}
+          onFocus={show}
           onBlur={() => setOpen(false)}
         >
           {heading}
@@ -88,6 +98,8 @@ export function TipHeading({ heading, tip, className }: Props) {
 const GAP = 8;
 /** What the box keeps between itself and the sides of the screen. */
 const MARGIN = 8;
+/** How long a mouse that has left has to get back, to the heading or the box, before the box closes. */
+const LEAVE_MS = 300;
 
 /** Centres the box under a heading, or over it where there's no room under, and keeps it on the screen. */
 function placeBy(box: HTMLElement, heading: HTMLElement) {
