@@ -3,9 +3,16 @@ import { pickFigure, STAT_FIGURES, type StatFigure } from "../changes/changes.ts
 import { useHighlight } from "../changes/live-changes.tsx";
 import type { GamesPlayedCount } from "../scoring/scoring.ts";
 import { SideCode } from "../ui/country.tsx";
+import { TipHeading } from "../ui/tip-heading.tsx";
 import { pickNumber } from "./draft-order.ts";
 import type { ListedPlayer } from "./listed-pick.ts";
 import type { RosterPick } from "./pool-leaderboard.ts";
+
+/** What GP's tooltip says, in standings and over a Roster's Picks. */
+export const GAMES_PLAYED_TIPS = {
+  standings: "Games played. The number in parentheses is how many picks are in a game right now.",
+  picks: "Games played. (1) means a game is in progress right now.",
+};
 
 /** The column headings over a Roster's Picks. */
 export function PickColumns() {
@@ -18,9 +25,7 @@ export function PickColumns() {
       <th scope="col">
         <span className="visually-hidden">Country</span>
       </th>
-      <th scope="col" className="number">
-        GP
-      </th>
+      <TipHeading heading="GP" tip={GAMES_PLAYED_TIPS.picks} />
       <StatColumns />
     </tr>
   );

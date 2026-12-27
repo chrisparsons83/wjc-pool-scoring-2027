@@ -483,7 +483,9 @@ test("/all/{format} renders each Roster with its Pool, and the Pool page's drill
   expect(chips.filter((href) => href === "/pool/e")).toHaveLength(10);
   const onPoolPage = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "e")} />);
   expect(drillIn(html, "tomjane")).toContain("Team G Canada");
-  expect(drillIn(html, "tomjane")).toBe(drillIn(onPoolPage, "tomjane"));
+  // Alike but for the ids React makes up, which tell one tooltip from another.
+  const alike = (page: string) => drillIn(page, "tomjane").replace(/_R_\w+_/g, "id");
+  expect(alike(html)).toBe(alike(onPoolPage));
 });
 
 test("every Roster starts with a Pick column, giving each Pick's number, then has Pos before the Player", async () => {
@@ -523,7 +525,10 @@ function standingsPages(edge: Edge): string[] {
 /** The column headings of a page's first table. */
 function headings(html: string): string[] {
   const head = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
-  return [...head.matchAll(/<th [^>]*>([^<]*)</g)].map((match) => match[1]!);
+  // A heading with a tooltip has its words inside a button, and names itself.
+  return [...head.matchAll(/<th ([^>]*)>([^<]*)</g)].map(
+    ([, attributes, text]) => /aria-label="([^"]*)"/.exec(attributes!)?.[1] ?? text!,
+  );
 }
 
 test("standings pages add the Left column and mark Eliminated Picks once a Country is Eliminated", async () => {

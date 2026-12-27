@@ -440,6 +440,51 @@ td {
   white-space: nowrap;
 }
 
+/* A column heading that can be tapped for what it means. Dotted underlined, to say so. */
+.tip-trigger {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* A bigger target than the letters themselves, which takes no room in the column. */
+.tip-trigger::after {
+  content: "";
+  position: absolute;
+  inset: -0.65rem -0.25rem;
+}
+
+/*
+ * The heading's tooltip, placed by script. It's a popover, and `hidden` when closed, so no `display` here,
+ * which would show it then. The position and `z-index` are for a browser without popovers. The rest undoes what
+ * it would take from the heading around it, and the browser's own popover box.
+ */
+.tip-box {
+  position: fixed;
+  z-index: 3;
+  inset: auto;
+  width: max-content;
+  max-width: min(16rem, 100vw - 1rem);
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--teal);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-stretch: 88%;
+  font-weight: 450;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  cursor: auto;
+}
+
 /* Child selectors keep the standings' own cell styles off the Roster nested inside them. */
 :is(.leaderboard, .compact) > thead th {
   border-bottom: 3px solid var(--ink);
