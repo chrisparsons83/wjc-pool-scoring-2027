@@ -4,14 +4,14 @@ interface Props {
   heading: string;
   /** What the column holds. */
   tip: string;
-  className?: string;
 }
 
 /**
- * A column heading with a box of text saying what the column holds, opened by a tap, a mouse over it or keyboard
- * focus. The column is announced as `heading` alone, and the heading's button as described by `tip`.
+ * The heading of a column of figures, with a box of text saying what the column holds, opened by a tap, a mouse
+ * over it or keyboard focus. The column is announced as `heading` alone, and the heading's button as described
+ * by `tip`.
  */
-export function TipHeading({ heading, tip, className }: Props) {
+export function TipHeading({ heading, tip }: Props) {
   const [open, setOpen] = useState(false);
   const tipId = useId();
   const wrapper = useRef<HTMLSpanElement>(null);
@@ -28,10 +28,18 @@ export function TipHeading({ heading, tip, className }: Props) {
   useLayoutEffect(() => {
     if (!open) return;
     const popover = box.current!;
-    // The top layer, where neither a scrolling box nor a pinned column cuts it off.
-    popover.showPopover();
+    // The top layer, where neither a scrolling box nor a pinned column cuts it off. A browser too old to have
+    // one still shows the box, which is fixed in place and no longer hidden.
+    popover.showPopover?.();
     const place = () => placeBy(popover, button.current!);
     place();
+    // Once its heading has scrolled off the screen the box would be too, so it closes. Only on a move: focus
+    // opens it before the browser has scrolled the button into view.
+    const follow = () => {
+      const { top, bottom } = button.current!.getBoundingClientRect();
+      if (bottom <= 0 || top >= document.documentElement.clientHeight) setOpen(false);
+      else place();
+    };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -43,19 +51,19 @@ export function TipHeading({ heading, tip, className }: Props) {
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerup", onPointerUp);
     // Captured, to hear the boxes around the heading scroll as well as the page.
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-      popover.hidePopover();
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+      popover.hidePopover?.();
     };
   }, [open]);
 
   return (
-    <th scope="col" className={className} aria-label={heading}>
+    <th scope="col" className="number" aria-label={heading}>
       {/* The box is inside, so a pointer on it hasn't left. It's much wider than the heading, so a mouse on its way
           there can stray off both, and has a moment to arrive. A finger's comings and goings are left to its
           taps. */}
@@ -84,6 +92,7 @@ export function TipHeading({ heading, tip, className }: Props) {
           id={tipId}
           role="tooltip"
           popover="manual"
+          hidden={!open}
           className="tip-box"
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -101,9 +110,9 @@ const MARGIN = 8;
 /** How long a mouse that has left has to get back, to the heading or the box, before the box closes. */
 const LEAVE_MS = 300;
 
-/** Centres the box under a heading, or over it where there's no room under, and keeps it on the screen. */
-function placeBy(box: HTMLElement, heading: HTMLElement) {
-  const at = heading.getBoundingClientRect();
+/** Centres the box under a heading's button, or over it where there's no room under, within the screen's sides. */
+function placeBy(box: HTMLElement, trigger: HTMLElement) {
+  const at = trigger.getBoundingClientRect();
   const { clientWidth, clientHeight } = document.documentElement;
   const centred = at.left + at.width / 2 - box.offsetWidth / 2;
   const below = at.bottom + GAP;

@@ -461,10 +461,13 @@ td {
 }
 
 /*
- * The heading's tooltip, placed by script. It's a popover, so no `display` here, which would show it when it's
- * closed. The rest undoes what it would take from the heading around it, and the browser's own popover box.
+ * The heading's tooltip, placed by script. It's a popover, and `hidden` when closed, so no `display` here,
+ * which would show it then. The position and `z-index` are for a browser without popovers. The rest undoes what
+ * it would take from the heading around it, and the browser's own popover box.
  */
 .tip-box {
+  position: fixed;
+  z-index: 3;
   inset: auto;
   width: max-content;
   max-width: min(16rem, 100vw - 1rem);

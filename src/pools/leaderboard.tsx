@@ -5,7 +5,7 @@ import { plural } from "../ui/plural.ts";
 import { SlidingRows } from "../ui/sliding-rows.tsx";
 import { TipHeading } from "../ui/tip-heading.tsx";
 import { isLeader } from "./leader.ts";
-import { GamesPlayed, PickColumns, PickRow } from "./pick-table.tsx";
+import { GAMES_PLAYED_TIPS, GamesPlayed, PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
 import { formatOf, managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
@@ -26,14 +26,22 @@ const LEFT: Figure = { key: "left", heading: "Left" };
 const GAMES_PLAYED: Figure = {
   key: "gamesPlayed",
   heading: "GP",
-  tip: "Games played. The number in parentheses is how many picks are in a game right now.",
+  tip: GAMES_PLAYED_TIPS.standings,
 };
 
 /**
  * The figures that scroll sideways between Manager and Total. A 10×10 Roster has one Pick from each Country,
  * so nearly all have played the same number of Games, and its standings leave GP out.
  */
-function figuresShown(showGamesPlayed: boolean, showPool: boolean, showLeft: boolean): Figure[] {
+function figuresShown({
+  showGamesPlayed,
+  showPool,
+  showLeft,
+}: {
+  showGamesPlayed: boolean;
+  showPool: boolean;
+  showLeft: boolean;
+}): Figure[] {
   const gamesPlayed: Figure[] = showGamesPlayed ? [GAMES_PLAYED] : [];
   const stats: Figure[] = [
     ...gamesPlayed,
@@ -70,7 +78,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
         <RankedTable
           rows={rows}
           showPool={showPool}
-          figures={figuresShown(showGamesPlayed, showPool, showLeft)}
+          figures={figuresShown({ showGamesPlayed, showPool, showLeft })}
           markLeaders
           showAlsoIn
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
@@ -153,7 +161,7 @@ function RankedTable({
             {showPool && <th scope="col">Pool</th>}
             {figures.map(({ key, heading, tip }) =>
               tip ? (
-                <TipHeading key={key} heading={heading} tip={tip} className="number" />
+                <TipHeading key={key} heading={heading} tip={tip} />
               ) : (
                 <th key={key} scope="col" className="number">
                   {heading}

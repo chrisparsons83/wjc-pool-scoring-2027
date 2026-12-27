@@ -197,6 +197,13 @@ test("every GP heading has a tooltip saying what the numbers mean in its kind of
   }
 });
 
+test("a closed tooltip is hidden, in a browser without popovers too", () => {
+  const boxes = [...renderToString(<Leaderboard rows={[row]} />).matchAll(/<span[^>]*role="tooltip"[^>]*>/g)];
+
+  expect(boxes).toHaveLength(3);
+  for (const [box] of boxes) expect(box).toContain('hidden=""');
+});
+
 test("each GP tooltip on a page has its own id", () => {
   const rows = [row, roster("tgmills", picks)];
   const html = renderToString(<Leaderboard rows={rows} />);
