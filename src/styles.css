@@ -1237,6 +1237,14 @@ code {
     padding-inline: 0.09375rem;
   }
 
+  /*
+   * They open out on a wider phone, in one Pool's standings, as a combined ranking has no room to spare. A side
+   * gains a 16th of the extra width, so seven columns gain less than the screen does.
+   */
+  .leaderboard:not(:has(.pool-chip)) > * > tr > .number:not(.total) {
+    padding-inline: clamp(0.09375rem, 0.09375rem + (100vw - 22.5rem) / 16, 0.5rem);
+  }
+
   /* One Pool's ranks end at "T-9". A combined ranking, with its Pool column, runs to "T-23". */
   .leaderboard:not(:has(.pool-chip)) {
     --rank-width: 2.5rem;
