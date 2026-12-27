@@ -5,7 +5,7 @@ import { plural } from "../ui/plural.ts";
 import { SlidingRows } from "../ui/sliding-rows.tsx";
 import { TipHeading } from "../ui/tip-heading.tsx";
 import { isLeader } from "./leader.ts";
-import { GAMES_PLAYED_TIPS, GamesPlayed, PickColumns, PickRow } from "./pick-table.tsx";
+import { GAMES_PLAYED_TIPS, PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
 import { formatOf, managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
@@ -147,6 +147,8 @@ function RankedTable({
   showAlsoIn = false,
   selection,
 }: TableProps) {
+  // Goes by this table's Rosters: one can show its count in a combined ranking and not on its Pool's page.
+  const showInProgress = rows.some((row) => row.gamesInProgress > 0);
   return (
     <div className="scroller">
       <table className="leaderboard">
@@ -180,6 +182,7 @@ function RankedTable({
               row={row}
               showPool={showPool}
               figures={figures}
+              showInProgress={showInProgress}
               leads={markLeaders && isLeader(row)}
               showAlsoIn={showAlsoIn}
               selection={selection}
@@ -195,12 +198,14 @@ interface RowProps {
   row: LeaderboardRow;
   showPool: boolean;
   figures: Figure[];
+  /** Has GP say how many Picks are in a Game in progress, "(0)" included. */
+  showInProgress: boolean;
   leads: boolean;
   showAlsoIn: boolean;
   selection?: PanelSelection;
 }
 
-function ManagerRow({ row, showPool, figures, leads, showAlsoIn, selection }: RowProps) {
+function ManagerRow({ row, showPool, figures, showInProgress, leads, showAlsoIn, selection }: RowProps) {
   const alsoIn = showAlsoIn ? row.alsoIn : null;
   const [expanded, setExpanded] = useState(false);
   const rosterId = useId();
@@ -253,7 +258,7 @@ function ManagerRow({ row, showPool, figures, leads, showAlsoIn, selection }: Ro
           // Never highlighted, as nearly every Roster's changes when a Game starts.
           key === "gamesPlayed" ? (
             <td key={key} className="number games-played">
-              <GamesPlayed {...row} />
+              <GamesPlayed row={row} showInProgress={showInProgress} />
             </td>
           ) : (
             <td key={key} className="number" {...(key !== "left" && highlight(rosterFigure(row, key)))}>
@@ -276,6 +281,26 @@ function ManagerRow({ row, showPool, figures, leads, showAlsoIn, selection }: Ro
         </td>
       </tr>
     </Fragment>
+  );
+}
+
+/**
+ * "3", or "3 (1)" or "3 (0)" where the table shows how many Picks are in a Game in progress, which a screen
+ * reader gets as "3, 1 in progress". It goes in a `games-played` cell, which holds the hidden words in place
+ * where the table scrolls.
+ */
+function GamesPlayed({ row, showInProgress }: { row: LeaderboardRow; showInProgress: boolean }) {
+  const { gamesPlayed, gamesInProgress } = row;
+  if (!showInProgress) return gamesPlayed;
+  return (
+    <>
+      <span aria-hidden="true">
+        {gamesPlayed} ({gamesInProgress})
+      </span>
+      <span className="visually-hidden">
+        {gamesPlayed}, {gamesInProgress} in progress
+      </span>
+    </>
   );
 }
 

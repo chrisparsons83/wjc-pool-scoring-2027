@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { pickFigure, STAT_FIGURES, type StatFigure } from "../changes/changes.ts";
 import { useHighlight } from "../changes/live-changes.tsx";
-import type { GamesPlayedCount } from "../scoring/scoring.ts";
 import { SideCode } from "../ui/country.tsx";
+import { LiveTag } from "../ui/live-games.tsx";
 import { TipHeading } from "../ui/tip-heading.tsx";
 import { pickNumber } from "./draft-order.ts";
 import type { ListedPlayer } from "./listed-pick.ts";
@@ -11,7 +11,7 @@ import type { RosterPick } from "./pool-leaderboard.ts";
 /** What GP's tooltip says, in standings and over a Roster's Picks. */
 export const GAMES_PLAYED_TIPS = {
   standings: "Games played. The number in parentheses is how many picks are in a game right now.",
-  picks: "Games played. (1) means a game is in progress right now.",
+  picks: "Games played.",
 };
 
 /** The column headings over a Roster's Picks. */
@@ -31,36 +31,24 @@ export function PickColumns() {
   );
 }
 
-/** One of a Roster's Picks. An Eliminated one is dimmed and tagged "Out". */
+/**
+ * One of a Roster's Picks. One in a Game in progress is tagged "Live", and an Eliminated one is dimmed and
+ * tagged "Out".
+ */
 export function PickRow({ pick }: { pick: RosterPick }) {
   return (
     <tr className={pick.eliminated ? "eliminated" : undefined}>
       <td className="number pick-number">{pickNumber(pick.pool, pick.draftPick)}</td>
-      <PlayerCells player={pick}>{pick.eliminated && <span className="eliminated-tag">Out</span>}</PlayerCells>
+      <PlayerCells player={pick}>
+        {pick.gamesInProgress > 0 && <LiveTag />}
+        {pick.eliminated && <span className="eliminated-tag">Out</span>}
+      </PlayerCells>
       <td className="country">
         <SideCode side={pick.country} />
       </td>
-      <td className="number games-played">{pick.unmatched ? "—" : <GamesPlayed {...pick} />}</td>
+      <td className="number games-played">{pick.unmatched ? "—" : pick.gamesPlayed}</td>
       <StatCells player={pick} figureName={(figure) => pickFigure(pick, figure)} />
     </tr>
-  );
-}
-
-/**
- * "3", or "3 (1)" with Games in progress, which a screen reader gets as "3, 1 in progress". It goes in a
- * `games-played` cell, which holds the hidden words in place where the table scrolls.
- */
-export function GamesPlayed({ gamesPlayed, gamesInProgress }: GamesPlayedCount) {
-  if (gamesInProgress === 0) return gamesPlayed;
-  return (
-    <>
-      <span aria-hidden="true">
-        {gamesPlayed} ({gamesInProgress})
-      </span>
-      <span className="visually-hidden">
-        {gamesPlayed}, {gamesInProgress} in progress
-      </span>
-    </>
   );
 }
 

@@ -155,12 +155,11 @@ test("an 8×8 expanded row spans the standings' columns, GP among them", () => {
   }
 });
 
-test("a figure with Games in progress has them in brackets, which a screen reader gets in words", () => {
-  const [standings, ...rosters] = gamesPlayedCells(renderToString(<Leaderboard rows={[row]} />));
+test("a list of Picks has only the number in GP, with a Game in progress or not", () => {
+  const [, ...rosters] = gamesPlayedCells(renderToString(<Leaderboard rows={[row]} />));
 
-  expect(standings).toEqual(["5 (1)", "5, 1 in progress"]);
   const roster = [
-    ["3 (1)", "3, 1 in progress"],
+    ["3", "3"],
     ["2", "2"],
     ["—", "—"],
     ["0", "0"],
@@ -169,8 +168,90 @@ test("a figure with Games in progress has them in brackets, which a screen reade
   expect(rosters).toEqual([...roster, ...roster]);
 });
 
+const between = skater("Between Games", { gamesPlayed: 3 });
+
+/** The standings' own GP cells, leaving out those of the Picks, expanded or in the panel. */
+function standingsCells(html: string): [string, string][] {
+  const outsidePicks = html.replace(/<table class="picks">.*?<\/table>/gs, "");
+  return gamesPlayedCells(outsidePicks);
+}
+
+test("while one Roster has a Pick in a Game, every row has its count in brackets, (0) included", () => {
+  const rows = [
+    roster("chrisp", picks),
+    roster("tgmills", [between]),
+    // Its only Pick is Scratched, or its Country is Eliminated: no exception.
+    roster("zodiac", [skater("Scratched", { eliminated: true })]),
+  ];
+
+  for (const showPool of [false, true]) {
+    expect(standingsCells(renderToString(<Leaderboard rows={rows} showPool={showPool} />))).toEqual([
+      ["5 (1)", "5, 1 in progress"],
+      ["3 (0)", "3, 0 in progress"],
+      ["0 (0)", "0, 0 in progress"],
+    ]);
+  }
+});
+
+test("with no Pick of the table's Rosters in a Game, no row has brackets", () => {
+  const rows = [roster("chrisp", [between]), roster("tgmills", [])];
+
+  expect(standingsCells(renderToString(<Leaderboard rows={rows} />))).toEqual([
+    ["3", "3"],
+    ["0", "0"],
+  ]);
+});
+
+test("a combined ranking decides from all its own rows, whichever Pool has the Pick in a Game", () => {
+  const rows = [
+    roster("chrisp", [between]),
+    roster("tgmills", [between], { pool: "b" }),
+    roster("zodiac", picks, { pool: "c" }),
+  ];
+
+  expect(standingsCells(renderToString(<Leaderboard rows={rows} showPool />)).map(([seen]) => seen)).toEqual([
+    "3 (0)",
+    "3 (0)",
+    "5 (1)",
+  ]);
+});
+
+/** The words of each listed Pick's name cell: the name, then anything said about them after it. */
+function nameCells(html: string): string[] {
+  return [...html.matchAll(/<td class="pos">.*?<\/td><td>(.*?)<\/td>/gs)].map(([, cell]) =>
+    cell!
+      .replaceAll("<!-- -->", "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/ +/g, " ")
+      .trim(),
+  );
+}
+
+test("a Pick in a Game in progress has the Live tag after its name, in both formats, and no other does", () => {
+  const listed = [
+    ...picks,
+    goaltending("Canada", { draftPick: 5, gamesPlayed: 1, gamesInProgress: 1 }),
+    skater("Gone Home", { draftPick: 6, gamesPlayed: 4, eliminated: true }),
+  ];
+  const names = [
+    "In Progress Live",
+    "Between Games",
+    "Not Matched not matched",
+    "Awaiting Squad",
+    "Team G Canada Live",
+    "Gone Home Out",
+  ];
+
+  for (const pool of ["a", "d"] as const) {
+    const html = renderToString(<Leaderboard rows={[roster("chrisp", listed, { pool })]} />);
+    // Expanded, then in the panel.
+    expect(nameCells(html)).toEqual([...names, ...names]);
+    expect(html.match(/<span class="live-tag">Live<\/span>/g)).toHaveLength(4);
+  }
+});
+
 const STANDINGS_TIP = "Games played. The number in parentheses is how many picks are in a game right now.";
-const PICKS_TIP = "Games played. (1) means a game is in progress right now.";
+const PICKS_TIP = "Games played.";
 
 /**
  * What each GP heading in the page tells a screen reader about itself: the words of the tooltip that its button is
