@@ -1238,10 +1238,11 @@ code {
   }
 
   /*
-   * They open out on a wider phone, in one Pool's standings, as a combined ranking has no room to spare. A side
-   * gains a 16th of the extra width, so seven columns gain less than the screen does.
+   * They open out on a wider phone, in one Pool's standings, as a combined ranking has no room to spare, and not
+   * in a Manager page's summary. A side gains a 16th of the extra width, so seven columns gain less than the
+   * screen does.
    */
-  .leaderboard:not(:has(.pool-chip)) > * > tr > .number:not(.total) {
+  .leaderboard:not(:has(.pool-chip), .roster-section *) > * > tr > .number:not(.total) {
     padding-inline: clamp(0.09375rem, 0.09375rem + (100vw - 22.5rem) / 16, 0.5rem);
   }
 
