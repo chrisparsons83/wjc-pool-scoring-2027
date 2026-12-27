@@ -3,12 +3,18 @@ import { rosterFigure } from "../changes/changes.ts";
 import { useHighlight } from "../changes/live-changes.tsx";
 import { plural } from "../ui/plural.ts";
 import { SlidingRows } from "../ui/sliding-rows.tsx";
+import { TipHeading } from "../ui/tip-heading.tsx";
 import { isLeader } from "./leader.ts";
 import { GamesPlayed, PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
-import { managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
+import { formatOf, managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
 
-type Figure = { key: "gamesPlayed" | "goals" | "assists" | "wins" | "shutouts" | "today" | "left"; heading: string };
+type Figure = {
+  key: "gamesPlayed" | "goals" | "assists" | "wins" | "shutouts" | "today" | "left";
+  heading: string;
+  /** What the heading's tooltip says, if it has one. */
+  tip?: string;
+};
 
 /** Whether rows have a Left column: they do once any Country is Eliminated. */
 export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
@@ -17,11 +23,20 @@ export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
 
 const TODAY: Figure = { key: "today", heading: "Today" };
 const LEFT: Figure = { key: "left", heading: "Left" };
+const GAMES_PLAYED: Figure = {
+  key: "gamesPlayed",
+  heading: "GP",
+  tip: "Games played. The number in parentheses is how many picks are in a game right now.",
+};
 
-/** The figures that scroll sideways between Manager and Total. */
-function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
+/**
+ * The figures that scroll sideways between Manager and Total. A 10×10 Roster has one Pick from each Country,
+ * so nearly all have played the same number of Games, and its standings leave GP out.
+ */
+function figuresShown(showGamesPlayed: boolean, showPool: boolean, showLeft: boolean): Figure[] {
+  const gamesPlayed: Figure[] = showGamesPlayed ? [GAMES_PLAYED] : [];
   const stats: Figure[] = [
-    { key: "gamesPlayed", heading: "GP" },
+    ...gamesPlayed,
     { key: "goals", heading: "G" },
     { key: "assists", heading: "A" },
     { key: "wins", heading: "W" },
@@ -41,6 +56,8 @@ function figuresShown(showPool: boolean, showLeft: boolean): Figure[] {
  */
 export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]; showPool?: boolean }) {
   const showLeft = showsLeft(rows);
+  // The rows are all of one Pool format, whether they're a Pool's standings or a combined ranking.
+  const showGamesPlayed = rows.some(({ pool }) => formatOf(pool) === "8x8");
   const panelId = useId();
   // Settled on arrival, so a refresh that reorders the rows leaves the same Roster in the panel.
   const [selectedKey, setSelectedKey] = useState(() => rows[0] && rosterKey(rows[0]));
@@ -53,7 +70,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
         <RankedTable
           rows={rows}
           showPool={showPool}
-          figures={figuresShown(showPool, showLeft)}
+          figures={figuresShown(showGamesPlayed, showPool, showLeft)}
           markLeaders
           showAlsoIn
           selection={selected && { panelId, selectedRow: selected, onSelect: (row) => setSelectedKey(rosterKey(row)) }}
@@ -134,11 +151,15 @@ function RankedTable({
               Manager
             </th>
             {showPool && <th scope="col">Pool</th>}
-            {figures.map(({ key, heading }) => (
-              <th key={key} scope="col" className="number">
-                {heading}
-              </th>
-            ))}
+            {figures.map(({ key, heading, tip }) =>
+              tip ? (
+                <TipHeading key={key} heading={heading} tip={tip} className="number" />
+              ) : (
+                <th key={key} scope="col" className="number">
+                  {heading}
+                </th>
+              ),
+            )}
             <th scope="col" className="number total">
               Total
             </th>

@@ -79,9 +79,10 @@ test("a Roster's row has its Picks' games played added up, with an unmatched Pic
   expect(rows.some((row) => row.gamesPlayed > 0)).toBe(true);
 });
 
-/** Each table's column headings, in the order they come in the page. */
+/** Each table's column headings as they read, without any tooltip's words, in the order they come in the page. */
 function headings(html: string): string[][] {
-  return [...html.matchAll(/<thead>.*?<\/thead>/gs)].map(([head]) =>
+  const shown = html.replace(/<span[^>]*role="tooltip"[^>]*>.*?<\/span>/gs, "");
+  return [...shown.matchAll(/<thead>.*?<\/thead>/gs)].map(([head]) =>
     [...head.matchAll(/<th[^>]*>(.*?)<\/th>/gs)].map(([, heading]) => heading!.replace(/<[^>]+>|<!-- -->/g, "")),
   );
 }
@@ -123,6 +124,37 @@ test("GP is just before G in standings, a combined ranking and a Roster's Picks,
   expect(ranking).toEqual(["Rank", "Manager", "Pool", "GP", "G", "A", "W", "SO", "Today", "Total"]);
 });
 
+const PICK_COLUMNS = ["Pick", "Pos", "Player", "Country", "GP", "G", "A", "W", "SO", "Pts"];
+
+/** How many columns each expanded row spans. */
+function expansionSpans(html: string): number[] {
+  return [...html.matchAll(/<td colSpan="(\d+)" class="drill-in">/g)].map(([, span]) => Number(span));
+}
+
+test("10×10 standings and their combined ranking have no GP, with and without Left, but their lists of Picks do", () => {
+  for (const pool of ["d", "e"] as const) {
+    for (const left of [null, 3]) {
+      const rows = [roster("chrisp", picks, { pool, left })];
+      for (const showPool of [false, true]) {
+        const html = renderToString(<Leaderboard rows={rows} showPool={showPool} />);
+        const [standings, ...rosters] = headings(html);
+        expect(standings).not.toContain("GP");
+        expect(rosters).toEqual([PICK_COLUMNS, PICK_COLUMNS]);
+        // The Picks' GP cells only: the row has none, nor a count of Games in progress.
+        expect(gamesPlayedCells(html)).toHaveLength(2 * picks.length);
+        expect(expansionSpans(html)).toEqual([standings!.length]);
+      }
+    }
+  }
+});
+
+test("an 8×8 expanded row spans the standings' columns, GP among them", () => {
+  for (const showPool of [false, true]) {
+    const html = renderToString(<Leaderboard rows={[row]} showPool={showPool} />);
+    expect(expansionSpans(html)).toEqual([headings(html)[0]!.length]);
+  }
+});
+
 test("a figure with Games in progress has them in brackets, which a screen reader gets in words", () => {
   const [standings, ...rosters] = gamesPlayedCells(renderToString(<Leaderboard rows={[row]} />));
 
@@ -135,6 +167,44 @@ test("a figure with Games in progress has them in brackets, which a screen reade
   ];
   // Expanded, then in the panel.
   expect(rosters).toEqual([...roster, ...roster]);
+});
+
+const STANDINGS_TIP = "Games played. The number in parentheses is how many picks are in a game right now.";
+const PICKS_TIP = "Games played. (1) means a game is in progress right now.";
+
+/**
+ * What each GP heading in the page tells a screen reader about itself: the words of the tooltip that its button is
+ * described by. Fails for a heading that isn't announced as "GP", or has no button or tooltip.
+ */
+function gamesPlayedTips(html: string): string[] {
+  const found = [...html.matchAll(/<th[^>]*aria-label="GP"[^>]*>(.*?)<\/th>/gs)].map(([, cell]) => {
+    const id = /<button[^>]*aria-describedby="([^"]+)"[^>]*>GP<\/button>/.exec(cell!)![1]!;
+    return new RegExp(`<span[^>]*id="${id}"[^>]*role="tooltip"[^>]*>(.*?)</span>`).exec(cell!)![1]!;
+  });
+  expect(found).toHaveLength(headings(html).flat().filter((heading) => heading === "GP").length);
+  return found;
+}
+
+test("every GP heading has a tooltip saying what the numbers mean in its kind of table", () => {
+  for (const showPool of [false, true]) {
+    const eightByEight = renderToString(<Leaderboard rows={[row]} showPool={showPool} />);
+    // The standings, then the Picks expanded and in the panel.
+    expect(gamesPlayedTips(eightByEight)).toEqual([STANDINGS_TIP, PICKS_TIP, PICKS_TIP]);
+
+    const rows = [roster("chrisp", picks, { pool: "d" })];
+    const tenByTen = renderToString(<Leaderboard rows={rows} showPool={showPool} />);
+    expect(gamesPlayedTips(tenByTen)).toEqual([PICKS_TIP, PICKS_TIP]);
+  }
+});
+
+test("each GP tooltip on a page has its own id", () => {
+  const rows = [row, roster("tgmills", picks)];
+  const html = renderToString(<Leaderboard rows={rows} />);
+  const ids = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map(([, id]) => id);
+
+  // The standings' one, then each Roster's Picks expanded, and the first's in the panel.
+  expect(ids).toHaveLength(4);
+  expect(new Set(ids).size).toBe(4);
 });
 
 test("a change in GP alone is neither highlighted nor announced", () => {

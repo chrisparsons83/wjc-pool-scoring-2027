@@ -3,6 +3,7 @@ import { pickFigure, STAT_FIGURES, type StatFigure } from "../changes/changes.ts
 import { useHighlight } from "../changes/live-changes.tsx";
 import type { GamesPlayedCount } from "../scoring/scoring.ts";
 import { SideCode } from "../ui/country.tsx";
+import { TipHeading } from "../ui/tip-heading.tsx";
 import { pickNumber } from "./draft-order.ts";
 import type { ListedPlayer } from "./listed-pick.ts";
 import type { RosterPick } from "./pool-leaderboard.ts";
@@ -18,9 +19,7 @@ export function PickColumns() {
       <th scope="col">
         <span className="visually-hidden">Country</span>
       </th>
-      <th scope="col" className="number">
-        GP
-      </th>
+      <TipHeading heading="GP" tip="Games played. (1) means a game is in progress right now." className="number" />
       <StatColumns />
     </tr>
   );

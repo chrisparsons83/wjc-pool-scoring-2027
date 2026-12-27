@@ -130,6 +130,11 @@ components:
     backgroundColor: "{colors.teal}"
     textColor: "{colors.ink}"
     rounded: "{rounded.none}"
+  tooltip:
+    backgroundColor: "{colors.teal}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
   switcher-current:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.ground}"
@@ -153,7 +158,7 @@ It is dark for everyone. There is no light version and no theme picker.
 | `--ink` | `#fff6f6` | Text, heavy rules, the current pool in the switcher, the frames of the panel and the selected row |
 | `--red` | `#db1a1a` | Things happening now, and one set of stripes in the artwork |
 | `--aqua` (`--quiet`) | `#8cc7c4` | Secondary text, column headings, focus outlines, the underlines of the two sides in a link to a game page, a stripe in the artwork, the fill behind a figure that has just changed, and the fill of a ticked checkbox |
-| `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts |
+| `--teal` | `#2c687b` | The bar under the header, pool headings, the leader's row, the panel's header, toasts, tooltips |
 | `--line` | `#3d6974` | Lines between rows |
 | `--drill-in` | teal 22% over ground | An expanded roster |
 | `--dimmed` | ink 68% over ground | An eliminated pick, or a scratched player on a game page |
@@ -190,6 +195,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Managers in a game page's A to E columns | 88%, or 78% below 1200px | 450 | 1rem, or 0.875rem below 1200px. The pick number under each is 78% and 0.8125rem, in aqua |
 | Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
 | Toasts | 88% | 450, the player's name 720 | As body |
+| Tooltips | 88% | 450 | 0.875rem, line height 1.35 |
 | Handles over the draft board | 75% | 720 | 0.875rem |
 | Draft round numbers beside the draft board | 75% | 700 | 1rem, in aqua |
 | Player on the draft board | 78% | 700 | 0.9375rem, line height 1.2 |
@@ -209,7 +215,7 @@ In CSS, `body` sets family, size and width one at a time. With the `font` shorth
 
 One column, at most 40rem, with a 1rem gutter (0.75rem on phones). On phones, standings tables and the teal pool names above them run through the gutter to both screen edges, with their text still in line with the page title. Roster rows start closed and expand in place. The pool switcher and tabs wrap if enlarged text makes them too wide.
 
-A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, with the Left column and games in progress in GP, fit at 360px without scrolling. To manage that, the Rank column is narrower in tables with no Pool column, and the figures between Manager and Total are closer. The combined rankings are wider, and fit at 390px. At 360px both scroll with Left showing; without it the 8×8 one scrolls by a few pixels and the 10×10 one fits. Lists of picks fit at every width. A handle wraps between words only when its table is short of room, and the expand triangle stays after its last word. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
+A wide table scrolls inside its own box, so the page never scrolls sideways. In standings tables with expanding rows, Rank, Manager and Total stay pinned while the columns between them scroll. All Pools tables and a game's tables of players scroll as a whole. Phone spacing is tight enough that a pool's standings, with the Left column and, in an 8×8 pool, games in progress in GP, fit at 360px without scrolling. To manage that, the Rank column is narrower in tables with no Pool column, and the figures between Manager and Total are closer. The combined rankings are wider, and fit at 390px. At 360px the 8×8 one scrolls, by a few pixels without Left, and the 10×10 one, which has no GP column, fits with or without it. Lists of picks fit at every width. A handle wraps between words only when its table is short of room, and the expand triangle stays after its last word. If text is enlarged so far that the pinned columns would fill the table, nothing is pinned. Enlarged that far, a schedule row stacks, and a country's name may wrap under its flag.
 
 The first and last cells of a standings row, and of a roster's rows, have 0.75rem of space at the table's edge at every width, so text stays clear of the leader's fill and the selected row's frame. The columns between are set closer. In an expanded roster or the panel, "Out" can drop under a long name so the table fits.
 
@@ -298,13 +304,17 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 ## Other parts
 
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
-- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, country buttons, pool chips and toasts, and 1px `--line` between rows and under the headings of pick lists and `/check`.
+- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, country buttons, pool chips, toasts and tooltips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
 - The Live tag is ink on red, followed by the period. A live game in the bar links to its game page, on every page with a bar. A game's own page leaves itself out.
 - A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink.
 - A schedule row has the matchup, the game's state and its stage, and nothing about picks.
 - A game page's main content starts with a row, above the score and at every width: "Previous game" on the left and "Next game" on the right, in the order the schedule lists games. They are plain underlined links, at least 2.75rem tall, with no matchup, number, arrow or icon. The first game has only "Next game", still on the right, and the last only "Previous game", with nothing in place of the other. A screen reader calls the row "Previous and next games".
 - A roster starts with a narrow "Pick" column, right-aligned in aqua, with the pick number (2.04). Then every pick list has a narrow "Pos" column, with the position in aqua, centred both ways, and the player's name. A roster has flag and code next, then GP, and every list then has G, A, W, SO and Pts. A dash marks a column that doesn't apply (–), which is only a skater's W and SO, or a number that isn't known because the pick is unmatched (—). An eliminated pick is dimmed and tagged "Out". An unmatched one says "not matched". One awaiting its squad looks like any other pick, with 0s and no tag.
-- GP is games played. It's on pool standings, both combined rankings and every list of a roster's picks, as the first of the figures, just before G. It's "3", or "3 (1)" when one of the three is in progress, on one line, and never "(0)". A screen reader gets "3, 1 in progress". An unmatched pick has a dash (—) and one awaiting its squad 0. All Pools, the draft board, game pages and the summary of a roster on a manager page don't have it.
+- GP is games played. It's on the standings of 8×8 pools, the 8×8 combined ranking and every list of a roster's picks in every pool, as the first of the figures, just before G. The standings of 10×10 pools and the 10×10 combined ranking leave it out: a 10×10 roster has one pick from each country, so nearly every roster's is the same. A single pick's still varies. It's "3", or "3 (1)" when one of the three is in progress, on one line, and never "(0)". A screen reader gets "3, 1 in progress". An unmatched pick has a dash (—) and one awaiting its squad 0. All Pools, the draft board, game pages and the summary of a roster on a manager page don't have it.
+- Every GP heading has a tooltip, whether or not a game is in progress. The heading reads "GP" with a dotted underline, and the numbers under it do nothing of their own. In standings it says "Games played. The number in parentheses is how many picks are in a game right now.", and in a list of picks "Games played. (1) means a game is in progress right now."
+  - It opens on a tap or click, when a mouse is over the heading and on keyboard focus. It closes on a tap elsewhere, on Escape, and when the pointer or focus leaves. A second tap leaves it open. The pointer can move onto it.
+  - It's a flat teal box with ink text and a 2px ink border, at most 16rem wide, centred under the heading, or over it at the foot of the screen, and kept on the screen. It's in front of everything, so scrolling boxes and pinned columns don't cut it off.
+  - The heading's target is larger than its letters, without widening the column. A screen reader gets the column as "GP" and the text as the button's description. The code is in `src/ui/tip-heading.tsx`.
 - A game page's tables have a row for each player drafted in any pool, or country's goaltending, spelled as the first pool to draft them has it. They have no Pick or country column. Rows go by points in the game, then F, D, G, then how many pools drafted the player, then name. Scratched players come after everyone else from their country, in that same order.
   - Below 900px, the line of managers is in aqua at 0.8125rem: "**A** tgmills 1.08, **B** zodiac 2.01", in pool order, leaving out pools where nobody has the player. It wraps between entries, and inside one only when it doesn't fit on a line.
   - From 900px, each pool's column has the manager's handle with the pick number under it, or a dash (–) where nobody has the player. Its heading is the letter, and screen readers get "Pool A".
