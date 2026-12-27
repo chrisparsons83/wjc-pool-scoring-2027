@@ -704,7 +704,7 @@ td {
   color: var(--dimmed);
 }
 
-/* After a Pick's name, sized as "Out" is, and no taller than its line, so that rows don't move as it comes and goes. */
+/* After a Pick's name, sized as "Out" is. No taller than its line, so a row grows only if it drops under a long name. */
 .picks .live-tag {
   margin: 0 0 0 0.35rem;
   font-size: 0.8125rem;

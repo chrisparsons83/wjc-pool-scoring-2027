@@ -180,8 +180,8 @@ test("while one Roster has a Pick in a Game, every row has its count in brackets
   const rows = [
     roster("chrisp", picks),
     roster("tgmills", [between]),
-    // Its only Pick is Scratched, or its Country is Eliminated: no exception.
-    roster("zodiac", [skater("Scratched", { eliminated: true })]),
+    // Its only Pick's Country is Eliminated: no exception. Standings have no more of a Scratched one than its 0.
+    roster("zodiac", [skater("Gone Home", { eliminated: true })]),
   ];
 
   for (const showPool of [false, true]) {
