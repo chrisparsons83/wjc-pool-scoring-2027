@@ -432,8 +432,8 @@ td {
 }
 
 /*
- * "3 (1)" stays on one line. Positioned, so that the words for screen readers stay inside a table that
- * scrolls and don't widen the page.
+ * "3 (1)" stays on one line. Positioned, so that the words for screen readers that standings add stay inside a
+ * table that scrolls and don't widen the page.
  */
 .games-played {
   position: relative;
@@ -704,6 +704,13 @@ td {
   color: var(--dimmed);
 }
 
+/* After a Pick's name, sized as "Out" is. No taller than its line, so a row grows only if it drops under a long name. */
+.picks .live-tag {
+  margin: 0 0 0 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
 .eliminated-tag,
 .scratched-tag {
   margin-left: 0.35rem;
@@ -712,8 +719,8 @@ td {
   font-weight: 700;
 }
 
-/* In a Roster, "Out" can go under a long name, so that the table isn't wider than what holds it. */
-:is(.drill-in, .roster-panel) .eliminated-tag {
+/* In a Roster, "Out" or "Live" can go under a long name, so that the table isn't wider than what holds it. */
+:is(.drill-in, .roster-panel) :is(.eliminated-tag, .live-tag) {
   display: inline-block;
 }
 
@@ -1228,6 +1235,15 @@ code {
   /* The figures between Manager and Total are closer still. */
   .leaderboard > * > tr > .number:not(.total) {
     padding-inline: 0.09375rem;
+  }
+
+  /*
+   * They open out on a wider phone, in one Pool's standings, as a combined ranking has no room to spare, and not
+   * in a Manager page's summary. A side gains a 16th of the extra width, so seven columns gain less than the
+   * screen does.
+   */
+  .leaderboard:not(:has(.pool-chip), .roster-section *) > * > tr > .number:not(.total) {
+    padding-inline: clamp(0.09375rem, 0.09375rem + (100vw - 22.5rem) / 16, 0.5rem);
   }
 
   /* One Pool's ranks end at "T-9". A combined ranking, with its Pool column, runs to "T-23". */
