@@ -67,7 +67,7 @@ export function standingsChanges(before: Standings, after: Standings): Changes {
   const drafted = ({ rows }: Standings) =>
     rows.flatMap(({ handle, roster }) => roster.map((pick) => ({ ...pick, handle })));
   return {
-    highlights: withoutTodayAlone(changed(figures(before), figures(after)), after.rows.map(rosterNames)),
+    highlights: withoutTodayAlone(changed(figures(before), figures(after)), after.rows.map(rosterNamer)),
     toasts: scoringToasts(drafted(before), drafted(after)),
   };
 }
@@ -77,20 +77,20 @@ export function overviewChanges(before: Overview, after: Overview): Changes {
   const rosters = (overview: Overview) =>
     pools(overview).flatMap(({ pool, rows }) => rows.map((row) => ({ ...row, pool })));
   // A Pool with no Managers has no table, so its totals aren't on the page.
-  const totalled = (overview: Overview) => pools(overview).filter(({ rows }) => rows.length > 0);
+  const poolsWithTables = (overview: Overview) => pools(overview).filter(({ rows }) => rows.length > 0);
   const figures = (overview: Overview): Figure[] => [
     ...rosters(overview).flatMap((row) => rowFigures(row)),
-    ...totalled(overview).flatMap(({ pool, totals }): Figure[] => [
+    ...poolsWithTables(overview).flatMap(({ pool, totals }): Figure[] => [
       [poolFigure(pool, "total"), totals.total],
       [poolFigure(pool, "today"), totals.today],
     ]),
     ...overview.liveGames.map(scoreFigure),
   ];
-  const names = [
-    ...rosters(after).map(rosterNames),
-    ...totalled(after).map(({ pool }): RowNames => (figure) => poolFigure(pool, figure)),
+  const rowNamers = [
+    ...rosters(after).map(rosterNamer),
+    ...poolsWithTables(after).map(({ pool }): RowNamer => (figure) => poolFigure(pool, figure)),
   ];
-  return { highlights: withoutTodayAlone(changed(figures(before), figures(after)), names), toasts: null };
+  return { highlights: withoutTodayAlone(changed(figures(before), figures(after)), rowNamers), toasts: null };
 }
 
 export function scheduleChanges(before: Schedule, after: Schedule): Changes {
@@ -169,12 +169,12 @@ function changed(before: Figure[], after: Figure[]): Set<string> {
 }
 
 /** Names the figures of one row that has a Today and a Total. */
-type RowNames = (figure: "today" | "total") => string;
+type RowNamer = (figure: "today" | "total") => string;
 
-const rosterNames = (roster: { pool: Pool; handle: string }): RowNames => (figure) => rosterFigure(roster, figure);
+const rosterNamer = (roster: { pool: Pool; handle: string }): RowNamer => (figure) => rosterFigure(roster, figure);
 
 /** Today goes back to 0 for everyone at midnight, which isn't news. It counts only when the Total changed too. */
-function withoutTodayAlone(highlights: Set<string>, rows: RowNames[]): Set<string> {
+function withoutTodayAlone(highlights: Set<string>, rows: RowNamer[]): Set<string> {
   for (const nameOf of rows) {
     if (!highlights.has(nameOf("total"))) highlights.delete(nameOf("today"));
   }

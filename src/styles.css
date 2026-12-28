@@ -500,8 +500,8 @@ td {
   font-weight: 700;
 }
 
-:is(.leaderboard, .compact) td.name,
-.compact > tfoot th {
+.leaderboard td.name,
+.compact > :is(tbody, tfoot) > tr > .name {
   font-size: 1.1rem;
   font-weight: 720;
 }
@@ -1235,8 +1235,8 @@ code {
     padding-inline: 0.25rem;
   }
 
-  :is(.leaderboard, .compact) td.name,
-  .compact > tfoot th {
+  .leaderboard td.name,
+  .compact > :is(tbody, tfoot) > tr > .name {
     font-size: 0.9375rem;
   }
 
@@ -1563,8 +1563,7 @@ code {
     width: 2.75rem;
   }
 
-  .compact td.name,
-  .compact > tfoot th {
+  .compact > :is(tbody, tfoot) > tr > .name {
     font-size: 0.9rem;
   }
 
