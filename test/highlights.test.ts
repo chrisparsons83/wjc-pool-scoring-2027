@@ -132,6 +132,29 @@ test("All Pools highlights Total, and Today with it, in the right Pool", async (
   ]);
 });
 
+test("All Pools highlights a Pool's Total, and its Today only when that Total changed too, never its Left", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  const before = getOverview(edge);
+  const after = structuredClone(before);
+  const [scored, reset] = after.formats[0]!.pools;
+  Object.assign(scored!.totals, { left: 9, today: 2, total: 2 });
+  // Today's reset at midnight.
+  Object.assign(reset!.totals, { today: 5 });
+
+  expect(sorted(overviewChanges(before, after))).toEqual(["pool a today", "pool a total"]);
+});
+
+test("a Pool's figures on All Pools aren't highlighted when it first has a table", async () => {
+  const edge = createHarness();
+  const before = getOverview(edge);
+  await syncSheets(edge);
+  const after = getOverview(edge);
+  after.formats[0]!.pools[0]!.totals.total = 1;
+
+  expect(sorted(overviewChanges(before, after))).toEqual([]);
+});
+
 test("a Game's score is highlighted, but not its period or the Game coming into play", () => {
   const game: LiveGame = { number: 10, home: "Finland", guest: "Latvia", homeScore: 0, guestScore: 0, period: "1" };
   const bar = (...liveGames: LiveGame[]) => ({ rows: [], liveGames });

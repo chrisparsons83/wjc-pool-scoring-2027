@@ -28,6 +28,9 @@ export type StatFigure = (typeof STAT_FIGURES)[number];
 export const rosterFigure = (roster: { pool: Pool; handle: string }, figure: string) =>
   `roster ${rosterKey(roster)} ${figure}`;
 
+/** Names one figure in a Pool's total row on All Pools. */
+export const poolFigure = (pool: Pool, figure: string) => `pool ${pool} ${figure}`;
+
 /** Names one figure of a Pick, wherever it's listed. */
 export const pickFigure = (pick: PickPlace, figure: StatFigure) => `pick ${pickKey(pick)} ${figure}`;
 
@@ -64,19 +67,30 @@ export function standingsChanges(before: Standings, after: Standings): Changes {
   const drafted = ({ rows }: Standings) =>
     rows.flatMap(({ handle, roster }) => roster.map((pick) => ({ ...pick, handle })));
   return {
-    highlights: withoutTodayAlone(changed(figures(before), figures(after)), after.rows),
+    highlights: withoutTodayAlone(changed(figures(before), figures(after)), after.rows.map(rosterNames)),
     toasts: scoringToasts(drafted(before), drafted(after)),
   };
 }
 
 export function overviewChanges(before: Overview, after: Overview): Changes {
-  const rosters = ({ formats }: Overview) =>
-    formats.flatMap(({ pools }) => pools).flatMap(({ pool, rows }) => rows.map((row) => ({ ...row, pool })));
+  const pools = ({ formats }: Overview) => formats.flatMap(({ pools }) => pools);
+  const rosters = (overview: Overview) =>
+    pools(overview).flatMap(({ pool, rows }) => rows.map((row) => ({ ...row, pool })));
+  // A Pool with no Managers has no table, so its totals aren't on the page.
+  const totalled = (overview: Overview) => pools(overview).filter(({ rows }) => rows.length > 0);
   const figures = (overview: Overview): Figure[] => [
     ...rosters(overview).flatMap((row) => rowFigures(row)),
+    ...totalled(overview).flatMap(({ pool, totals }): Figure[] => [
+      [poolFigure(pool, "total"), totals.total],
+      [poolFigure(pool, "today"), totals.today],
+    ]),
     ...overview.liveGames.map(scoreFigure),
   ];
-  return { highlights: withoutTodayAlone(changed(figures(before), figures(after)), rosters(after)), toasts: null };
+  const names = [
+    ...rosters(after).map(rosterNames),
+    ...totalled(after).map(({ pool }): RowNames => (figure) => poolFigure(pool, figure)),
+  ];
+  return { highlights: withoutTodayAlone(changed(figures(before), figures(after)), names), toasts: null };
 }
 
 export function scheduleChanges(before: Schedule, after: Schedule): Changes {
@@ -154,10 +168,15 @@ function changed(before: Figure[], after: Figure[]): Set<string> {
   return new Set(after.filter(([name, value]) => was.has(name) && was.get(name) !== value).map(([name]) => name));
 }
 
+/** Names the figures of one row that has a Today and a Total. */
+type RowNames = (figure: "today" | "total") => string;
+
+const rosterNames = (roster: { pool: Pool; handle: string }): RowNames => (figure) => rosterFigure(roster, figure);
+
 /** Today goes back to 0 for everyone at midnight, which isn't news. It counts only when the Total changed too. */
-function withoutTodayAlone(highlights: Set<string>, rosters: { pool: Pool; handle: string }[]): Set<string> {
-  for (const roster of rosters) {
-    if (!highlights.has(rosterFigure(roster, "total"))) highlights.delete(rosterFigure(roster, "today"));
+function withoutTodayAlone(highlights: Set<string>, rows: RowNames[]): Set<string> {
+  for (const nameOf of rows) {
+    if (!highlights.has(nameOf("total"))) highlights.delete(nameOf("today"));
   }
   return highlights;
 }

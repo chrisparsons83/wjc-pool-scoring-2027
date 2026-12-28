@@ -88,7 +88,7 @@ A country allowing no goals in a game's regulation and overtime, even if its goa
 _Avoid_: Clean sheet
 
 **Total**:
-The points a pick or a roster has scored: one for each goal, assist, win and shutout.
+The points a pick, a roster or a pool has scored: one for each goal, assist, win and shutout. A pool's is the sum of its rosters', so a player drafted in two pools counts in both.
 _Avoid_: Score (a game has a score)
 
 **Today**:
@@ -105,7 +105,7 @@ _Avoid_: Winner
 The standings of every roster in one pool format, ranked together.
 
 **Left**:
-How many of a roster's picks aren't eliminated. It has no bearing on standings.
+How many of a roster's picks aren't eliminated. A pool's is the sum of its rosters'. It has no bearing on standings.
 
 **Squad**:
 The players IIHF lists for a country in the tournament. IIHF publishes each country's separately, shortly before the first game, and can add players to it during the tournament.
