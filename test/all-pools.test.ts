@@ -70,6 +70,21 @@ test("the overview stacks each Pool's own standings, grouped by Pool format", as
   ]);
 });
 
+test("the overview totals each Pool's Left, Today and Total from its Rosters", async () => {
+  const edge = createHarness();
+  // The day one of Pool B's Countries played.
+  edge.setNow("2025-12-28T23:00:00Z");
+  await syncSheets(edge);
+  await syncSchedule(edge);
+  for (const number of [6, 10, 15, 26]) await syncGame(edge, number);
+
+  const { pools } = getOverview(edge).formats[0]!;
+
+  // Pool B's Rosters have 3, 3, 3, 3, 5, 2, 3 and 6 Picks left, zodiac's 2 points are Today's, and their
+  // Totals are 2, 2, 1, 1 and four 0s.
+  expect(pools[1]!.totals).toEqual({ left: 28, today: 2, total: 6 });
+});
+
 test("a combined ranking's figures and drill-in are the Pool page's", async () => {
   const edge = await afterFourGames();
 

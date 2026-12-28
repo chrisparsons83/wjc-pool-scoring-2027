@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { rosterFigure } from "../changes/changes.ts";
+import { poolFigure, rosterFigure } from "../changes/changes.ts";
 import { useHighlight } from "../changes/live-changes.tsx";
 import { SlidingRows } from "../ui/sliding-rows.tsx";
-import type { Overview, OverviewRow } from "./all-pools.ts";
+import type { Overview, OverviewRow, PoolTotals } from "./all-pools.ts";
 import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
 import { isLeader } from "./leader.ts";
@@ -34,12 +34,16 @@ export function OverviewPage({ overview }: { overview: Overview }) {
               <a href={standingsPath(format)}>{formatName(format)}</a>
             </h2>
             <div className="pools">
-              {pools.map(({ pool, rows }) => (
+              {pools.map(({ pool, rows, totals }) => (
                 <section key={pool}>
                   <h3>
                     <a href={standingsPath(pool)}>{poolName(pool)}</a>
                   </h3>
-                  {rows.length === 0 ? <p>No managers yet.</p> : <CompactTable pool={pool} rows={rows} />}
+                  {rows.length === 0 ? (
+                    <p>No managers yet.</p>
+                  ) : (
+                    <CompactTable pool={pool} rows={rows} totals={totals} />
+                  )}
                 </section>
               ))}
             </div>
@@ -50,7 +54,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
   );
 }
 
-function CompactTable({ pool, rows }: { pool: Pool; rows: OverviewRow[] }) {
+function CompactTable({ pool, rows, totals }: { pool: Pool; rows: OverviewRow[]; totals: PoolTotals }) {
   const highlight = useHighlight();
   const showLeft = showsLeft(rows);
   return (
@@ -90,6 +94,22 @@ function CompactTable({ pool, rows }: { pool: Pool; rows: OverviewRow[] }) {
             </tr>
           ))}
         </SlidingRows>
+        {/* Outside the rows that slide, as it's no ranked Roster and stays put. */}
+        <tfoot>
+          <tr>
+            <td className="rank" />
+            <th scope="row" className="name">
+              Pool total
+            </th>
+            {showLeft && <td className="number">{totals.left}</td>}
+            <td className="number" {...highlight(poolFigure(pool, "today"))}>
+              {totals.today}
+            </td>
+            <td className="number total" {...highlight(poolFigure(pool, "total"))}>
+              {totals.total}
+            </td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   );

@@ -23,7 +23,8 @@ test.each<[string, Standing[], string[]]>([
   ["everyone tied for first", [["T-1", "duck", 9], ["T-1", "sprx", 9], ["3", "juno", 2]], ["duck", "sprx"]],
 ])("standings highlight %s", (_, standings, leaders) => {
   const rows = standings.map(row);
-  const overview = { formats: [{ format: "8x8" as const, pools: [{ pool: "a" as const, rows }] }] };
+  const totals = { left: null, today: 0, total: rows.reduce((sum, { total }) => sum + total, 0) };
+  const overview = { formats: [{ format: "8x8" as const, pools: [{ pool: "a" as const, rows, totals }] }] };
   const fresh = { readAt: new Date(), updatedAt: null, liveGames: [], firstGameStart: null, refreshFrom: null };
 
   expect(highlighted(renderToString(<Leaderboard rows={rows} />))).toEqual(leaders);

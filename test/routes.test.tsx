@@ -463,6 +463,59 @@ test("/all renders each Pool's table under its format, linking to the Pools and 
   expect(html).not.toContain("<button");
 });
 
+/** The rows of each Pool's table on All Pools, as their cells' HTML. */
+function overviewTables(html: string): { body: string[]; foot: string[] }[] {
+  const rowsIn = (section: string) => [...section.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(([, cells]) => cells!);
+  return [...html.matchAll(/<table class="compact">.*?<\/table>/gs)].map(([table]) => ({
+    body: rowsIn(/<tbody>(.*?)<\/tbody>/s.exec(table)?.[1] ?? ""),
+    foot: rowsIn(/<tfoot>(.*?)<\/tfoot>/s.exec(table)?.[1] ?? ""),
+  }));
+}
+
+test("each Pool's table on /all ends with a Pool total row, with no rank, showing 0s before any points", async () => {
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  await syncSheets(edge);
+  await syncSchedule(edge);
+
+  const tables = overviewTables(renderToString(<OverviewPage overview={getOverview(edge)} />));
+
+  expect(tables).toHaveLength(5);
+  for (const { foot } of tables) {
+    expect(foot).toEqual([
+      '<td class="rank"></td><th scope="row" class="name">Pool total</th><td class="number">0</td><td class="number total">0</td>',
+    ]);
+  }
+});
+
+test("the Pool total row has Left only when its table does", async () => {
+  const edge = createHarness();
+  await syncSheets(edge);
+  await serveResults(edge, 21);
+  const overview = getOverview(edge);
+
+  const tables = overviewTables(renderToString(<OverviewPage overview={overview} />));
+
+  const pools = overview.formats.flatMap(({ pools }) => pools);
+  for (const [index, { body, foot }] of tables.entries()) {
+    const { left, today, total } = pools[index]!.totals;
+    expect(left).toBeGreaterThan(0);
+    // The same columns as a Roster's row.
+    expect(foot[0]!.match(/<t[dh]/g)).toHaveLength(body[0]!.match(/<td/g)!.length);
+    expect(readable(foot[0]!).trim().split(/\s+/)).toEqual(["Pool", "total", `${left}`, `${today}`, `${total}`]);
+  }
+});
+
+test("a Pool with no Managers says so on /all, with no table and no Pool total row", async () => {
+  // No sheet has been read, so no Pool has a Manager.
+  const edge = createHarness();
+
+  const html = readable(renderToString(<OverviewPage overview={getOverview(edge)} />));
+
+  expect(html.match(/No managers yet\./g)).toHaveLength(5);
+  expect(html).not.toContain("Pool total");
+});
+
 /** The drill-in under one Manager's row. */
 function drillIn(html: string, handle: string): string {
   const row = html.slice(html.indexOf(`>${handle}</button>`));

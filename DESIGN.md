@@ -303,8 +303,9 @@ The 10 and 8 seconds count only while the page is visible. With `prefers-reduced
 
 ## Other parts
 
+- Each pool's table on All Pools ends with a "Pool total" row: the sum of its rosters' Today and Total, and Left when the table has it. It has a 3px ink rule above it, no fill and no rank, its label is weighted like a handle, and its total is the size of an ordinary roster's. It is never a leader's row and doesn't move when rows do. Its Total and Today are highlighted by the same rules as a roster's. No other page has it.
 - Surfaces are flat. There are no drop shadows. The selected row's frame is an inset `box-shadow` because a border would shift the pinned cells.
-- Borders are 3px ink under standings column headings and day names and around the panel, 2px around switcher buttons, country buttons, pool chips, toasts and tooltips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
+- Borders are 3px ink under standings column headings and day names, above the Pool total row on All Pools and around the panel, 2px around switcher buttons, country buttons, pool chips, toasts and tooltips, and 1px `--line` between rows and under the headings of pick lists and `/check`.
 - The Live tag is ink on red. On a game it's followed by the period, and after a pick's name it stands alone at 0.8125rem, as "Out" does. A live game in the bar links to its game page, on every page with a bar. A game's own page leaves itself out.
 - A link to a game page, in the bar or on the schedule, has a 1px aqua underline under its two country names or codes, and nothing else in it is underlined. On hover the underline is 2px ink.
 - A schedule row has the matchup, the game's state and its stage, and nothing about picks.

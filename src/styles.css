@@ -500,12 +500,14 @@ td {
   font-weight: 700;
 }
 
-:is(.leaderboard, .compact) td.name {
+.leaderboard td.name,
+.compact > :is(tbody, tfoot) > tr > .name {
   font-size: 1.1rem;
   font-weight: 720;
 }
 
-:is(.leaderboard, .compact) > tbody > tr > .total {
+/* The total's size is any Roster's. All Pools has a Pool total row after its Rosters. */
+:is(.leaderboard, .compact) > :is(tbody, tfoot) > tr > .total {
   font-size: 1.5rem;
   font-stretch: 105%;
   font-weight: 850;
@@ -534,6 +536,22 @@ td {
 
 .compact .name {
   overflow-wrap: anywhere;
+}
+
+/* A Pool total row, ruled off from the Rosters it adds up. */
+.compact > tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.compact > tfoot > tr > * {
+  border-top: 3px solid var(--ink);
+}
+
+/* It names its row as a handle does, rather than a column, and stays on one line. */
+.compact > tfoot th {
+  color: var(--ink);
+  font-stretch: 88%;
+  white-space: nowrap;
 }
 
 /* Rows that change place would otherwise take the page's scroll position with them. */
@@ -1217,7 +1235,8 @@ code {
     padding-inline: 0.25rem;
   }
 
-  :is(.leaderboard, .compact) td.name {
+  .leaderboard td.name,
+  .compact > :is(tbody, tfoot) > tr > .name {
     font-size: 0.9375rem;
   }
 
@@ -1274,7 +1293,7 @@ code {
     min-width: 1.5rem;
   }
 
-  :is(.leaderboard, .compact) > tbody > tr > .total {
+  :is(.leaderboard, .compact) > :is(tbody, tfoot) > tr > .total {
     font-size: 1.2rem;
   }
 
@@ -1544,11 +1563,11 @@ code {
     width: 2.75rem;
   }
 
-  .compact td.name {
+  .compact > :is(tbody, tfoot) > tr > .name {
     font-size: 0.9rem;
   }
 
-  .compact > tbody > tr > .total {
+  .compact > :is(tbody, tfoot) > tr > .total {
     font-size: 1.2rem;
   }
 
