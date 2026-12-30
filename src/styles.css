@@ -1286,7 +1286,9 @@ code {
     min-width: 2.65rem;
   }
 
-  /* Normal width and smaller, so the All pages' five tabs fit on one line from 360px. */
+  /* Normal width and smaller, so the All pages' five tabs fit on one line from 360px. Pool pages
+     match, so the letters don't change between them. The full row keeps any games in play under the
+     tabs, not beside them. */
   .tabs {
     width: 100%;
     font-stretch: 100%;
