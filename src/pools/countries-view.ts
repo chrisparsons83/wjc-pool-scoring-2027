@@ -5,14 +5,14 @@ import { getGroupTables } from "../games/stored-group-tables.ts";
 import { eliminatedCountries } from "../scoring/elimination.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
 
-export interface StandingCountry extends GroupTableRow {
+export interface GroupTableCountry extends GroupTableRow {
   eliminated: boolean;
 }
 
 /** Every Country, by Group. */
 export interface CountriesView extends LiveData {
   /** Each in the order IIHF ranks them. Empty while no Group table is stored. */
-  groups: { group: Group; rows: StandingCountry[] }[];
+  groups: { group: Group; rows: GroupTableCountry[] }[];
 }
 
 export function getCountriesView({ db, now }: Pick<Edge, "db" | "now">): CountriesView {

@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { countriesChanges, countryChanges } from "../src/changes/changes.ts";
 import { syncGame, syncGroupTables, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { CountriesPage } from "../src/pools/countries-page.tsx";
@@ -11,7 +11,21 @@ import { getGameView } from "../src/pools/game-view.ts";
 import { isStandingsPage } from "../src/pools/pool.ts";
 import { SchedulePage } from "../src/pools/schedule-page.tsx";
 import { getSchedule } from "../src/pools/schedule.ts";
-import { createHarness, type Harness, readable, serveResults, syncWithGame10InPlay } from "./harness.ts";
+import { syncSheets } from "../src/sheets/sync-sheets.ts";
+import {
+  createHarness,
+  type Harness,
+  type PlayerEntry,
+  readable,
+  serveResults,
+  syncWithGame10InPlay,
+} from "./harness.ts";
+
+/** The figures highlighted while a page is rendered, by name. A server render has no earlier read to compare with. */
+const highlighted = vi.hoisted(() => new Set<string>());
+vi.mock("../src/changes/live-changes.tsx", () => ({
+  useHighlight: () => (name: string) => ({ "data-changed": highlighted.has(name) ? "on" : undefined }),
+}));
 
 const countriesHtml = (edge: Harness) => renderToString(<CountriesPage page={getCountriesView(edge)} />);
 const countryHtml = (edge: Harness, code: "CAN" | "FIN" | "LAT" = "FIN") =>
@@ -24,16 +38,19 @@ const rows = (html: string) =>
   );
 const links = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map(([, href]) => href);
 
-/** Partway through Finland v Latvia, with a squad for Finland: a drafted skater, two undrafted Players and a goalie. */
+/** Finland's squad: a drafted skater, two undrafted ones and a goalie. */
+const FINNS: PlayerEntry[] = [
+  { id: "3140097", givenName: "Oliver", familyName: "SUVANTO", position: "F" }, // 2 assists
+  { id: "3141074", givenName: "Mikko", familyName: "HAKALA", position: "F" }, // a goal
+  { id: "4", givenName: "Arttu", familyName: "AALTO", position: "D" },
+  { id: "1", givenName: "Petteri", familyName: "RIMPINEN", position: "GK" },
+];
+
+/** Partway through Finland v Latvia, with a squad for Finland. */
 async function finlandInPlay(): Promise<Harness> {
   const edge = createHarness();
   await syncWithGame10InPlay(edge);
-  edge.servePlayers("FIN", [
-    { id: "3140097", givenName: "Oliver", familyName: "SUVANTO", position: "F" }, // 2 assists
-    { id: "3141074", givenName: "Mikko", familyName: "HAKALA", position: "F" }, // a goal
-    { id: "4", givenName: "Arttu", familyName: "AALTO", position: "D" },
-    { id: "1", givenName: "Petteri", familyName: "RIMPINEN", position: "GK" },
-  ]);
+  edge.servePlayers("FIN", FINNS);
   await syncPlayers(edge);
   return edge;
 }
@@ -193,7 +210,51 @@ test("a changed figure in a Group table is highlighted, but not rank, GP or a ro
   expect(countriesChanges(empty, before)).toEqual({ highlights: new Set(), toasts: null });
 });
 
-test("points scored are highlighted on a Country's page, for drafted and undrafted alike, but never GP, and nothing is announced", async () => {
+/** The figures a page's cells show as highlighted, given those that changed. */
+function shownAsChanged(changed: Set<string>, render: () => string): string[] {
+  for (const name of changed) highlighted.add(name);
+  try {
+    return [...render().matchAll(/<td[^>]*data-changed="on"[^>]*>(.*?)<\/td>/g)].map(([, figure]) => readable(figure!));
+  } finally {
+    highlighted.clear();
+  }
+}
+
+test("both pages show each changed figure highlighted in its own cell", async () => {
+  const edge = await finlandInPlay();
+  await syncGroupTables(edge);
+
+  const inGroupTable = ["wins", "goalsFor", "goalsAgainst", "points"].map((figure) => `country Finland ${figure}`);
+  expect(shownAsChanged(new Set(inGroupTable), () => countriesHtml(edge))).toEqual(["2", "11", "6", "7"]);
+
+  const { id } = getCountryView(edge, "FIN").players.find(({ name }) => name === "Oliver Suvanto")!;
+  const onCountryPage = ["goals", "assists", "total"].map((figure) => `player ${id} ${figure}`);
+  expect(shownAsChanged(new Set(onCountryPage), () => countryHtml(edge))).toEqual(["0", "2", "2"]);
+});
+
+test("points scored are highlighted on a Country's page, for drafted and undrafted alike", async () => {
+  const edge = createHarness();
+  edge.servePlayers("FIN", FINNS);
+  await syncSheets(edge);
+  await syncPlayers(edge);
+  const before = getCountryView(edge, "FIN");
+  await syncWithGame10InPlay(edge);
+  const after = getCountryView(edge, "FIN");
+
+  const { highlights } = countryChanges(before, after);
+
+  const id = (name: string) => after.players.find((row) => row.name === name)!.id;
+  expect(sorted(highlights)).toEqual(
+    expect.arrayContaining([
+      `player ${id("Oliver Suvanto")} assists`,
+      `player ${id("Oliver Suvanto")} total`,
+      `player ${id("Mikko Hakala")} goals`,
+      `player ${id("Mikko Hakala")} total`,
+    ]),
+  );
+});
+
+test("a win and a shutout are highlighted in a Country's Goaltending, but never GP, and nothing is announced", async () => {
   const edge = await finlandInPlay();
   const before = getCountryView(edge, "FIN");
   edge.serveGame(10, "regulation");

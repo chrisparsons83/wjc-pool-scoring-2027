@@ -193,6 +193,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
 | A country's place in its group, on its page | 88% | 700 | 1.1rem |
+| Ranks and country names in a group table | 88% | 700 | As body. Pts is 800 |
 | Managers in a game or country page's A to E columns | 88%, or 78% below 1200px | 450 | 1rem, or 0.875rem below 1200px. The pick number under each is 78% and 0.8125rem, in aqua |
 | Matchups, "Also in", the lines under the header's title, game states | 88% | varies | 1.05rem, 0.9rem or 0.875rem |
 | Toasts | 88% | 450, the player's name 720 | As body |

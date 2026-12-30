@@ -5,7 +5,7 @@ import { SideLink } from "../ui/country.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
 import { TipHeading } from "../ui/tip-heading.tsx";
 import { AllHeader } from "./all-header.tsx";
-import type { CountriesView, StandingCountry } from "./countries-view.ts";
+import type { CountriesView, GroupTableCountry } from "./countries-view.ts";
 import { EliminatedTag, GAMES_PLAYED_TIPS } from "./pick-table.tsx";
 
 /** The columns after GP. Goals for and against are left off a phone, so that Countries' full names fit. */
@@ -38,7 +38,7 @@ export function CountriesPage({ page: { groups, updatedAt, liveGames } }: { page
   );
 }
 
-function GroupTable({ group, rows }: { group: Group; rows: StandingCountry[] }) {
+function GroupTable({ group, rows }: { group: Group; rows: GroupTableCountry[] }) {
   const highlight = useHighlight();
   const headingId = `group-${group}`;
   return (

@@ -125,7 +125,7 @@ _Avoid_: Roster (a manager's picks), squad (the whole tournament's players), act
 
 **Scratched**:
 In a country's squad but not in its lineup for a game, whatever the reason. It says nothing about any other game. Goaltending is never scratched.
-_Avoid_: Out (the tag on an eliminated pick), injured, inactive
+_Avoid_: Out (the tag on an eliminated pick or country), injured, inactive
 
 **Games played**:
 How many games a player or a country's goaltending has played in, counting one in progress. A pick's is that of whoever it drafted. A skater plays in a game when they're in their country's lineup for it, or have a point in it. Goaltending plays in all its country's games. A roster's is the sum of its picks'. It has no bearing on standings.
@@ -145,4 +145,4 @@ _Avoid_: Alias
 
 **Eliminated**:
 A country with no more games to play. A pick is eliminated when its country is.
-_Avoid_: Out (except as the tag on an eliminated pick), dead, knocked out
+_Avoid_: Out (except as the tag on an eliminated pick or country), dead, knocked out
