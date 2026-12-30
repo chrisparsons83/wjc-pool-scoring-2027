@@ -1286,6 +1286,18 @@ code {
     min-width: 2.65rem;
   }
 
+  /* Normal width and smaller, so the All pages' five tabs fit on one line from 360px. */
+  .tabs {
+    width: 100%;
+    font-stretch: 100%;
+    font-size: 0.875rem;
+  }
+
+  .tabs a {
+    min-width: 2.75rem;
+    padding-inline: 0.5625rem;
+  }
+
   th,
   td {
     padding-inline: 0.25rem;
