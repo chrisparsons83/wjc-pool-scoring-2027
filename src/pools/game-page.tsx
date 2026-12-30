@@ -4,12 +4,12 @@ import { SideName } from "../ui/country.tsx";
 import { GameState, Matchup } from "../ui/game-summary.tsx";
 import { LiveGames } from "../ui/live-games.tsx";
 import { AllHeader } from "./all-header.tsx";
-import { pickNumber } from "./draft-order.ts";
-import type { DraftedPlayer, PoolPick } from "./drafted-player.ts";
+import { DraftedBy, ManagersToggle, PoolCells, PoolColumns } from "./drafted-by.tsx";
+import type { DraftedPlayer } from "./drafted-player.ts";
 import type { CountryPlayers, GameView } from "./game-view.ts";
 import { GoalList } from "./goal-list.tsx";
 import { PlayerCells, PlayerColumns, StatCells, StatColumns } from "./pick-table.tsx";
-import { gamePath, type Pool, POOLS } from "./pool.ts";
+import { gamePath } from "./pool.ts";
 
 export function GamePage({ page }: { page: GameView }) {
   const { game, previousGameNumber, nextGameNumber, goals, countries, updatedAt, liveGames } = page;
@@ -30,7 +30,7 @@ export function GamePage({ page }: { page: GameView }) {
         </nav>
         <section className="game-summary">
           <h2>
-            <Matchup game={game} />
+            <Matchup game={game} linksCountries />
           </h2>
           <p>
             <GameState game={game} />
@@ -45,13 +45,11 @@ export function GamePage({ page }: { page: GameView }) {
 }
 
 /**
- * On a narrow screen a pair of buttons chooses which Country's Players show, and a checkbox whether
- * each has a line of who drafted them. A wide one has both tables, with a column for each Pool instead.
- * The server's HTML is the same for every viewer, so the stylesheet picks one.
+ * On a narrow screen a pair of buttons chooses which Country's Players show. A wide one has both tables. The
+ * server's HTML is the same for every viewer, so the stylesheet picks one.
  */
 function DraftedPlayers({ countries }: { countries: CountryPlayers[] }) {
   const [chosen, setChosen] = useState(0);
-  const [showManagers, setShowManagers] = useState(true);
   const id = useId();
   const listId = (index: number) => `${id}-${index}`;
   return (
@@ -69,21 +67,11 @@ function DraftedPlayers({ countries }: { countries: CountryPlayers[] }) {
           </button>
         ))}
       </div>
-      <label className="show-managers">
-        {/* Without autocomplete off, Firefox brings back an unticked box on a reload. */}
-        <input
-          type="checkbox"
-          autoComplete="off"
-          checked={showManagers}
-          onChange={(event) => setShowManagers(event.target.checked)}
-        />
-        Show managers
-      </label>
-      <div className={showManagers ? undefined : "hide-managers"}>
+      <ManagersToggle>
         {countries.map((side, index) => (
           <CountryTable key={side.country} id={listId(index)} side={side} chosen={index === chosen} />
         ))}
-      </div>
+      </ManagersToggle>
     </>
   );
 }
@@ -113,12 +101,7 @@ function CountryTable({
               <tr>
                 <PlayerColumns />
                 <StatColumns />
-                {POOLS.map((pool) => (
-                  <th key={pool} scope="col" className="in-pool">
-                    <span className="visually-hidden">Pool </span>
-                    {pool.toUpperCase()}
-                  </th>
-                ))}
+                <PoolColumns />
               </tr>
             </thead>
             <tbody>
@@ -143,42 +126,7 @@ function PlayerRow({ player }: { player: DraftedPlayer }) {
         <DraftedBy picks={picks} />
       </PlayerCells>
       <StatCells player={player} figureName={(figure) => playerFigure(player, figure)} />
-      {POOLS.map((pool) => (
-        <PoolCell key={pool} pool={pool} picks={picks} />
-      ))}
+      <PoolCells picks={picks} />
     </tr>
-  );
-}
-
-/** "A tgmills 1.08, B zodiac 2.01", for a narrow screen. */
-function DraftedBy({ picks }: { picks: PoolPick[] }) {
-  return (
-    <span className="drafted-by">
-      {picks.map(({ pool, handle, draftPick }, index) => (
-        // The space is between the entries, so that a line breaks there first.
-        <span key={`${pool} ${draftPick}`}>
-          <span className="entry">
-            <strong>{pool.toUpperCase()}</strong> {handle} {pickNumber(pool, draftPick)}
-            {index < picks.length - 1 && ","}
-          </span>{" "}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** Who has the Player in one Pool, for a wide screen. */
-function PoolCell({ pool, picks }: { pool: Pool; picks: PoolPick[] }) {
-  const here = picks.filter((pick) => pick.pool === pool);
-  return (
-    <td className="in-pool">
-      {here.length === 0
-        ? "–"
-        : here.map(({ handle, draftPick }) => (
-            <span key={draftPick} className="pool-pick">
-              {handle} <span className="number">{pickNumber(pool, draftPick)}</span>
-            </span>
-          ))}
-    </td>
   );
 }

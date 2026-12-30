@@ -321,6 +321,19 @@ main {
   text-decoration: underline 2px var(--ink);
 }
 
+/* A Country's name that leads to its page looks the same. */
+.side-link {
+  text-decoration: none;
+}
+
+.side-link .side {
+  text-decoration: underline 1px var(--aqua);
+}
+
+.side-link:hover .side {
+  text-decoration: underline 2px var(--ink);
+}
+
 /* Sets the second side's flag off from the score. The padding is room for its highlight. */
 .score {
   margin-left: -0.1em;
@@ -718,7 +731,7 @@ td {
   width: 1%;
 }
 
-.picks :is(.eliminated, .scratched) td {
+:is(.picks, .group-table) :is(.eliminated, .scratched) td {
   color: var(--dimmed);
 }
 
@@ -1163,6 +1176,49 @@ section[id^="day-"] h2[aria-current="date"] {
   }
 }
 
+/* The Group tables. */
+
+.group-table {
+  margin-top: 0.25rem;
+}
+
+.group-table thead th {
+  border-bottom: 3px solid var(--ink);
+  white-space: nowrap;
+}
+
+.group-table .rank {
+  width: 1%;
+}
+
+.group-table :is(td.rank, .name) {
+  font-weight: 700;
+}
+
+/* Set widths, so the figures line up from one Group's table to the other's. */
+.group-table .number {
+  width: 2.75rem;
+}
+
+.group-table .total {
+  font-weight: 800;
+}
+
+/* As tall as its row, for a finger. */
+.group-table .side-link {
+  display: inline-block;
+  margin-block: -0.65rem;
+  padding-block: 0.65rem;
+}
+
+/* A Country. */
+
+.country-place {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
 /* The maintainer's own page, in the site's font and colours. */
 
 .check td {
@@ -1303,6 +1359,15 @@ code {
 
   .format h2 {
     font-size: 2rem;
+  }
+
+  /* Goals for and against go, so that every Country's full name fits. */
+  .group-table .goal-count {
+    display: none;
+  }
+
+  .group-table .number {
+    width: 1.8rem;
   }
 }
 
@@ -1476,8 +1541,16 @@ code {
     overflow-wrap: anywhere;
   }
 
+  /* The two Group tables, side by side. */
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    align-items: start;
+  }
+
   /* Set widths, so the figures line up from one Country's table to the other's. */
-  .country-players :is(th, td).number {
+  :is(.country-players, .squad) :is(th, td).number {
     width: 3.25rem;
   }
 
@@ -1529,12 +1602,16 @@ code {
   }
 
   /* Handles stay whole, however many Pools drafted the Player. */
-  .country-players :is(th, td) {
+  :is(.country-players, .squad, .group-table) :is(th, td) {
     padding-inline: 0.25rem;
   }
 
-  .country-players :is(th, td).number {
+  :is(.country-players, .squad) :is(th, td).number {
     width: 2rem;
+  }
+
+  .group-table .number {
+    width: 1.75rem;
   }
 
   .picks .in-pool {

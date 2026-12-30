@@ -1,4 +1,5 @@
 import { countryCode } from "../games/country.ts";
+import { countryPath } from "../pools/pool.ts";
 
 /** A Country's flag, for beside its name or code. Nothing for a side of a Game that isn't decided yet. */
 function Flag({ side }: { side: string }) {
@@ -13,6 +14,17 @@ export function SideName({ side }: { side: string }) {
       <Flag side={side} />
       {side}
     </span>
+  );
+}
+
+/** `SideName`, linking to the Country's page. A side that isn't decided yet has none. */
+export function SideLink({ side }: { side: string }) {
+  const code = countryCode(side);
+  if (!code) return <SideName side={side} />;
+  return (
+    <a className="side-link" href={countryPath(code)}>
+      <SideName side={side} />
+    </a>
   );
 }
 

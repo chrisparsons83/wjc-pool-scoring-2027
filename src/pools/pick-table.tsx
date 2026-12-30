@@ -8,10 +8,11 @@ import { pickNumber } from "./draft-order.ts";
 import type { ListedPlayer } from "./listed-pick.ts";
 import type { RosterPick } from "./pool-leaderboard.ts";
 
-/** What GP's tooltip says, in standings and over a Roster's Picks. */
+/** What GP's tooltip says, in standings, over a list of Picks or Players and in a Group table. */
 export const GAMES_PLAYED_TIPS = {
   standings: "Games played. The number in parentheses is how many picks are in a game right now.",
   picks: "Games played.",
+  group: "Games played, not counting one in progress.",
 };
 
 /** The column headings over a Roster's Picks. */
@@ -41,15 +42,34 @@ export function PickRow({ pick }: { pick: RosterPick }) {
       <td className="number pick-number">{pickNumber(pick.pool, pick.draftPick)}</td>
       <PlayerCells player={pick}>
         {pick.gamesInProgress > 0 && <LiveTag />}
-        {pick.eliminated && <span className="eliminated-tag">Out</span>}
+        {pick.eliminated && <EliminatedTag />}
       </PlayerCells>
       <td className="country">
         <SideCode side={pick.country} />
       </td>
-      <td className="number games-played">{pick.unmatched ? "—" : pick.gamesPlayed}</td>
+      <GamesPlayedCell player={pick} />
       <StatCells player={pick} figureName={(figure) => pickFigure(pick, figure)} />
     </tr>
   );
+}
+
+/** The mark of an Eliminated Country or Pick. */
+export function EliminatedTag() {
+  return <span className="eliminated-tag">Out</span>;
+}
+
+/** GP in a list of Picks or Players. Null is where it doesn't apply. */
+export function GamesPlayedCell({
+  player: { unmatched, gamesPlayed },
+}: {
+  player: { unmatched: boolean; gamesPlayed: number | null };
+}) {
+  return <td className="number games-played">{formatStat(gamesPlayed, unmatched)}</td>;
+}
+
+/** "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known. */
+function formatStat(value: number | null, unmatched: boolean): number | string {
+  return value === null ? "–" : unmatched ? "—" : value;
 }
 
 /** The headings over `PlayerCells`, for any list of Picks or Players. */
@@ -96,11 +116,9 @@ export function StatCells({
   figureName: (figure: StatFigure) => string;
 }) {
   const highlight = useHighlight();
-  // "–" where the column doesn't apply, and "—" where an unmatched Pick's number isn't known.
-  const formatStat = (value: number | null) => (value === null ? "–" : player.unmatched ? "—" : value);
   return STAT_FIGURES.map((figure) => (
     <td key={figure} className={figure === "total" ? "number total" : "number"} {...highlight(figureName(figure))}>
-      {formatStat(player[figure])}
+      {formatStat(player[figure], player.unmatched)}
     </td>
   ));
 }

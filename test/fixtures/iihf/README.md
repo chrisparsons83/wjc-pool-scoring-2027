@@ -9,6 +9,7 @@ are recorded apart, in `lineups.json`.
 | --- | --- |
 | `781-schedule` | The 2027 schedule before the tournament, with placeholder knockout Games |
 | `37-schedule` | The 2026 schedule, cut to Games 6, 10, 15 and 26 |
+| `781-standings` | The 2027 Group tables (`/standings`), recorded on 2026-12-29 between Games, partway through the Group Games |
 | `scheduled` | 781, Game 1 |
 | `regulation` | 37, Game 10: Finland 8–0 Latvia |
 | `regulation-15` | 37, Game 15: Switzerland 4–0 Germany |

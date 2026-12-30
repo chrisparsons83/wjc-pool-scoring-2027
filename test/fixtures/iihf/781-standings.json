@@ -1,0 +1,148 @@
+{
+  "tournamentId": 781,
+  "phase": "scheduled",
+  "groups": [
+    {
+      "key": "A",
+      "name": "Group A",
+      "rows": [
+        {
+          "rank": 1,
+          "teamCode": "USA",
+          "gamesPlayed": 3,
+          "wins": 2,
+          "overtimeWins": 1,
+          "overtimeLosses": 0,
+          "losses": 0,
+          "goalsFor": 12,
+          "goalsAgainst": 7,
+          "goalDifference": 5,
+          "points": 8
+        },
+        {
+          "rank": 2,
+          "teamCode": "FIN",
+          "gamesPlayed": 3,
+          "wins": 2,
+          "overtimeWins": 0,
+          "overtimeLosses": 1,
+          "losses": 0,
+          "goalsFor": 11,
+          "goalsAgainst": 6,
+          "goalDifference": 5,
+          "points": 7
+        },
+        {
+          "rank": 3,
+          "teamCode": "SWE",
+          "gamesPlayed": 2,
+          "wins": 1,
+          "overtimeWins": 0,
+          "overtimeLosses": 0,
+          "losses": 1,
+          "goalsFor": 7,
+          "goalsAgainst": 7,
+          "goalDifference": 0,
+          "points": 3
+        },
+        {
+          "rank": 4,
+          "teamCode": "SVK",
+          "gamesPlayed": 2,
+          "wins": 0,
+          "overtimeWins": 0,
+          "overtimeLosses": 0,
+          "losses": 2,
+          "goalsFor": 5,
+          "goalsAgainst": 9,
+          "goalDifference": -4,
+          "points": 0
+        },
+        {
+          "rank": 5,
+          "teamCode": "GER",
+          "gamesPlayed": 2,
+          "wins": 0,
+          "overtimeWins": 0,
+          "overtimeLosses": 0,
+          "losses": 2,
+          "goalsFor": 5,
+          "goalsAgainst": 11,
+          "goalDifference": -6,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "name": "Group B",
+      "rows": [
+        {
+          "rank": 1,
+          "teamCode": "CZE",
+          "gamesPlayed": 3,
+          "wins": 3,
+          "overtimeWins": 0,
+          "overtimeLosses": 0,
+          "losses": 0,
+          "goalsFor": 16,
+          "goalsAgainst": 5,
+          "goalDifference": 11,
+          "points": 9
+        },
+        {
+          "rank": 2,
+          "teamCode": "CAN",
+          "gamesPlayed": 2,
+          "wins": 2,
+          "overtimeWins": 0,
+          "overtimeLosses": 0,
+          "losses": 0,
+          "goalsFor": 15,
+          "goalsAgainst": 4,
+          "goalDifference": 11,
+          "points": 6
+        },
+        {
+          "rank": 3,
+          "teamCode": "SUI",
+          "gamesPlayed": 3,
+          "wins": 0,
+          "overtimeWins": 1,
+          "overtimeLosses": 0,
+          "losses": 2,
+          "goalsFor": 7,
+          "goalsAgainst": 13,
+          "goalDifference": -6,
+          "points": 2
+        },
+        {
+          "rank": 4,
+          "teamCode": "NOR",
+          "gamesPlayed": 2,
+          "wins": 0,
+          "overtimeWins": 0,
+          "overtimeLosses": 1,
+          "losses": 1,
+          "goalsFor": 5,
+          "goalsAgainst": 11,
+          "goalDifference": -6,
+          "points": 1
+        },
+        {
+          "rank": 5,
+          "teamCode": "LAT",
+          "gamesPlayed": 2,
+          "wins": 0,
+          "overtimeWins": 0,
+          "overtimeLosses": 0,
+          "losses": 2,
+          "goalsFor": 2,
+          "goalsAgainst": 12,
+          "goalDifference": -10,
+          "points": 0
+        }
+      ]
+    }
+  ]
+}

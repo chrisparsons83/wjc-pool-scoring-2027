@@ -8,24 +8,32 @@ import { POSITIONS } from "./pool.ts";
 export type PoolPick = Pick<ListedPick, "pool" | "draftPick"> & { handle: string };
 
 /**
- * A Player drafted in any Pool, or a Country's Goaltending, with what they have scored in one Game.
- * Where sheets spell the name differently, it's as the first Pool to draft them has it.
+ * A Player, or a Country's Goaltending, as one row however many Pools drafted them. Where sheets spell the name
+ * differently, it's as the first Pool to draft them has it.
  */
-export interface DraftedPlayer extends ListedPlayer {
+export interface PlayerWithPicks extends ListedPlayer {
   /** Tells this Player from every other on the page, and stays the same once they're matched. */
   id: string;
   /** Who drafted them, in Pool order. */
   picks: PoolPick[];
+}
+
+/** One drafted in any Pool, with what they have scored in one Game. */
+export interface DraftedPlayer extends PlayerWithPicks {
   /** In their Country's squad but not in its lineup for this Game, and without a point in it. */
   scratched: boolean;
+}
+
+/** The most points first, then F, D, G. */
+export function byPointsThenPosition(a: ListedPlayer, b: ListedPlayer): number {
+  return b.total - a.total || POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos);
 }
 
 /** Orders one Game's Players: the Scratched last, then by points in it, then F, D, G, then how many Pools drafted them, then name. */
 export function inGamePageOrder(a: DraftedPlayer, b: DraftedPlayer): number {
   return (
     Number(a.scratched) - Number(b.scratched) ||
-    b.total - a.total ||
-    POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) ||
+    byPointsThenPosition(a, b) ||
     poolCount(b) - poolCount(a) ||
     byName(a.name, b.name)
   );

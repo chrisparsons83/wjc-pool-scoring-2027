@@ -4,6 +4,7 @@ import {
   games,
   goals,
   goaltendingStatLines,
+  groupTableRows,
   iihfFetches,
   iihfPlayers,
   lineupPlayers,
@@ -17,10 +18,12 @@ import { type PlayerStatLine, toGoaltendingLines } from "../scoring/scoring.ts";
 import {
   type Answer,
   type Goal,
+  GROUP_TABLES_URL,
   lineupsUrl,
   readCountryPlayers,
   readGame,
   readGoals,
+  readGroupTables,
   readLineups,
   readSchedule,
   type ScoreSource,
@@ -102,6 +105,25 @@ export function isMissingLineups({ db }: Pick<SyncEdge, "db">, number: number, c
   if (areBothPosted) return false;
   const answer = db.select().from(iihfFetches).where(eq(iihfFetches.url, lineupsUrl(number))).get();
   return !answer || answer.fetchedAt < completedAt;
+}
+
+/** Stores both Group tables, replacing what they had. */
+export async function syncGroupTables(edge: SyncEdge): Promise<void> {
+  const answer = await readGroupTables(scoreSource(edge));
+
+  edge.db.transaction((tx) => {
+    if (answer.changed) {
+      tx.delete(groupTableRows).run();
+      for (const row of answer.changed) tx.insert(groupTableRows).values(row).run();
+    }
+    recordFetch(tx, answer, edge.now());
+  });
+}
+
+/** Whether IIHF has answered about the Group tables since then. */
+export function areGroupTablesReadSince({ db }: Pick<SyncEdge, "db">, since: Date): boolean {
+  const answer = db.select().from(iihfFetches).where(eq(iihfFetches.url, GROUP_TABLES_URL)).get();
+  return answer !== undefined && answer.fetchedAt >= since;
 }
 
 /**

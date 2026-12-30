@@ -1,5 +1,6 @@
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { EXTRA_TIMES, GAME_STATUSES, STAGES } from "../games/game.ts";
+import { GROUPS } from "../games/group-table.ts";
 import { POOLS, POSITIONS } from "../pools/pool.ts";
 
 /** Every Manager's Handle in each Pool, whether or not they have a Pick yet. A Pool's sync replaces its own. */
@@ -148,6 +149,23 @@ export const goaltendingStatLines = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.gameNumber, table.country] })],
 );
+
+/** Both Group tables, as IIHF last had them. A read replaces them all. */
+export const groupTableRows = sqliteTable("group_table_rows", {
+  /** In the order IIHF lists them. */
+  id: integer().primaryKey(),
+  group: text({ enum: GROUPS }).notNull(),
+  rank: integer().notNull(),
+  country: text().notNull(),
+  gamesPlayed: integer("games_played").notNull(),
+  wins: integer().notNull(),
+  overtimeWins: integer("overtime_wins").notNull(),
+  overtimeLosses: integer("overtime_losses").notNull(),
+  losses: integer().notNull(),
+  goalsFor: integer("goals_for").notNull(),
+  goalsAgainst: integer("goals_against").notNull(),
+  points: integer().notNull(),
+});
 
 /** The last successful fetch of each IIHF URL. */
 export const iihfFetches = sqliteTable("iihf_fetches", {

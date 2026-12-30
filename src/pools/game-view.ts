@@ -3,13 +3,13 @@ import { games, iihfPlayers, lineupPlayers } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
 import type { ShownGame } from "../games/game.ts";
 import { lineupsFrom, refreshFromOf, SCHEDULE_ORDER } from "../games/stored-games.ts";
-import { matchKey } from "../matching/player-matcher.ts";
 import { rankRosters } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
 import { type DraftedPlayer, inGamePageOrder } from "./drafted-player.ts";
 import { type ListedGoal, listGoals } from "./listed-goal.ts";
-import { type ScoredPick, toListedPick } from "./listed-pick.ts";
+import type { ScoredPick } from "./listed-pick.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
+import { playersWithPicks } from "./players-with-picks.ts";
 import { playingIn } from "./playing-in.ts";
 import { POOLS } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
@@ -73,7 +73,9 @@ export function getGameView(
     },
   );
   const { isPosted, isScratched } = getStoredLineups({ db }, number);
-  const players = toDraftedPlayers(scored.flatMap(({ picks }) => picks), isScratched).sort(inGamePageOrder);
+  const players = playersWithPicks(scored.flatMap(({ picks }) => picks))
+    .map(({ player, firstPick }): DraftedPlayer => ({ ...player, scratched: isScratched(firstPick) }))
+    .sort(inGamePageOrder);
 
   return {
     ...page,
@@ -113,27 +115,4 @@ function getStoredLineups({ db }: Pick<Edge, "db">, gameNumber: number) {
       !dressedIds.has(match.playerId) &&
       total === 0,
   };
-}
-
-/** Brings together the Picks of each Player: those with one match, or with one name and Country while unmatched. */
-function toDraftedPlayers(scored: ScoredPick[], isScratched: (pick: ScoredPick) => boolean): DraftedPlayer[] {
-  const inPoolOrder = scored
-    .map((one) => ({ listed: toListedPick(one), handle: one.pick.handle, scratched: isScratched(one) }))
-    .sort(
-      ({ listed: a }, { listed: b }) =>
-        POOLS.indexOf(a.pool) - POOLS.indexOf(b.pool) || a.draftPick - b.draftPick,
-    );
-  const byPlayer = Map.groupBy(
-    inPoolOrder,
-    ({ listed: { matchedTo, name, country } }) => matchedTo ?? matchKey(name, country),
-  );
-  return [...byPlayer.values()].map((theirs) => {
-    const { pool, draftPick, ...player } = theirs[0]!.listed;
-    return {
-      ...player,
-      id: matchKey(player.name, player.country),
-      scratched: theirs[0]!.scratched,
-      picks: theirs.map(({ listed, handle }) => ({ pool: listed.pool, draftPick: listed.draftPick, handle })),
-    };
-  });
 }

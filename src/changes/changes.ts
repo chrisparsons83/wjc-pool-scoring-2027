@@ -1,8 +1,11 @@
+import type { GroupTableRow } from "../games/group-table.ts";
 import type { LiveGame } from "../games/stored-games.ts";
 import type { ManagerPage } from "../managers/manager-page.ts";
 import type { Overview, OverviewRow } from "../pools/all-pools.ts";
+import type { CountriesView } from "../pools/countries-view.ts";
+import type { CountryView } from "../pools/country-view.ts";
 import type { DraftBoard } from "../pools/draft-board.ts";
-import { type DraftedPlayer, inGamePageOrder } from "../pools/drafted-player.ts";
+import { type DraftedPlayer, inGamePageOrder, type PlayerWithPicks } from "../pools/drafted-player.ts";
 import type { GameView } from "../pools/game-view.ts";
 import type { ListedPick, ListedPlayer } from "../pools/listed-pick.ts";
 import type { LeaderboardRow } from "../pools/pool-leaderboard.ts";
@@ -34,8 +37,24 @@ export const poolFigure = (pool: Pool, figure: string) => `pool ${pool} ${figure
 /** Names one figure of a Pick, wherever it's listed. */
 export const pickFigure = (pick: PickPlace, figure: StatFigure) => `pick ${pickKey(pick)} ${figure}`;
 
-/** Names one figure in a Player's row on a Game page, which is every Pool's Pick of them. */
-export const playerFigure = ({ id }: Pick<DraftedPlayer, "id">, figure: StatFigure) => `player ${id} ${figure}`;
+/** Names one figure in a Player's row on a Game or Country page, which is every Pool's Pick of them. */
+export const playerFigure = ({ id }: Pick<PlayerWithPicks, "id">, figure: StatFigure) => `player ${id} ${figure}`;
+
+/** The figures of a Group table that can be highlighted. Rank and GP never are. */
+const GROUP_FIGURES = [
+  "wins",
+  "overtimeWins",
+  "overtimeLosses",
+  "losses",
+  "goalsFor",
+  "goalsAgainst",
+  "points",
+] as const satisfies (keyof GroupTableRow)[];
+export type GroupFigure = (typeof GROUP_FIGURES)[number];
+
+/** Names one figure in a Country's row of its Group table. */
+export const countryFigure = ({ country }: Pick<GroupTableRow, "country">, figure: GroupFigure) =>
+  `country ${country} ${figure}`;
 
 /** Names a Pick's whole cell on the draft board. */
 export const filledPick = (pick: PickPlace) => `pick ${pickKey(pick)} filled`;
@@ -108,13 +127,9 @@ function playersIn({ countries }: GameView): DraftedPlayer[] {
 }
 
 export function gameChanges(before: GameView, after: GameView): Changes {
-  // A sheet can respell a matched Player, so their row before goes by the name it has now.
-  const idNow = new Map(playersIn(after).flatMap(({ matchedTo, id }) => (matchedTo ? [[matchedTo, id]] : [])));
-  const rowId = ({ matchedTo, id }: DraftedPlayer) => (matchedTo && idNow.get(matchedTo)) || id;
+  const rowFigures = playerFigures(playersIn(after));
   const figures = (page: GameView): Figure[] => [
-    ...playersIn(page).flatMap((player) =>
-      statFigures(player, (figure) => playerFigure({ id: rowId(player) }, figure)),
-    ),
+    ...playersIn(page).flatMap(rowFigures),
     ...[...page.liveGames, page.game].map(scoreFigure),
   ];
   // By Pick, as who a Pick is of can change while the rest of a Player's row stands.
@@ -124,6 +139,25 @@ export function gameChanges(before: GameView, after: GameView): Changes {
     highlights: changed(figures(before), figures(after)),
     toasts: scoringToasts(drafted(before), drafted(after)),
   };
+}
+
+export function countriesChanges(before: CountriesView, after: CountriesView): Changes {
+  const figures = ({ groups, liveGames }: CountriesView): Figure[] => [
+    ...groups
+      .flatMap(({ rows }) => rows)
+      .flatMap((row) => GROUP_FIGURES.map((figure): Figure => [countryFigure(row, figure), row[figure]])),
+    ...liveGames.map(scoreFigure),
+  ];
+  return { highlights: changed(figures(before), figures(after)), toasts: null };
+}
+
+export function countryChanges(before: CountryView, after: CountryView): Changes {
+  const rowFigures = playerFigures(after.players);
+  const figures = ({ players, liveGames }: CountryView): Figure[] => [
+    ...players.flatMap(rowFigures),
+    ...liveGames.map(scoreFigure),
+  ];
+  return { highlights: changed(figures(before), figures(after)), toasts: null };
 }
 
 export function draftChanges(before: DraftBoard, after: DraftBoard): Changes {
@@ -147,6 +181,18 @@ function rowFigures(row: OverviewRow & { pool: Pool } & Partial<Pick<Leaderboard
 
 function pickFigures(pick: ListedPick): Figure[] {
   return statFigures(pick, (figure) => pickFigure(pick, figure));
+}
+
+/**
+ * Gives the figures of a Player's row, before or after. A sheet can respell a matched Player, so a row from before
+ * goes by the id that the same Player's row has in `rowsAfter`.
+ */
+function playerFigures(rowsAfter: PlayerWithPicks[]): (row: PlayerWithPicks) => Figure[] {
+  const idAfter = new Map(rowsAfter.flatMap(({ matchedTo, id }) => (matchedTo ? [[matchedTo, id]] : [])));
+  return (row) => {
+    const id = (row.matchedTo && idAfter.get(row.matchedTo)) || row.id;
+    return statFigures(row, (figure) => playerFigure({ id }, figure));
+  };
 }
 
 function statFigures(listed: ListedPlayer, nameOf: (figure: StatFigure) => string): Figure[] {

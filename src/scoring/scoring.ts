@@ -129,22 +129,32 @@ const NOTHING: Tally = {
 };
 
 /**
+ * Gives a function that scores whoever a Pick is of. A Player nobody drafted is scored by it too, so the rules are
+ * the same for both.
+ */
+export function createScorer(facts: ScoringFacts): (match: PickMatch) => Tally {
+  const completed = gameNumbers(facts.games, (game) => game.status === "completed");
+  const today = tournamentDay(facts.now);
+  const todays = gameNumbers(facts.games, (game) => tournamentDay(game.start) === today);
+  const inPlay = gameNumbers(facts.games, (game) => game.status === "inPlay");
+  const started = facts.games.filter((game) => game.status !== "scheduled");
+  return (match) =>
+    tally(linePoints(match, facts, completed), todays, countGamesPlayed(match, facts, started, inPlay));
+}
+
+/**
  * Scores every Pick and Roster, and ranks the Rosters by total with competition ranking (1, T-2,
  * T-2, 4). Those level on total are listed alphabetically by Handle. The Rosters may come from
  * several Pools; anything else on a Roster or Pick is kept.
  */
 export function rankRosters<R extends Roster>(rosters: R[], facts: ScoringFacts): RankedRoster<R>[] {
-  const completed = gameNumbers(facts.games, (game) => game.status === "completed");
-  const today = tournamentDay(facts.now);
-  const todays = gameNumbers(facts.games, (game) => tournamentDay(game.start) === today);
+  const scoreOf = createScorer(facts);
   const eliminated = eliminatedCountries(facts.games);
-  const inPlay = gameNumbers(facts.games, (game) => game.status === "inPlay");
-  const started = facts.games.filter((game) => game.status !== "scheduled");
   const scored = rosters
     .map((roster) => {
       const picks = roster.picks.map((pick: R["picks"][number]) => ({
         ...pick,
-        ...tally(linePoints(pick.match, facts, completed), todays, countGamesPlayed(pick.match, facts, started, inPlay)),
+        ...scoreOf(pick.match),
         eliminated: eliminated.has(pick.country),
       }));
       const left = eliminated.size > 0 ? picks.filter((pick) => !pick.eliminated).length : null;
