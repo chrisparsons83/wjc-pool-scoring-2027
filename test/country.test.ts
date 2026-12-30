@@ -7,6 +7,7 @@ import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import {
   createHarness,
   editSheetRow,
+  finlandInPlay,
   fixture,
   type Harness,
   type PlayerEntry,
@@ -30,15 +31,6 @@ const FINNS: PlayerEntry[] = [
   { id: WESTERGARD, givenName: "Mikko", familyName: "O'BRIEN-HAKALA", position: "F" },
 ];
 
-/** Partway through Finland v Latvia, with the given squad published. The schedule has Finland's Game 26 completed. */
-async function finlandInPlay(squad: PlayerEntry[] = FINNS): Promise<Harness> {
-  const edge = createHarness();
-  await syncWithGame10InPlay(edge);
-  edge.servePlayers("FIN", squad);
-  await syncPlayers(edge);
-  return edge;
-}
-
 const finland = (edge: Harness) => getCountryView(edge, "FIN");
 const row = (edge: Harness, name: string) => finland(edge).players.find((player) => player.name === name)!;
 /** Who drafted a Player, a Pick to a line: "a duck 50". */
@@ -60,7 +52,7 @@ test("each Country has one address, its IIHF code in lower case", () => {
 });
 
 test("a squad is listed as skaters by points, F, D, then name, then drafted skaters not in it, Goaltending and goalies", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   // Rimpinen has an assist, and so comes ahead of Koskenvuo.
   const game = JSON.parse(fixture("iihf/in-play.json"));
   const events = JSON.parse(fixture("iihf/in-play-events.json"));
@@ -106,13 +98,13 @@ test("a Player drafted in several Pools is one row with each Pool's Pick, under 
 });
 
 test("an undrafted Player goes by IIHF's name in ordinary case, with nobody who drafted them", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
 
   expect(row(edge, "Mikko O'Brien-Hakala")).toMatchObject({ pos: "F", picks: [], unmatched: false, goals: 1, total: 1 });
 });
 
 test("an undrafted skater's GP, G and A follow the same rules as a drafted one's", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   const drafted = () => figures(row(edge, "Oliver Suvanto"));
   const undrafted = () => figures(row(edge, "Mikko O'Brien-Hakala"));
   // With no lineup, a point in the Game in progress is what says they played.
@@ -196,7 +188,7 @@ test("a squad's namesakes are a row each, which no other row shares its id with"
 });
 
 test("a Player an override takes from another Country's squad is on both Countries' pages, each time with who drafted them", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   edge.servePlayers("LAT", [{ id: "70", givenName: "Lasse", familyName: "BOELIUS", position: "D" }]);
   await syncPlayers(edge);
   edge.playerOverrides = [{ country: "Finland", sheetName: "Lasse Boelius", iihfPlayerId: "70" }];

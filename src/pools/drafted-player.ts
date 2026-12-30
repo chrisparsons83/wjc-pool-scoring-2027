@@ -24,12 +24,16 @@ export interface DraftedPlayer extends PlayerWithPicks {
   scratched: boolean;
 }
 
+/** The most points first, then F, D, G. */
+export function byPointsThenPosition(a: ListedPlayer, b: ListedPlayer): number {
+  return b.total - a.total || POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos);
+}
+
 /** Orders one Game's Players: the Scratched last, then by points in it, then F, D, G, then how many Pools drafted them, then name. */
 export function inGamePageOrder(a: DraftedPlayer, b: DraftedPlayer): number {
   return (
     Number(a.scratched) - Number(b.scratched) ||
-    b.total - a.total ||
-    POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) ||
+    byPointsThenPosition(a, b) ||
     poolCount(b) - poolCount(a) ||
     byName(a.name, b.name)
   );

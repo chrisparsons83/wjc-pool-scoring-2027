@@ -33,6 +33,11 @@ const CHANGING_GROUP_TABLES_EVERY_MS = 5 * MINUTE_MS;
 const SETTLED_GROUP_TABLES_EVERY_MS = HOUR_MS;
 /** How long after a group Game is completed the Group tables may still be about to change. */
 const GROUP_TABLES_CHANGE_FOR_MS = HOUR_MS;
+/**
+ * How long the Group tables aren't asked for after IIHF refuses them. Each refusal pauses every read, so asking again
+ * as soon as the pause ends would hold live scores to one read a pause.
+ */
+const REFUSED_GROUP_TABLES_WAIT_MS = HOUR_MS;
 /** How long the Group tables are read once the last group Game is completed. */
 const FINAL_GROUP_TABLES_FOR_MS = 24 * HOUR_MS;
 /** How early a timer may run and still count as on time. */
@@ -63,6 +68,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   const lineupTries = new Map<number, number>();
   /** When the Group tables were last asked for. */
   let groupTablesTriedAt: number | undefined;
+  /** When IIHF last refused them. */
+  let groupTablesRefusedAt: number | undefined;
   let refusedAt: number | undefined;
 
   /** The edge the IIHF reads go through, which notes a refusal from any of their requests. */
@@ -150,11 +157,13 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   }
 
   async function tryGroupTables(now: number): Promise<void> {
-    if (isPaused()) return;
+    if (isPaused() || !hasPassed(REFUSED_GROUP_TABLES_WAIT_MS, groupTablesRefusedAt, now)) return;
     const interval = groupTablesInterval(now);
     if (interval === null || !hasPassed(interval, groupTablesTriedAt, now)) return;
     groupTablesTriedAt = now;
     await attempt(() => syncGroupTables(iihfEdge));
+    // Nothing was paused before this read, so a pause now is from its own refusal.
+    if (isPaused()) groupTablesRefusedAt = now;
   }
 
   /**

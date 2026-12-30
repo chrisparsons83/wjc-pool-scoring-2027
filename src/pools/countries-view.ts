@@ -1,7 +1,7 @@
 import { games } from "../db/schema.ts";
 import type { Edge } from "../edge.ts";
-import type { Group, GroupTableRow } from "../games/group-table.ts";
-import { getGroupTables } from "../games/stored-group-tables.ts";
+import type { GroupTableRow } from "../games/group-table.ts";
+import { getGroupTables, type GroupTable } from "../games/stored-group-tables.ts";
 import { eliminatedCountries } from "../scoring/elimination.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
 
@@ -12,7 +12,7 @@ export interface GroupTableCountry extends GroupTableRow {
 /** Every Country, by Group. */
 export interface CountriesView extends LiveData {
   /** Each in the order IIHF ranks them. Empty while no Group table is stored. */
-  groups: { group: Group; rows: GroupTableCountry[] }[];
+  groups: (GroupTable & { rows: GroupTableCountry[] })[];
 }
 
 export function getCountriesView({ db, now }: Pick<Edge, "db" | "now">): CountriesView {

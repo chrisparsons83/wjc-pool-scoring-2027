@@ -14,6 +14,7 @@ import { getSchedule } from "../src/pools/schedule.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import {
   createHarness,
+  finlandInPlay,
   type Harness,
   type PlayerEntry,
   readable,
@@ -45,15 +46,6 @@ const FINNS: PlayerEntry[] = [
   { id: "4", givenName: "Arttu", familyName: "AALTO", position: "D" },
   { id: "1", givenName: "Petteri", familyName: "RIMPINEN", position: "GK" },
 ];
-
-/** Partway through Finland v Latvia, with a squad for Finland. */
-async function finlandInPlay(): Promise<Harness> {
-  const edge = createHarness();
-  await syncWithGame10InPlay(edge);
-  edge.servePlayers("FIN", FINNS);
-  await syncPlayers(edge);
-  return edge;
-}
 
 test("/countries is headed Countries, under All's tabs and switcher", () => {
   const html = countriesHtml(createHarness());
@@ -97,7 +89,7 @@ test("/countries dims and tags an Eliminated Country", async () => {
 });
 
 test("/country/{code} is headed with the Country's name, with the Countries tab lit and leading back", async () => {
-  const html = countryHtml(await finlandInPlay());
+  const html = countryHtml(await finlandInPlay(FINNS));
 
   expect(html).toContain("<h1>Finland</h1>");
   expect(html).toMatch(/<header class="[^"]*\bstrip\b/);
@@ -120,7 +112,7 @@ test("/country/{code} starts with its place in its Group, and Out once Eliminate
 });
 
 test("/country/{code} gives each row's figures, with who drafted them in a line for phones and by Pool in columns", async () => {
-  const html = countryHtml(await finlandInPlay());
+  const html = countryHtml(await finlandInPlay(FINNS));
   const listed = rows(html);
   const row = (name: string) => listed.find((text) => text.includes(name));
 
@@ -137,7 +129,7 @@ test("/country/{code} gives each row's figures, with who drafted them in a line 
 });
 
 test("/country/{code} starts with managers shown, and a checkbox to hide them", async () => {
-  const html = countryHtml(await finlandInPlay());
+  const html = countryHtml(await finlandInPlay(FINNS));
 
   const [label] = /<label[^>]*>.*?<\/label>/.exec(html)!;
   expect(readable(label).trim()).toBe("Show managers");
@@ -146,7 +138,7 @@ test("/country/{code} starts with managers shown, and a checkbox to hide them", 
 });
 
 test("/country/{code} says so while the squad isn't published", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   const line = "Squad not published yet.";
 
   expect(countryHtml(edge)).not.toContain(line);
@@ -221,7 +213,7 @@ function shownAsChanged(changed: Set<string>, render: () => string): string[] {
 }
 
 test("both pages show each changed figure highlighted in its own cell", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   await syncGroupTables(edge);
 
   const inGroupTable = ["wins", "goalsFor", "goalsAgainst", "points"].map((figure) => `country Finland ${figure}`);
@@ -255,7 +247,7 @@ test("points scored are highlighted on a Country's page, for drafted and undraft
 });
 
 test("a win and a shutout are highlighted in a Country's Goaltending, but never GP, and nothing is announced", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   const before = getCountryView(edge, "FIN");
   edge.serveGame(10, "regulation");
   await syncGame(edge, 10);
@@ -278,7 +270,7 @@ const scoring = (view: CountryView, name: string, changes: object): CountryView 
 });
 
 test("a row keeps its highlights' names when rows change places or its Player is drafted, and a new row has none", async () => {
-  const edge = await finlandInPlay();
+  const edge = await finlandInPlay(FINNS);
   const before = getCountryView(edge, "FIN");
   const hakala = before.players.find(({ name }) => name === "Mikko Hakala")!;
 

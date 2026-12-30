@@ -185,12 +185,12 @@ function pickFigures(pick: ListedPick): Figure[] {
 
 /**
  * Gives the figures of a Player's row, before or after. A sheet can respell a matched Player, so a row from before
- * goes by the id that the same Player's row has in `now`.
+ * goes by the id that the same Player's row has in `rowsAfter`.
  */
-function playerFigures(now: PlayerWithPicks[]): (row: PlayerWithPicks) => Figure[] {
-  const idNow = new Map(now.flatMap(({ matchedTo, id }) => (matchedTo ? [[matchedTo, id]] : [])));
+function playerFigures(rowsAfter: PlayerWithPicks[]): (row: PlayerWithPicks) => Figure[] {
+  const idAfter = new Map(rowsAfter.flatMap(({ matchedTo, id }) => (matchedTo ? [[matchedTo, id]] : [])));
   return (row) => {
-    const id = (row.matchedTo && idNow.get(row.matchedTo)) || row.id;
+    const id = (row.matchedTo && idAfter.get(row.matchedTo)) || row.id;
     return statFigures(row, (figure) => playerFigure({ id }, figure));
   };
 }

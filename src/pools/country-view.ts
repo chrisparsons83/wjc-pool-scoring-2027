@@ -10,11 +10,11 @@ import { inOrdinaryCase } from "../matching/player-name.ts";
 import { eliminatedCountries } from "../scoring/elimination.ts";
 import { createScorer, type PickMatch } from "../scoring/scoring.ts";
 import { getScoringFacts } from "../scoring/stored-facts.ts";
-import type { PlayerWithPicks } from "./drafted-player.ts";
+import { byPointsThenPosition, type PlayerWithPicks } from "./drafted-player.ts";
 import { listedName, matchedTo, scoredFrom } from "./listed-pick.ts";
 import { getLiveData, type LiveData } from "./live-data.ts";
 import { playersWithPicks } from "./players-with-picks.ts";
-import { POOLS, POSITIONS } from "./pool.ts";
+import { POOLS } from "./pool.ts";
 import { rosterReader } from "./stored-rosters.ts";
 
 /** A row of a Country's page: one Player or its Goaltending, with nobody in `picks` if they weren't drafted. */
@@ -97,5 +97,5 @@ function placeOf(country: string, edge: Pick<Edge, "db">): CountryView["place"] 
 
 /** The most points first, then F, D, G, then by name. */
 function byPoints(a: CountryRow, b: CountryRow): number {
-  return b.total - a.total || POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || byName(a.name, b.name);
+  return byPointsThenPosition(a, b) || byName(a.name, b.name);
 }

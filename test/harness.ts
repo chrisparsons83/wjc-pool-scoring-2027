@@ -11,7 +11,7 @@ import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
 import { countryPlayersUrl, gameUrls, GROUP_TABLES_URL, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
-import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
+import { syncGame, syncPlayers, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
 
 /** Reads a recorded payload from test/fixtures. */
@@ -168,6 +168,18 @@ export async function syncWithGame10InPlay(edge: Harness): Promise<void> {
   await syncSchedule(edge);
   edge.serveGame(10, "in-play");
   await syncGame(edge, 10);
+}
+
+/**
+ * Partway through Game 10, Finland v Latvia, with the given squad published for Finland alone and no
+ * lineup. The schedule already has Finland's Game 26 completed.
+ */
+export async function finlandInPlay(squad: PlayerEntry[]): Promise<Harness> {
+  const edge = createHarness();
+  await syncWithGame10InPlay(edge);
+  edge.servePlayers("FIN", squad);
+  await syncPlayers(edge);
+  return edge;
 }
 
 /**

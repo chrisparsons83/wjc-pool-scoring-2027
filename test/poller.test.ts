@@ -806,6 +806,24 @@ test("the Group tables aren't read during a pause, and are read when it ends", a
   expect(await groupTableMinutes(run, "2026-12-26T18:09:00Z", 5)).toEqual([0, 5]);
 });
 
+test("Group tables that keep being refused pause the scores once an hour, not each time the pause ends", async () => {
+  const run = beforeTheTournament();
+  run.edge.serveGame(1, asGame1("in-play"));
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+  refuse(run.edge, [GROUP_TABLES_URL]);
+
+  const tables: number[] = [];
+  const scoreless: number[] = [];
+  for (let minute = 1; minute <= 70; minute++) {
+    const fetched = await fetchesAt(run, new Date(Date.parse("2026-12-26T18:00:00Z") + minute * 60_000).toISOString());
+    if (tablesRead(fetched)) tables.push(minute);
+    if (!GAME_1.every((url) => fetched.includes(url))) scoreless.push(minute);
+  }
+
+  expect(tables).toEqual([5, 65]);
+  expect(scoreless).toEqual([6, 7, 8, 9, 66, 67, 68, 69]);
+});
+
 test("refused Group tables hold back no score or lineup of the same tick", async () => {
   const run = beforeTheTournament();
   run.edge.serveGame(1, asGame1("in-play"));
