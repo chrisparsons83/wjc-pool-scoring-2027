@@ -189,6 +189,7 @@ Everything is set in Archivo, with Arial as the fallback. It is a variable font 
 | The roster panel's handle | 122% | 850 | 2.25rem |
 | Page not found, server error and `/check` titles | 122% | 850 | The browser's own for a top heading, 2rem (1.875rem) |
 | Other headings | 122% | 850 | 1rem to 1.6rem |
+| Tabs | 122% (100% on phones) | 850 | 1rem (0.875rem) |
 | Total | 105% | 850 | 1.5rem (1.2rem). The leader's is 2.25rem (1.75rem) |
 | Handle | 88% | 720 | 1.1rem (0.9375rem) |
 | Body | 88% | 450 | 1rem (0.9375rem), line height 1.35 |
@@ -249,7 +250,7 @@ The server's HTML is the same for everyone, so CSS alone chooses the layout. In 
 
 ## Header and artwork
 
-The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. That's how long since IIHF last answered about games, except on a draft board before the first game, where it's how long since that pool's sheets were last read. The line is left out until there has been one. The All pages have tabs for Pools, 8×8, 10×10, Schedule and Countries, which wrap onto a second line on a phone. There is one schedule, at `/schedule`, under All's header. A pool page's Schedule tab opens it, so it leaves the pool. A game page is under All with the Schedule tab lit, which leads back to `/schedule`, and is titled "Game 1". A country page is under All in the same way, with the Countries tab lit, and is titled with the country's full name. Under the header, a teal bar holds the tabs and any games in play, or says when the first game starts.
+The code is in `src/ui/page-header.tsx` and `src/ui/header-artwork.tsx`. The header has the pool switcher, the page name, "tgmills's World Juniors 2027 Pools" as plain text and how old the data is. That's how long since IIHF last answered about games, except on a draft board before the first game, where it's how long since that pool's sheets were last read. The line is left out until there has been one. The All pages have tabs for Pools, 8×8, 10×10, Schedule and Countries, which fit on one line on a phone 360px wide or more. On a narrower screen, or with enlarged text, they can wrap. There is one schedule, at `/schedule`, under All's header. A pool page's Schedule tab opens it, so it leaves the pool. A game page is under All with the Schedule tab lit, which leads back to `/schedule`, and is titled "Game 1". A country page is under All in the same way, with the Countries tab lit, and is titled with the country's full name. Under the header, a teal bar holds the tabs and any games in play, or says when the first game starts.
 
 The artwork is two sets of three stripes (all red; teal, aqua, teal) that cross, ending at a puck. It is an inline SVG on the right, hidden from screen readers. On phones it starts 8.75rem from the left and can run off the edge. Text that reaches it has a ground-coloured backing, as the line with the site's name does on phones.
 
