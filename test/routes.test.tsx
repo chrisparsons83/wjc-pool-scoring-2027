@@ -425,7 +425,7 @@ test("a Game in play links to its page from every page that shows it", async () 
 });
 
 const switcher = (view: "" | "/draft") => [..."abcde"].map((pool) => `/pool/${pool}${view}`).concat("/all");
-const subTabs = ["/all", "/all/8x8", "/all/10x10", "/schedule"];
+const subTabs = ["/all", "/all/8x8", "/all/10x10", "/schedule", "/countries"];
 
 test("a Pool's Schedule tab leads to the one schedule, and the rest keep the viewer on the same page type", async () => {
   const edge = createHarness();

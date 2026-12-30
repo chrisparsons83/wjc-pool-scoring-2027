@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { gameCorrections, iihfFetches } from "../src/db/schema.ts";
+import { gameCorrections, groupTableRows, iihfFetches } from "../src/db/schema.ts";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
-import { countryPlayersUrl, gameUrls, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
+import { getGroupTables } from "../src/games/stored-group-tables.ts";
+import { countryPlayersUrl, gameUrls, GROUP_TABLES_URL, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { createPoller, type Poller } from "../src/poller/poller.ts";
 import { getDraftBoard } from "../src/pools/draft-board.ts";
 import { getPoolLeaderboard } from "../src/pools/pool-leaderboard.ts";
@@ -49,16 +50,16 @@ function only(...urls: (string | string[])[]): string[] {
   return urls.flat().toSorted();
 }
 
-test("before the first Game the schedule and Players are read hourly and finished drafts every 15 minutes", async () => {
+test("before the first Game the schedule, Players and Group tables are read hourly and finished drafts every 15 minutes", async () => {
   const run = beforeTheTournament();
 
-  expect(await fetchesAt(run, "2026-12-24T00:00:00Z")).toEqual(only(SCHEDULE_URL, PLAYER_LISTS, SHEETS));
+  expect(await fetchesAt(run, "2026-12-24T00:00:00Z")).toEqual(only(SCHEDULE_URL, PLAYER_LISTS, SHEETS, GROUP_TABLES_URL));
   expect(await fetchesAt(run, "2026-12-24T00:05:00Z")).toEqual(only(DRAFTING));
   expect(await fetchesAt(run, "2026-12-24T00:10:00Z")).toEqual(only(DRAFTING));
   expect(await fetchesAt(run, "2026-12-24T00:15:00Z")).toEqual(only(SHEETS));
   expect(await fetchesAt(run, "2026-12-24T00:30:00Z")).toEqual(only(SHEETS));
   expect(await fetchesAt(run, "2026-12-24T00:45:00Z")).toEqual(only(SHEETS));
-  expect(await fetchesAt(run, "2026-12-24T01:00:00Z")).toEqual(only(SCHEDULE_URL, PLAYER_LISTS, SHEETS));
+  expect(await fetchesAt(run, "2026-12-24T01:00:00Z")).toEqual(only(SCHEDULE_URL, PLAYER_LISTS, SHEETS, GROUP_TABLES_URL));
 });
 
 test("a tick that comes a few seconds early still does what's due", async () => {
@@ -446,7 +447,7 @@ test.each([403, 429])(
     for (const minute of ["01", "02", "03", "04"]) {
       expect(await fetchesAt(run, `2026-12-24T01:${minute}:00Z`)).toEqual(only(DRAFTING));
     }
-    expect(await fetchesAt(run, "2026-12-24T01:05:00Z")).toEqual(only(PLAYER_LISTS, DRAFTING));
+    expect(await fetchesAt(run, "2026-12-24T01:05:00Z")).toEqual(only(PLAYER_LISTS, DRAFTING, GROUP_TABLES_URL));
   },
 );
 
@@ -685,4 +686,133 @@ test("a refused lineup keeps no other live Game's score from being read", async 
 
   // Both Games are past their starts.
   expect(await fetchesAt(run, "2026-12-26T20:30:00Z")).toEqual(expect.arrayContaining([...GAME_1, ...GAME_2]));
+});
+
+const tablesRead = (urls: string[]) => urls.filter((url) => url === GROUP_TABLES_URL).length > 0;
+
+/** The minutes after `from` at which the Group tables are read, ticking every minute for `minutes`. */
+async function groupTableMinutes(
+  run: { edge: Harness; poller: Poller },
+  from: string,
+  minutes: number,
+): Promise<number[]> {
+  const read: number[] = [];
+  for (let minute = 0; minute <= minutes; minute++) {
+    const now = new Date(Date.parse(from) + minute * 60_000).toISOString();
+    if (tablesRead(await fetchesAt(run, now))) read.push(minute);
+  }
+  return read;
+}
+
+test("the Group tables are read hourly, and every 5 minutes from a group Game's start until an hour after it's completed", async () => {
+  const run = beforeTheTournament();
+  serveFirstGames(run.edge, 2);
+  // Game 1 starts at 18:00, 50 minutes after the last hourly read.
+  expect(await groupTableMinutes(run, "2026-12-26T16:10:00Z", 109)).toEqual([0, 60]);
+  run.edge.serveGame(1, asGame1("in-play"));
+  expect(await groupTableMinutes(run, "2026-12-26T18:00:00Z", 11)).toEqual([0, 5, 10]);
+  // First seen completed at 18:12.
+  run.edge.serveGame(1, asGame1("regulation"));
+  expect(await groupTableMinutes(run, "2026-12-26T18:12:00Z", 70)).toEqual([3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58]);
+  // Hourly again, until Game 2 starts at 20:30.
+  run.edge.serveGame(2, asGame2("in-play"));
+  expect(await groupTableMinutes(run, "2026-12-26T19:23:00Z", 78)).toEqual([47, 67, 72, 77]);
+});
+
+test("a knockout Game has the Group tables read no more often", async () => {
+  const edge = createHarness();
+  const schedule = JSON.parse(fixture("iihf/781-schedule.json"));
+  // The relegation Game alone moved up to Dec 26, ahead of every group Game.
+  schedule.games.find((game: any) => game.number === 21).dateTime = "2026-12-26T06:00:00-06:00";
+  edge.serve(SCHEDULE_URL, JSON.stringify(schedule));
+  const run = { edge, poller: createPoller(edge, quiet) };
+
+  expect(await groupTableMinutes(run, "2026-12-26T12:00:00Z", 61)).toEqual([0, 60]);
+});
+
+/** A tournament whose one group Game was seen completed at 19:00 on Dec 26. */
+async function afterLastGroupGame(): Promise<{ edge: Harness; poller: Poller }> {
+  const run = beforeTheTournament();
+  serveFirstGames(run.edge, 1);
+  run.edge.serveGame(1, asGame1("regulation"));
+  await fetchesAt(run, "2026-12-26T19:00:00Z");
+  return run;
+}
+
+test("the Group tables are read for a day after the last group Game is completed, then no more", async () => {
+  const run = await afterLastGroupGame();
+  const readAt = async (hours: number, minutes = 0) => tablesRead(await fetchesAt(run, afterCompletion(hours, minutes)));
+
+  for (let hour = 1; hour < 24; hour++) expect(await readAt(hour)).toBe(true);
+  for (const hours of [24, 25, 48]) expect(await readAt(hours)).toBe(false);
+  expect(tablesRead(await fetchesAt(restarted(run), afterCompletion(49)))).toBe(false);
+});
+
+test("with no read since the last group Game was completed, the Group tables are tried hourly until one succeeds", async () => {
+  const run = await afterLastGroupGame();
+  // As a poller that knew nothing of the tables would leave it.
+  run.edge.db.delete(iihfFetches).where(eq(iihfFetches.url, GROUP_TABLES_URL)).run();
+  run.edge.db.delete(groupTableRows).run();
+  run.edge.serve(GROUP_TABLES_URL, "Nope", { status: 500 });
+  const late = restarted(run);
+
+  expect(await groupTableMinutes(late, afterCompletion(48), 61)).toEqual([0, 60]);
+  expect(getGroupTables(run.edge)).toEqual([]);
+  run.edge.serve(GROUP_TABLES_URL, fixture("iihf/781-standings.json"));
+  expect(await groupTableMinutes(late, afterCompletion(49, 2), 180)).toEqual([58]);
+  expect(getGroupTables(run.edge)).toHaveLength(2);
+});
+
+test("a read of the Group tables from before the last group Game was completed doesn't count as the final one", async () => {
+  const run = await afterLastGroupGame();
+  run.edge.db
+    .update(iihfFetches)
+    .set({ fetchedAt: new Date("2026-12-26T18:55:00Z") })
+    .where(eq(iihfFetches.url, GROUP_TABLES_URL))
+    .run();
+
+  expect(await groupTableMinutes(restarted(run), afterCompletion(48), 90)).toEqual([0]);
+});
+
+test("Group tables that can't be read are logged and kept, and tried again when next due", async () => {
+  const errors: string[] = [];
+  const edge = createHarness();
+  edge.serveSchedule("781-schedule");
+  const run = { edge, poller: createPoller(edge, { log: () => {}, error: (line) => void errors.push(String(line)) }) };
+  edge.serveGame(1, asGame1("in-play"));
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+  const before = getGroupTables(edge);
+  edge.serve(GROUP_TABLES_URL, "Nope", { status: 500 });
+  errors.length = 0;
+
+  const fetched = await fetchesAt(run, "2026-12-26T18:05:00Z");
+
+  expect(fetched).toEqual(only(GAME_1, lineupsUrl(1), GROUP_TABLES_URL));
+  expect(errors).toEqual([expect.stringContaining("/standings: HTTP 500")]);
+  expect(before).toHaveLength(2);
+  expect(getGroupTables(edge)).toEqual(before);
+  expect(await groupTableMinutes(run, "2026-12-26T18:06:00Z", 5)).toEqual([4]);
+});
+
+test("the Group tables aren't read during a pause, and are read when it ends", async () => {
+  const run = beforeTheTournament();
+  run.edge.serveGame(1, asGame1("in-play"));
+  await fetchesAt(run, "2026-12-26T18:00:00Z");
+  refuse(run.edge, GAME_1);
+  await fetchesAt(run, "2026-12-26T18:04:00Z");
+
+  expect(await groupTableMinutes(run, "2026-12-26T18:05:00Z", 3)).toEqual([]);
+  run.edge.serveGame(1, asGame1("in-play"));
+  expect(await groupTableMinutes(run, "2026-12-26T18:09:00Z", 5)).toEqual([0, 5]);
+});
+
+test("refused Group tables hold back no score or lineup of the same tick", async () => {
+  const run = beforeTheTournament();
+  run.edge.serveGame(1, asGame1("in-play"));
+  refuse(run.edge, [GROUP_TABLES_URL]);
+
+  await fetchesAt(run, "2026-12-26T20:30:00Z");
+
+  expect(run.edge.requests).toEqual(expect.arrayContaining([...GAME_1, ...GAME_2, lineupsUrl(1), lineupsUrl(2)]));
+  expect(run.edge.requests.at(-1)).toBe(GROUP_TABLES_URL);
 });

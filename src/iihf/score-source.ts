@@ -1,5 +1,6 @@
 import { COUNTRIES, type CountryCode, isCountryCode } from "../games/country.ts";
 import { type GameDetails, type GameStatus, GAME_STATUSES, type Stage } from "../games/game.ts";
+import { type Group, GROUPS, type GroupTableRow } from "../games/group-table.ts";
 import type { Position } from "../pools/pool.ts";
 
 /**
@@ -10,6 +11,8 @@ const TOURNAMENT_URL = "https://game-center-api.iihf.com/game-center/tournaments
 const FETCH_TIMEOUT_MS = 30_000;
 
 export const SCHEDULE_URL = `${TOURNAMENT_URL}/schedule`;
+
+export const GROUP_TABLES_URL = `${TOURNAMENT_URL}/standings`;
 
 export function gameUrls(number: number) {
   return { game: `${TOURNAMENT_URL}/games/${number}`, events: `${TOURNAMENT_URL}/games/${number}/events` };
@@ -114,6 +117,13 @@ export function readLineups(source: ScoreSource, number: number): Promise<Answer
   );
 }
 
+/** Both Group tables, row by row, each Group's in the order IIHF ranks them. */
+export function readGroupTables(source: ScoreSource): Promise<Answer<GroupTableRow[]>> {
+  return read(source, GROUP_TABLES_URL, (payload: { groups: GroupEntry[] }) =>
+    payload.groups.flatMap(({ key, rows }) => rows.map((row) => toGroupTableRow(toGroup(key), row))),
+  );
+}
+
 /** One Country's squad. IIHF answers 404 until it has published it. */
 export function readCountryPlayers(source: ScoreSource, country: CountryCode): Promise<Answer<IihfPlayer[]>> {
   return read(source, countryPlayersUrl(country), (payload: { players: PlayerEntry[] }) =>
@@ -171,6 +181,25 @@ interface LineupsPayload {
   guestTeamCode: string;
   home: { playerId: string }[];
   guest: { playerId: string }[];
+}
+
+interface GroupEntry {
+  /** "A" or "B". */
+  key: string;
+  rows: GroupRowEntry[];
+}
+
+interface GroupRowEntry {
+  rank: number;
+  teamCode: string;
+  gamesPlayed: number;
+  wins: number;
+  overtimeWins: number;
+  overtimeLosses: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  points: number;
 }
 
 interface GameEvent {
@@ -238,6 +267,28 @@ function toStatus(status: string): GameStatus {
   const known = GAME_STATUSES.find((name) => name === status);
   if (!known) throw new Error(`unknown status "${status}"`);
   return known;
+}
+
+function toGroup(key: string): Group {
+  const known = GROUPS.find((group) => group === key);
+  if (!known) throw new Error(`unknown group "${key}"`);
+  return known;
+}
+
+function toGroupTableRow(group: Group, row: GroupRowEntry): GroupTableRow {
+  return {
+    group,
+    rank: row.rank,
+    country: toCountry(row.teamCode),
+    gamesPlayed: row.gamesPlayed,
+    wins: row.wins,
+    overtimeWins: row.overtimeWins,
+    overtimeLosses: row.overtimeLosses,
+    losses: row.losses,
+    goalsFor: row.goalsFor,
+    goalsAgainst: row.goalsAgainst,
+    points: row.points,
+  };
 }
 
 function toCountry(code: string): string {

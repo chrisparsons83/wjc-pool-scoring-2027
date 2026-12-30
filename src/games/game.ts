@@ -9,6 +9,11 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
+/** Whether a Stage is one of the two Groups', and not a knockout. */
+export function isGroupStage(stage: Stage): boolean {
+  return stage === "Group A" || stage === "Group B";
+}
+
 export const GAME_STATUSES = ["scheduled", "inPlay", "completed"] as const;
 export type GameStatus = (typeof GAME_STATUSES)[number];
 

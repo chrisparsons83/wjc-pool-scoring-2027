@@ -1,8 +1,17 @@
 import { eq } from "drizzle-orm";
 import { gameCorrections, games } from "../db/schema.ts";
 import type { SyncEdge } from "../edge.ts";
+import { isGroupStage } from "../games/game.ts";
 import { isBeforeFirstGame, isCompleted, isEveryGameCompleted, lineupsFrom } from "../games/stored-games.ts";
-import { isMissingLineups, syncGame, syncLineups, syncPlayers, syncSchedule } from "../iihf/sync-iihf.ts";
+import {
+  areGroupTablesReadSince,
+  isMissingLineups,
+  syncGame,
+  syncGroupTables,
+  syncLineups,
+  syncPlayers,
+  syncSchedule,
+} from "../iihf/sync-iihf.ts";
 import type { Log } from "../log.ts";
 import { isDraftLive } from "../pools/live-draft.ts";
 import { type Pool, POOLS } from "../pools/pool.ts";
@@ -19,6 +28,13 @@ const FINISHED_DRAFT_EVERY_MS = 15 * MINUTE_MS;
 const UPCOMING_LINEUPS_EVERY_MS = 5 * MINUTE_MS;
 /** How often a completed Game's missing lineups are asked for again when the read fails. */
 const MISSING_LINEUPS_EVERY_MS = HOUR_MS;
+/** How often the Group tables are read while a result may be about to change them. */
+const CHANGING_GROUP_TABLES_EVERY_MS = 5 * MINUTE_MS;
+const SETTLED_GROUP_TABLES_EVERY_MS = HOUR_MS;
+/** How long after a group Game is completed the Group tables may still be about to change. */
+const GROUP_TABLES_CHANGE_FOR_MS = HOUR_MS;
+/** How long the Group tables are read once the last group Game is completed. */
+const FINAL_GROUP_TABLES_FOR_MS = 24 * HOUR_MS;
 /** How early a timer may run and still count as on time. */
 const EARLY_MS = 5_000;
 /** How long a completed Game is re-read hourly. IIHF can correct stats after the final whistle. */
@@ -45,6 +61,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
   const refetchTries = new Map<number, number>();
   /** When each Game's lineups were last asked for. */
   const lineupTries = new Map<number, number>();
+  /** When the Group tables were last asked for. */
+  let groupTablesTriedAt: number | undefined;
   let refusedAt: number | undefined;
 
   /** The edge the IIHF reads go through, which notes a refusal from any of their requests. */
@@ -97,6 +115,46 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
 
   function lineupsDue(interval: number, gameNumber: number, now: number): boolean {
     return hasPassed(interval, lineupTries.get(gameNumber), now);
+  }
+
+  /** How often the Group tables are to be read now. Null once they're final. */
+  function groupTablesInterval(now: number): number | null {
+    const groupGames = edge.db
+      .select({
+        stage: games.stage,
+        status: games.status,
+        synced: games.synced,
+        start: games.start,
+        completedAt: gameCorrections.completedAt,
+      })
+      .from(games)
+      .leftJoin(gameCorrections, eq(gameCorrections.gameNumber, games.number))
+      .all()
+      .filter(({ stage }) => isGroupStage(stage));
+    const completions = groupGames.flatMap((game) =>
+      isCompleted(game) && game.completedAt ? [game.completedAt.getTime()] : [],
+    );
+    const isChanging =
+      groupGames.some((game) => isLive(game, now)) ||
+      completions.some((completedAt) => !hasPassed(GROUP_TABLES_CHANGE_FOR_MS, completedAt, now));
+    if (isChanging) return CHANGING_GROUP_TABLES_EVERY_MS;
+
+    // None are stored before the schedule is known.
+    const areAllCompleted = groupGames.length > 0 && completions.length === groupGames.length;
+    if (areAllCompleted) {
+      const last = Math.max(...completions);
+      const isOver = hasPassed(FINAL_GROUP_TABLES_FOR_MS, last, now);
+      if (isOver && areGroupTablesReadSince(edge, new Date(last))) return null;
+    }
+    return SETTLED_GROUP_TABLES_EVERY_MS;
+  }
+
+  async function tryGroupTables(now: number): Promise<void> {
+    if (isPaused()) return;
+    const interval = groupTablesInterval(now);
+    if (interval === null || !hasPassed(interval, groupTablesTriedAt, now)) return;
+    groupTablesTriedAt = now;
+    await attempt(() => syncGroupTables(iihfEdge));
   }
 
   /**
@@ -166,6 +224,8 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
         }
       }
       for (const number of lineupsToRead) await tryLineups(number, now);
+      // Last of all, so that a slow or refused read holds back nothing else.
+      await tryGroupTables(now);
     },
   };
 }
@@ -173,7 +233,7 @@ export function createPoller(edge: SyncEdge, log: Log = console): Poller {
 type GameRow = typeof games.$inferSelect;
 
 /** From its scheduled start until it's completed. */
-function isLive(game: GameRow, now: number): boolean {
+function isLive(game: Pick<GameRow, "start" | "status" | "synced">, now: number): boolean {
   return game.start.getTime() <= now && !isCompleted(game);
 }
 

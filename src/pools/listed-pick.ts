@@ -41,14 +41,17 @@ export function listedName({ player, pos, country }: { player: string; pos: Posi
 
 export type ScoredPick = Tally & { pick: typeof picks.$inferSelect; match: PickMatch };
 
-export function toListedPick({ pick, match, goals, assists, wins, shutouts, total }: ScoredPick): ListedPick {
+export function toListedPick({ pick, match, ...tally }: ScoredPick): ListedPick {
   const { pool, draftPick, pos, country } = pick;
+  return { pool, draftPick, name: listedName(pick), pos, country, ...scoredFrom(match, tally) };
+}
+
+/** Who a Player's row scores from, and what they have scored. */
+export function scoredFrom(
+  match: PickMatch,
+  { goals, assists, wins, shutouts, total }: Pick<Tally, "goals" | "assists" | "wins" | "shutouts" | "total">,
+): Omit<ListedPlayer, "name" | "pos" | "country"> {
   const shared = {
-    pool,
-    draftPick,
-    name: listedName(pick),
-    pos,
-    country,
     unmatched: match.kind === "unmatched",
     matchedTo: matchedTo(match),
     goals,
@@ -59,7 +62,8 @@ export function toListedPick({ pick, match, goals, assists, wins, shutouts, tota
   return { ...shared, wins, shutouts };
 }
 
-function matchedTo(match: PickMatch): string | null {
+/** Names who a match is to, as `ListedPlayer` has it. */
+export function matchedTo(match: PickMatch): string | null {
   switch (match.kind) {
     case "player":
       return `player ${match.playerId}`;

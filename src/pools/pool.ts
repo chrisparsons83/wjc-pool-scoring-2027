@@ -1,3 +1,5 @@
+import { COUNTRIES, type CountryCode } from "../games/country.ts";
+
 export const POOLS = ["a", "b", "c", "d", "e"] as const;
 export type Pool = (typeof POOLS)[number];
 
@@ -51,11 +53,11 @@ export function standingsPath(page: StandingsPage): string {
   return page === "all" ? "/all" : `/all/${page}`;
 }
 
-/** The pages across Pools that All has a tab for: its standings, and the schedule. */
-export type AllPage = Exclude<StandingsPage, Pool> | "schedule";
+/** The pages across Pools that All has a tab for: its standings, the schedule, and the Countries. */
+export type AllPage = Exclude<StandingsPage, Pool> | "schedule" | "countries";
 
 export function allPath(page: AllPage): string {
-  return page === "schedule" ? "/schedule" : standingsPath(page);
+  return page === "schedule" || page === "countries" ? `/${page}` : standingsPath(page);
 }
 
 /** Tells one Roster from every other: a Handle is only unique within its Pool. */
@@ -81,6 +83,16 @@ export function gamePath(gameNumber: number): string {
 /** A Game's number from its page's address. Null unless it's as `gamePath` writes it, so each Game has one address. */
 export function gameNumberIn(address: string): number | null {
   return /^[1-9]\d*$/.test(address) ? Number(address) : null;
+}
+
+/** The page for one Country's squad, by its IIHF code. */
+export function countryPath(code: CountryCode): string {
+  return `/country/${code.toLowerCase()}`;
+}
+
+/** A Country's code from its page's address. Null unless it's as `countryPath` writes it, so each has one address. */
+export function countryCodeIn(address: string): CountryCode | null {
+  return (Object.keys(COUNTRIES) as CountryCode[]).find((code) => code.toLowerCase() === address) ?? null;
 }
 
 /** Listed in the order a Roster is shown. */

@@ -7,12 +7,13 @@ const TABS: { page: AllPage; name: string }[] = [
   { page: "all", name: "Pools" },
   ...POOL_FORMATS.map((format) => ({ page: format, name: formatName(format) })),
   { page: "schedule", name: "Schedule" },
+  { page: "countries", name: "Countries" },
 ];
 
 interface Props {
   /** The tab the page belongs under. */
   page: AllPage;
-  /** For a page under the tab, like a Game's. It marks the tab without claiming to be it. */
+  /** For a page under the tab, like a Game's or a Country's. It marks the tab without claiming to be it. */
   isSubpage?: boolean;
   title: ReactNode;
   updatedAt: Date | null;

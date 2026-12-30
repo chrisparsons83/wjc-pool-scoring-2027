@@ -9,7 +9,7 @@ import { type Database, openDatabase } from "../src/db/database.ts";
 import type { Edge } from "../src/edge.ts";
 import { COUNTRIES, type CountryCode } from "../src/games/country.ts";
 import { POOLS, type Pool } from "../src/pools/pool.ts";
-import { countryPlayersUrl, gameUrls, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
+import { countryPlayersUrl, gameUrls, GROUP_TABLES_URL, lineupsUrl, SCHEDULE_URL } from "../src/iihf/score-source.ts";
 import { SHEET_URLS } from "../src/sheets/sheet-reader.ts";
 import { syncGame, syncSchedule } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
@@ -75,7 +75,8 @@ export interface Harness extends Edge {
  * The system edge, faked: an in-memory database, a clock that only moves when told to, and a fetch
  * that serves recorded payloads, answering 304 when the caller already has the ETag. All five Pools
  * start on their recorded sheets, and IIHF on four finished Games of the 2026 tournament with no
- * Players listed for any Country and no lineup posted for any Game. A test runs the real sync functions against it, then asserts on
+ * Players listed for any Country and no lineup posted for any Game. The Group tables are the 2027 tournament's, partway
+ * through its Group Games. A test runs the real sync functions against it, then asserts on
  * page view models.
  */
 export function createHarness(): Harness {
@@ -118,6 +119,7 @@ export function createHarness(): Harness {
   }
   for (const country of Object.keys(COUNTRIES) as CountryCode[]) harness.servePlayers(country, []);
   harness.serveSchedule("37-schedule");
+  harness.serve(GROUP_TABLES_URL, fixture("iihf/781-standings.json"));
   harness.serveGame(6, "overtime");
   harness.serveGame(10, "regulation");
   harness.serveGame(15, "regulation-15");

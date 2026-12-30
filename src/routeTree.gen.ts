@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AllRouteImport } from './routes/all'
 import { Route as CheckRouteImport } from './routes/check'
+import { Route as CountriesRouteImport } from './routes/countries'
 import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as AllFormatRouteImport } from './routes/all_.$format'
+import { Route as CountryCountryRouteImport } from './routes/country.$country'
 import { Route as GameGameRouteImport } from './routes/game.$game'
 import { Route as ManagerSlugRouteImport } from './routes/manager.$slug'
 import { Route as PoolPoolRouteImport } from './routes/pool.$pool'
@@ -36,6 +38,11 @@ const CheckRoute = CheckRouteImport.update({
   path: '/check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CountriesRoute = CountriesRouteImport.update({
+  id: '/countries',
+  path: '/countries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScheduleRoute = ScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
@@ -44,6 +51,11 @@ const ScheduleRoute = ScheduleRouteImport.update({
 const AllFormatRoute = AllFormatRouteImport.update({
   id: '/all_/$format',
   path: '/all/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountryCountryRoute = CountryCountryRouteImport.update({
+  id: '/country/$country',
+  path: '/country/$country',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GameGameRoute = GameGameRouteImport.update({
@@ -81,8 +93,10 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/countries': typeof CountriesRoute
   '/schedule': typeof ScheduleRoute
   '/all/$format': typeof AllFormatRoute
+  '/country/$country': typeof CountryCountryRoute
   '/game/$game': typeof GameGameRoute
   '/manager/$slug': typeof ManagerSlugRoute
   '/pool/$pool': typeof PoolPoolRoute
@@ -94,8 +108,10 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/countries': typeof CountriesRoute
   '/schedule': typeof ScheduleRoute
   '/all/$format': typeof AllFormatRoute
+  '/country/$country': typeof CountryCountryRoute
   '/game/$game': typeof GameGameRoute
   '/manager/$slug': typeof ManagerSlugRoute
   '/pool/$pool': typeof PoolPoolRoute
@@ -108,8 +124,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/all': typeof AllRoute
   '/check': typeof CheckRoute
+  '/countries': typeof CountriesRoute
   '/schedule': typeof ScheduleRoute
   '/all_/$format': typeof AllFormatRoute
+  '/country/$country': typeof CountryCountryRoute
   '/game/$game': typeof GameGameRoute
   '/manager/$slug': typeof ManagerSlugRoute
   '/pool/$pool': typeof PoolPoolRoute
@@ -123,8 +141,10 @@ export interface FileRouteTypes {
     | '/'
     | '/all'
     | '/check'
+    | '/countries'
     | '/schedule'
     | '/all/$format'
+    | '/country/$country'
     | '/game/$game'
     | '/manager/$slug'
     | '/pool/$pool'
@@ -136,8 +156,10 @@ export interface FileRouteTypes {
     | '/'
     | '/all'
     | '/check'
+    | '/countries'
     | '/schedule'
     | '/all/$format'
+    | '/country/$country'
     | '/game/$game'
     | '/manager/$slug'
     | '/pool/$pool'
@@ -149,8 +171,10 @@ export interface FileRouteTypes {
     | '/'
     | '/all'
     | '/check'
+    | '/countries'
     | '/schedule'
     | '/all_/$format'
+    | '/country/$country'
     | '/game/$game'
     | '/manager/$slug'
     | '/pool/$pool'
@@ -163,8 +187,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AllRoute: typeof AllRoute
   CheckRoute: typeof CheckRoute
+  CountriesRoute: typeof CountriesRoute
   ScheduleRoute: typeof ScheduleRoute
   AllFormatRoute: typeof AllFormatRoute
+  CountryCountryRoute: typeof CountryCountryRoute
   GameGameRoute: typeof GameGameRoute
   ManagerSlugRoute: typeof ManagerSlugRoute
   PoolPoolRoute: typeof PoolPoolRoute
@@ -196,6 +222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/countries': {
+      id: '/countries'
+      path: '/countries'
+      fullPath: '/countries'
+      preLoaderRoute: typeof CountriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schedule': {
       id: '/schedule'
       path: '/schedule'
@@ -208,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/all/$format'
       fullPath: '/all/$format'
       preLoaderRoute: typeof AllFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/country/$country': {
+      id: '/country/$country'
+      path: '/country/$country'
+      fullPath: '/country/$country'
+      preLoaderRoute: typeof CountryCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/game/$game': {
@@ -259,8 +299,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AllRoute: AllRoute,
   CheckRoute: CheckRoute,
+  CountriesRoute: CountriesRoute,
   ScheduleRoute: ScheduleRoute,
   AllFormatRoute: AllFormatRoute,
+  CountryCountryRoute: CountryCountryRoute,
   GameGameRoute: GameGameRoute,
   ManagerSlugRoute: ManagerSlugRoute,
   PoolPoolRoute: PoolPoolRoute,

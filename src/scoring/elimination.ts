@@ -1,5 +1,5 @@
 import { isCountryName } from "../games/country.ts";
-import { type GameDetails, type Stage, STAGES } from "../games/game.ts";
+import { type GameDetails, isGroupStage, type Stage, STAGES } from "../games/game.ts";
 
 /** The Countries with no more Games to play. None, before the schedule is known. */
 export function eliminatedCountries(games: GameDetails[]): Set<string> {
@@ -35,7 +35,7 @@ function isStillPlaying(country: string, games: GameDetails[]): boolean {
 }
 
 function isGroupGame({ stage }: GameDetails): boolean {
-  return stage === "Group A" || stage === "Group B";
+  return isGroupStage(stage);
 }
 
 /** A completed Game's score includes the shootout winner, so it's never level. */
