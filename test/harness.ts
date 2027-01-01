@@ -159,6 +159,15 @@ export function editSheetRow(
 }
 
 /**
+ * Gives duck a Latvian in Pool D, as the 14th pick. The recorded 10×10 sheets have no Pick from a Country that
+ * `serveResults` leaves Eliminated.
+ */
+export function draftLatvianToDuckInPoolD(edge: Harness): void {
+  const picked = { handle: "duck", draftPick: "14", drafted: "Yes" };
+  edge.serveSheet("d", editSheetRow(fixture("sheets/d.csv"), "Alberts Smits", picked));
+}
+
+/**
  * Syncs the sheets and the schedule partway through Game 10 of the 2026 tournament, which started
  * at 21:30 and is in its 2nd period.
  */

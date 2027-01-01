@@ -55,6 +55,12 @@ test("once a Country is Eliminated, the panel says how many Picks are Left only 
   expect(shown).toContain(`${first.left} of ${first.roster.length} picks left`);
   expect(typeof other.left).toBe("number");
   expect(notShown).not.toMatch(/\bpicks? left\b/);
+
+  // The combined rankings' panels go the same way.
+  const ranking = (format: "8x8" | "10x10") =>
+    readable(panel(renderToString(<FormatRankingPage ranking={getFormatRanking(edge, format)} />)));
+  expect(ranking("8x8")).toMatch(/\bpicks left\b/);
+  expect(ranking("10x10")).not.toMatch(/\bpicks? left\b/);
 });
 
 test("the panel links to the Manager's page when they're in another Pool too", async () => {

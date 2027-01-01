@@ -5,7 +5,15 @@ import { DraftPage } from "../src/pools/draft-page.tsx";
 import { type Pool, POOLS } from "../src/pools/pool.ts";
 import { syncPlayers } from "../src/iihf/sync-iihf.ts";
 import { syncSheets } from "../src/sheets/sync-sheets.ts";
-import { createHarness, editSheetRow, fixture, type Harness, readable, serveResults } from "./harness.ts";
+import {
+  createHarness,
+  draftLatvianToDuckInPoolD,
+  editSheetRow,
+  fixture,
+  type Harness,
+  readable,
+  serveResults,
+} from "./harness.ts";
 
 const render = (edge: Harness, pool: Pool) => renderToString(<DraftPage board={getDraftBoard(edge, pool)} />);
 
@@ -79,6 +87,18 @@ test("undrafted, conflicting, Eliminated and out-of-turn Picks each say so", asy
     tag: '<td class="outlined eliminated">',
     text: "8.07 Out Team G Germany GER Germany G 0 points",
   });
+});
+
+test("a 10×10 board marks an Eliminated Pick too", async () => {
+  const edge = createHarness();
+  draftLatvianToDuckInPoolD(edge);
+  await syncSheets(edge);
+  await serveResults(edge, 21);
+
+  const eliminated = cell(render(edge, "d"), "2.04");
+
+  expect(eliminated.tag).toBe('<td class="outlined eliminated">');
+  expect(eliminated.text).toMatch(/^2\.04 Out Alberts Smits /);
 });
 
 test("the line on how old the data is waits for the Pool's first sheet read", async () => {

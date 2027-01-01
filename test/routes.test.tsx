@@ -20,7 +20,14 @@ import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { pageMeta } from "../src/ui/page-meta.ts";
 import { POOLS } from "../src/pools/pool.ts";
 import type { Edge } from "../src/edge.ts";
-import { createHarness, readable, recordedGame, serveResults, syncWithGame10InPlay } from "./harness.ts";
+import {
+  createHarness,
+  draftLatvianToDuckInPoolD,
+  readable,
+  recordedGame,
+  serveResults,
+  syncWithGame10InPlay,
+} from "./harness.ts";
 
 test("/pool/{p} renders", async () => {
   const edge = createHarness();
@@ -607,6 +614,7 @@ function expansionSpans(html: string): number[] {
 
 test("standings pages add Left to 8×8 tables only, and expanded rows span the table in both formats", async () => {
   const edge = createHarness();
+  draftLatvianToDuckInPoolD(edge);
   await syncSheets(edge);
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
@@ -641,6 +649,11 @@ test("standings pages add Left to 8×8 tables only, and expanded rows span the t
     expect(drillIn(html, "duck")).toContain(">Out</span>");
     expect(drillIn(html, "sprx")).not.toContain(">Out</span>");
   }
+  // 10×10 leaves Left out, but still says which Picks are done.
+  for (const html of [poolD, ranking10]) {
+    expect(drillIn(html, "duck")).toContain(">Out</span>");
+    expect(drillIn(html, "zodiac")).not.toContain(">Out</span>");
+  }
   // Expanded rows still span the whole table in both formats.
   for (const html of [pool, ranking, poolD, ranking10]) {
     expect(expansionSpans(html)).toEqual(Array(expansionSpans(html).length).fill(headings(html).length));
@@ -671,6 +684,7 @@ test("a drill-in points to the Manager's page when they're in another Pool, and 
 
 test("/manager/{slug} renders a section per Roster, each expanding to its Picks", async () => {
   const edge = createHarness();
+  draftLatvianToDuckInPoolD(edge);
   await syncSheets(edge);
 
   const html = renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />);
@@ -697,7 +711,7 @@ test("/manager/{slug} renders a section per Roster, each expanding to its Picks"
     ["Rank", "Manager", "Today", "Total"],
   ]);
   expect(sections[0]).toContain(">Out</span>");
-  expect(sections[1]).not.toContain(">Out</span>");
+  expect(sections[1]).toContain(">Out</span>");
   for (const section of sections) {
     expect(expansionSpans(section)).toEqual(Array(expansionSpans(section).length).fill(headings(section).length));
   }
