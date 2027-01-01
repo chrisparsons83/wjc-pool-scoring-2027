@@ -63,6 +63,18 @@ test("once a Country is Eliminated, the panel says how many Picks are Left only 
   expect(ranking("10x10")).not.toMatch(/\bpicks? left\b/);
 });
 
+test("a 10×10 Roster whose count differs from the others' still shows no Left", () => {
+  const rows = [
+    roster("short", [skater("Solo Pick", { pool: "d" })], { pool: "d", left: 9 }),
+    roster("full", [skater("Other Pick", { pool: "d", draftPick: 2 })], { pool: "d", left: 10 }),
+  ];
+
+  // The first row's Roster is the one in the panel.
+  const shown = readable(renderToString(<Leaderboard rows={rows} />));
+
+  expect(shown).not.toMatch(/\bLeft\b|\bpicks? left\b/);
+});
+
 test("the panel links to the Manager's page when they're in another Pool too", async () => {
   const edge = createHarness();
   await syncSheets(edge);

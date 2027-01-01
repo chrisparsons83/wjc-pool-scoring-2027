@@ -656,7 +656,7 @@ test("standings pages add Left to 8×8 tables only, and expanded rows span the t
   }
   // Expanded rows still span the whole table in both formats.
   for (const html of [pool, ranking, poolD, ranking10]) {
-    expect(expansionSpans(html)).toEqual(Array(expansionSpans(html).length).fill(headings(html).length));
+    expect(new Set(expansionSpans(html))).toEqual(new Set([headings(html).length]));
   }
 });
 
@@ -713,7 +713,7 @@ test("/manager/{slug} renders a section per Roster, each expanding to its Picks"
   expect(sections[0]).toContain(">Out</span>");
   expect(sections[1]).toContain(">Out</span>");
   for (const section of sections) {
-    expect(expansionSpans(section)).toEqual(Array(expansionSpans(section).length).fill(headings(section).length));
+    expect(new Set(expansionSpans(section))).toEqual(new Set([headings(section).length]));
   }
 });
 
