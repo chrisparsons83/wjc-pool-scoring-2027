@@ -7,7 +7,7 @@ import { AllHeader } from "./all-header.tsx";
 import { rememberStandings } from "./last-standings.ts";
 import { isLeader } from "./leader.ts";
 import { showsLeft } from "./leaderboard.tsx";
-import { formatName, type Pool, poolName, standingsPath } from "./pool.ts";
+import { formatName, formatOf, type Pool, poolName, standingsPath } from "./pool.ts";
 import { StandingsStatus } from "./standings-status.tsx";
 
 export function OverviewPage({ overview }: { overview: Overview }) {
@@ -56,7 +56,7 @@ export function OverviewPage({ overview }: { overview: Overview }) {
 
 function CompactTable({ pool, rows, totals }: { pool: Pool; rows: OverviewRow[]; totals: PoolTotals }) {
   const highlight = useHighlight();
-  const showLeft = showsLeft(rows);
+  const showLeft = showsLeft(formatOf(pool), rows);
   return (
     <div className="scroller">
       <table className="compact">
