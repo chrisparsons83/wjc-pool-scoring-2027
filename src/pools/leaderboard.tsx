@@ -7,7 +7,7 @@ import { TipHeading } from "../ui/tip-heading.tsx";
 import { isLeader } from "./leader.ts";
 import { GAMES_PLAYED_TIPS, PickColumns, PickRow } from "./pick-table.tsx";
 import type { LeaderboardRow, RosterPick } from "./pool-leaderboard.ts";
-import { formatOf, managerPath, poolName, poolPath, rosterKey } from "./pool.ts";
+import { formatOf, managerPath, type PoolFormat, poolName, poolPath, rosterKey } from "./pool.ts";
 
 type Figure = {
   key: "gamesPlayed" | "goals" | "assists" | "wins" | "shutouts" | "today" | "left";
@@ -16,9 +16,9 @@ type Figure = {
   tip?: string;
 };
 
-/** Whether rows have a Left column: they do once any Country is Eliminated. */
-export function showsLeft(rows: Pick<LeaderboardRow, "left">[]): boolean {
-  return rows.some((row) => row.left !== null);
+/** Whether rows of a Pool format have a Left column: 8×8 ones do once any Country is Eliminated. */
+export function showsLeft(format: PoolFormat, rows: Pick<LeaderboardRow, "left">[]): boolean {
+  return format === "8x8" && rows.some((row) => row.left !== null);
 }
 
 const TODAY: Figure = { key: "today", heading: "Today" };
@@ -63,9 +63,11 @@ function figuresShown({
  * the stylesheet picks one.
  */
 export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]; showPool?: boolean }) {
-  const showLeft = showsLeft(rows);
   // The rows are all of one Pool format, whether they're a Pool's standings or a combined ranking.
-  const showGamesPlayed = rows.some(({ pool }) => formatOf(pool) === "8x8");
+  const first = rows[0];
+  const format = first ? formatOf(first.pool) : null;
+  const showGamesPlayed = format === "8x8";
+  const showLeft = format !== null && showsLeft(format, rows);
   const panelId = useId();
   // Settled on arrival, so a refresh that reorders the rows leaves the same Roster in the panel.
   const [selectedKey, setSelectedKey] = useState(() => rows[0] && rosterKey(rows[0]));
@@ -92,6 +94,7 @@ export function Leaderboard({ rows, showPool = false }: { rows: LeaderboardRow[]
 /** One Roster beside the standings. */
 function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; showPool: boolean }) {
   const { pool, handle, total, left, roster, alsoIn } = row;
+  const showLeft = showsLeft(formatOf(pool), [row]);
   const headingId = useId();
   const highlight = useHighlight();
   return (
@@ -102,7 +105,7 @@ function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; s
         <p>
           {showPool && `${poolName(pool)}, `}
           <strong {...highlight(rosterFigure(row, "total"))}>{total}</strong> {plural(total, "point")}
-          {left !== null && `, ${left} of ${roster.length} ${plural(roster.length, "pick")} left`}
+          {showLeft && left !== null && `, ${left} of ${roster.length} ${plural(roster.length, "pick")} left`}
         </p>
       </header>
       <Roster picks={roster} />
@@ -116,7 +119,7 @@ function RosterPanel({ id, row, showPool }: { id: string; row: LeaderboardRow; s
  * the Manager's own page.
  */
 export function RosterStanding({ row }: { row: LeaderboardRow }) {
-  const figures: Figure[] = [...(showsLeft([row]) ? [LEFT] : []), TODAY];
+  const figures: Figure[] = [...(showsLeft(formatOf(row.pool), [row]) ? [LEFT] : []), TODAY];
   return <RankedTable rows={[row]} figures={figures} />;
 }
 

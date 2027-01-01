@@ -131,7 +131,7 @@ function expansionSpans(html: string): number[] {
   return [...html.matchAll(/<td colSpan="(\d+)" class="drill-in">/g)].map(([, span]) => Number(span));
 }
 
-test("10×10 standings and their combined ranking have no GP, with and without Left, but their lists of Picks do", () => {
+test("10×10 standings and their combined ranking have no GP or Left, even with a Left count, but their lists of Picks do", () => {
   for (const pool of ["d", "e"] as const) {
     for (const left of [null, 3]) {
       const rows = [roster("chrisp", picks, { pool, left })];
@@ -139,6 +139,7 @@ test("10×10 standings and their combined ranking have no GP, with and without L
         const html = renderToString(<Leaderboard rows={rows} showPool={showPool} />);
         const [standings, ...rosters] = headings(html);
         expect(standings).not.toContain("GP");
+        expect(standings).not.toContain("Left");
         expect(rosters).toEqual([PICK_COLUMNS, PICK_COLUMNS]);
         // The Picks' GP cells only: the row has none, nor a count of Games in progress.
         expect(gamesPlayedCells(html)).toHaveLength(2 * picks.length);
@@ -148,10 +149,14 @@ test("10×10 standings and their combined ranking have no GP, with and without L
   }
 });
 
-test("an 8×8 expanded row spans the standings' columns, GP among them", () => {
+test("an 8×8 expanded row spans the standings' columns, GP and Left among them", () => {
   for (const showPool of [false, true]) {
-    const html = renderToString(<Leaderboard rows={[row]} showPool={showPool} />);
-    expect(expansionSpans(html)).toEqual([headings(html)[0]!.length]);
+    const rows = [roster("chrisp", picks, { left: 7 })];
+    const html = renderToString(<Leaderboard rows={rows} showPool={showPool} />);
+    const [standings] = headings(html);
+    expect(standings).toContain("GP");
+    expect(standings).toContain("Left");
+    expect(expansionSpans(html)).toEqual([standings!.length]);
   }
 });
 

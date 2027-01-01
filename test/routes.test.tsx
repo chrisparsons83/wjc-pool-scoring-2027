@@ -20,7 +20,14 @@ import { syncSheets } from "../src/sheets/sync-sheets.ts";
 import { pageMeta } from "../src/ui/page-meta.ts";
 import { POOLS } from "../src/pools/pool.ts";
 import type { Edge } from "../src/edge.ts";
-import { createHarness, readable, recordedGame, serveResults, syncWithGame10InPlay } from "./harness.ts";
+import {
+  createHarness,
+  draftLatvianToDuckInPoolD,
+  readable,
+  recordedGame,
+  serveResults,
+  syncWithGame10InPlay,
+} from "./harness.ts";
 
 test("/pool/{p} renders", async () => {
   const edge = createHarness();
@@ -488,7 +495,7 @@ test("each Pool's table on /all ends with a Pool total row, with no rank, showin
   }
 });
 
-test("the Pool total row has Left only when its table does", async () => {
+test("the Pool total row has Left only in an 8×8 Pool's table", async () => {
   const edge = createHarness();
   await syncSheets(edge);
   await serveResults(edge, 21);
@@ -496,13 +503,20 @@ test("the Pool total row has Left only when its table does", async () => {
 
   const tables = overviewTables(renderToString(<OverviewPage overview={overview} />));
 
-  const pools = overview.formats.flatMap(({ pools }) => pools);
+  const pools = overview.formats.flatMap(({ format, pools }) =>
+    pools.map(({ totals }) => ({ format, totals })),
+  );
   for (const [index, { body, foot }] of tables.entries()) {
-    const { left, today, total } = pools[index]!.totals;
+    const { format, totals } = pools[index]!;
+    const { left, today, total } = totals;
     expect(left).toBeGreaterThan(0);
     // The same columns as a Roster's row.
     expect(foot[0]!.match(/<t[dh]/g)).toHaveLength(body[0]!.match(/<td/g)!.length);
-    expect(readable(foot[0]!).trim().split(/\s+/)).toEqual(["Pool", "total", `${left}`, `${today}`, `${total}`]);
+    if (format === "8x8") {
+      expect(readable(foot[0]!).trim().split(/\s+/)).toEqual(["Pool", "total", `${left}`, `${today}`, `${total}`]);
+    } else {
+      expect(readable(foot[0]!).trim().split(/\s+/)).toEqual(["Pool", "total", `${today}`, `${total}`]);
+    }
   }
 });
 
@@ -575,37 +589,75 @@ function standingsPages(edge: Edge): string[] {
   ];
 }
 
-/** The column headings of a page's first table. */
-function headings(html: string): string[] {
-  const head = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
+/** The column headings of every table in a page, in order. */
+function tableHeadings(html: string): string[][] {
+  return [...html.matchAll(/<thead>(.*?)<\/thead>/gs)].map(([, head]) => headingsOf(head!));
+}
+
+/** The column headings in one thead's HTML. */
+function headingsOf(head: string): string[] {
   // A heading with a tooltip has its words inside a button, and names itself.
   return [...head.matchAll(/<th ([^>]*)>([^<]*)</g)].map(
     ([, attributes, text]) => /aria-label="([^"]*)"/.exec(attributes!)?.[1] ?? text!,
   );
 }
 
-test("standings pages add the Left column and mark Eliminated Picks once a Country is Eliminated", async () => {
+/** The column headings of a page's first table. */
+function headings(html: string): string[] {
+  return tableHeadings(html)[0] ?? [];
+}
+
+/** How many columns each expanded row spans. */
+function expansionSpans(html: string): number[] {
+  return [...html.matchAll(/<td colSpan="(\d+)" class="drill-in">/g)].map(([, span]) => Number(span));
+}
+
+test("standings pages add Left to 8×8 tables only, and expanded rows span the table in both formats", async () => {
   const edge = createHarness();
+  draftLatvianToDuckInPoolD(edge);
   await syncSheets(edge);
   edge.serveSchedule("781-schedule");
   await syncSchedule(edge);
 
-  const before = standingsPages(edge);
+  const before = [
+    ...standingsPages(edge),
+    renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "d")} />),
+    renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "10x10")} />),
+  ];
   for (const html of before) expect(readable(html)).not.toMatch(/\bLeft\b|\bOut\b/);
 
   // The Relegation game, finished, is the first Game to leave a Country Eliminated.
   await serveResults(edge, 21);
   const [pool, ranking, overview] = standingsPages(edge) as [string, string, string];
+  const poolD = renderToString(<PoolPage leaderboard={getPoolLeaderboard(edge, "d")} />);
+  const ranking10 = renderToString(<FormatRankingPage ranking={getFormatRanking(edge, "10x10")} />);
 
   expect(headings(pool)).toEqual(["Rank", "Manager", "GP", "G", "A", "W", "SO", "Today", "Left", "Total"]);
   expect(headings(ranking)).toEqual(["Rank", "Manager", "Pool", "GP", "G", "A", "W", "SO", "Left", "Today", "Total"]);
-  expect(headings(overview)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
+  expect(headings(poolD)).toEqual(["Rank", "Manager", "G", "A", "W", "SO", "Today", "Total"]);
+  expect(headings(ranking10)).toEqual(["Rank", "Manager", "Pool", "G", "A", "W", "SO", "Today", "Total"]);
+  expect(readable(poolD)).not.toContain("Left");
+  expect(readable(ranking10)).not.toContain("Left");
+  expect(tableHeadings(overview)).toEqual([
+    ["Rank", "Manager", "Left", "Today", "Total"],
+    ["Rank", "Manager", "Left", "Today", "Total"],
+    ["Rank", "Manager", "Left", "Today", "Total"],
+    ["Rank", "Manager", "Today", "Total"],
+    ["Rank", "Manager", "Today", "Total"],
+  ]);
   for (const html of [pool, ranking]) {
     expect(drillIn(html, "duck")).toContain(">Out</span>");
     expect(drillIn(html, "sprx")).not.toContain(">Out</span>");
   }
-  // The Roster still spans the whole table.
-  expect(pool).toContain(`colSpan="${headings(pool).length}"`);
+  // 10×10 leaves Left out, but still says which Picks are done.
+  for (const html of [poolD, ranking10]) {
+    expect(drillIn(html, "duck")).toContain(">Out</span>");
+    expect(drillIn(html, "zodiac")).not.toContain(">Out</span>");
+  }
+  // Expanded rows still span the whole table in both formats.
+  for (const html of [pool, ranking, poolD, ranking10]) {
+    expect(new Set(expansionSpans(html))).toEqual(new Set([headings(html).length]));
+  }
 });
 
 /** Everything a Manager's row expands to. */
@@ -632,6 +684,7 @@ test("a drill-in points to the Manager's page when they're in another Pool, and 
 
 test("/manager/{slug} renders a section per Roster, each expanding to its Picks", async () => {
   const edge = createHarness();
+  draftLatvianToDuckInPoolD(edge);
   await syncSheets(edge);
 
   const html = renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />);
@@ -649,8 +702,19 @@ test("/manager/{slug} renders a section per Roster, each expanding to its Picks"
   // The first finished Relegation game leaves a Country Eliminated.
   await serveResults(edge, 21);
   const later = renderToString(<ManagerPageView page={getManagerPage(edge, "duck")!} />);
-  expect(headings(later)).toEqual(["Rank", "Manager", "Left", "Today", "Total"]);
-  expect(later).toContain(">Out</span>");
+  const sections = [...later.matchAll(/<section[^>]*class="roster-section".*?<\/section>/gs)].map(([section]) =>
+    section!,
+  );
+  expect(sections).toHaveLength(2);
+  expect(sections.map(headings)).toEqual([
+    ["Rank", "Manager", "Left", "Today", "Total"],
+    ["Rank", "Manager", "Today", "Total"],
+  ]);
+  expect(sections[0]).toContain(">Out</span>");
+  expect(sections[1]).toContain(">Out</span>");
+  for (const section of sections) {
+    expect(new Set(expansionSpans(section))).toEqual(new Set([headings(section).length]));
+  }
 });
 
 test("every page with a header names the site for tgmills, as text and not a link", async () => {
